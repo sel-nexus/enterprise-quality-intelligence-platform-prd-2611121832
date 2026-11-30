@@ -1,3 +1,4 @@
+import { catalog, triggers } from "../src/features/integrations/schema";
 import { baseline } from "../src/features/releases/service";
 /** Seed synthetic identity references idempotently without overwriting existing policy. */
 import bcrypt from "bcryptjs";
@@ -198,6 +199,7 @@ export async function seed(): Promise<void> {
       const grants = ["Platform Administrator","Release Manager","Quality Engineering Manager"].includes(roleName) ? ["View","Create","Edit","Approve","Waive","Configure"] : ["Quality Engineer","SDET","Automation Engineer"].includes(roleName) ? ["View","Create","Edit"] : ["View"];
       for (const permission of grants) await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"governance",permission}},update:{},create:{roleId:role.id,resource:"governance",permission}});
     }
+    for(const roleName of roles){const role=await tx.role.findUniqueOrThrow({where:{name:roleName}});const grants=roleName==="Platform Administrator"?["View","Configure","Execute"]:["View"];for(const permission of grants)await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"integrations",permission}},update:{},create:{roleId:role.id,resource:"integrations",permission}});}
     const segments = [
       "Insurance",
       "CenterWell",
@@ -244,6 +246,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
+    await seedIntegrations(tx);
     if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); await seedTestdata(tx); await seedReleases(tx); }
   });
 }
@@ -274,3 +277,6 @@ export async function seedTestdata(tx:Prisma.TransactionClient){
 
 /** Seed unevaluated releases only under positively identified owned demo contexts. */
 export async function seedReleases(tx:Prisma.TransactionClient){const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active"}});if(!owner)return;for(const reserved of syntheticAssetApps){const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker,segmentId:insuranceId}});if(!app)continue;const suite=await tx.testSuite.findFirst({where:{applicationId:app.id,code:app.code+"-SUITE",ownerId:owner.id}});const env=await tx.environment.findFirst({where:{code:app.code+"-QA-ENV",ownerId:owner.id,applications:{some:{applicationId:app.id}}}});if(!suite||!env||await tx.release.findUnique({where:{code:app.code+"-RELEASE"}}))continue;const row=await tx.release.create({data:{code:app.code+"-RELEASE",name:app.name+" readiness",applicationId:app.id,segmentId:app.segmentId,ownerId:owner.id,qeOwnerId:owner.id,releaseDate:new Date("2030-01-01T00:00:00Z"),suites:{create:{suiteId:suite.id}}}});for(const data of baseline(row.id))await tx.gateDefinition.create({data});}}
+
+/** Seed all named simulated catalog entries while preserving existing records and preferences. */
+export async function seedIntegrations(tx:Prisma.TransactionClient){const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active"}});if(!owner)return;for(const [name,systemType,object] of catalog){await tx.integration.upsert({where:{name},update:{},create:{name,systemType,segmentId:insuranceId,ownerId:owner.id,dataObjects:[object],authenticationMethod:systemType==="Identity"?"Simulated SAML":systemType==="Notification"?"None":"Simulated OAuth2"}});}for(const user of await tx.user.findMany({select:{id:true}}))await tx.notificationPreference.upsert({where:{userId:user.id},update:{},create:{userId:user.id,triggers:[...triggers],channels:["InApp"]}});}

@@ -116,3 +116,6 @@ export async function heartbeat(id: string, status = "Running") {
     update: { status, seenAt: new Date() },
   });
 }
+
+/** Process managed simulation work before claiming execution jobs. */
+export async function managedTick(workerId:string){const integrations=await import("../features/integrations/service");await integrations.scanDue();await integrations.collectWorkflowEvents();await integrations.deliver();return integrations.tick(workerId);}

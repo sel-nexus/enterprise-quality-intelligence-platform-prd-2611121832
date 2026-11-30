@@ -1,5 +1,6 @@
+import { notifications } from "../features/integrations/client";
 /** Provide the minimum responsive identity shell without dangling feature navigation. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import { BrandLogo } from "../components/BrandLogo";
@@ -9,6 +10,9 @@ import { useSession } from "../context/SessionContext";
 export function Shell({ children }) {
   const location = useLocation();
   const { session, logout, refresh } = useSession();
+  const [unread,setUnread]=useState(null);
+  const [notificationError,setNotificationError]=useState("");
+  useEffect(()=>{let active=true;async function update(){try{const result=await notifications({pageSize:1});if(active){setUnread(result.unreadCount);setNotificationError("");}}catch(e){if(active)setNotificationError(e.message);}}update();const timer=setInterval(update,15000);window.addEventListener("eqip:notifications-changed",update);return()=>{active=false;clearInterval(timer);window.removeEventListener("eqip:notifications-changed",update);};},[session.user.id]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -30,6 +34,7 @@ export function Shell({ children }) {
         <BrandLogo />
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
+          <Link to="/integrations" aria-current={location.pathname === "/integrations" ? "page" : undefined}>Integrations and notifications</Link>
           <Link to="/governance" aria-current={location.pathname === "/governance" ? "page" : undefined}>Governance</Link>
           <Link
             to="/releases"
@@ -121,6 +126,8 @@ export function Shell({ children }) {
           >
             Navigation
           </Button>
+          <Link to="/integrations?tab=notifications" aria-label={`Notifications, ${unread??"loading"} unread`}><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 9a6 6 0 0 1 12 0v6l2 3H4l2-3Z M10 21h4"/></svg> {unread??"…"}</Link>
+          {notificationError&&<span role="status">Notifications unavailable</span>}
           <span>
             {session.user.name} · {session.user.role}
           </span>

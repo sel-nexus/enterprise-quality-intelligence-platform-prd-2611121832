@@ -374,3 +374,11 @@
 .governance-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .governance-details dd { margin: 0; overflow-wrap: anywhere; }
 .governance-details dt { font-weight: 600; }
+
+/* Keep simulated catalog and personal notifications within inherited Vital Integrity. */
+.integrations-page section { margin-top:32px; padding-top:24px; border-top:1px solid var(--border); }
+.integrations-page fieldset { display:grid; gap:16px; border:1px solid var(--border); padding:16px; }
+.integrations-page input[type=checkbox] { width:auto; margin-right:8px; }
+.integrations-page pre { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface-raised); padding:16px; }
+.integrations-page li { margin-block:16px; }
+.integrations-page form { margin-block:24px; }
