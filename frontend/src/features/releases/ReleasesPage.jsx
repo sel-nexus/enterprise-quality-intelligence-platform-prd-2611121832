@@ -504,6 +504,15 @@ export default function ReleasesPage() {
   return (
     <Shell>
       <main id="main" className="page stack">
+        <Link
+          to={
+            id && data
+              ? `/governance?kind=approvals&releaseId=${id}&applicationId=${data.applicationId}&segmentId=${data.segmentId}`
+              : "/governance?kind=approvals"
+          }
+        >
+          Governance approvals and waivers
+        </Link>
         <header>
           <p>Release decision workspace</p>
           <h1>

@@ -942,3 +942,12 @@ it("suite service replaces authoritative release links and invalidates removed r
     (await service.detail(f.actor, row.id)).overallReadinessScore,
   ).toBeNull();
 });
+
+it("deduplicates current governance reviewers and excludes approvals after current grant revocation",async()=>{
+ const f=await fixture(); const governance=await import("../src/features/governance/service"); const auth=await login({email:"reviewer@eqip.example",password:config.DEV_PASSWORD},undefined,randomUUID()); const reviewer=(await resolveSession(auth.token)).actor;
+ for(let i=0;i<2;i++){const a=await governance.create(f.actor,"approvals",{code:randomUUID(),name:"Duplicate reviewer",segmentId:insuranceId,applicationId:f.app.id,releaseId:f.row.id,reviewerId:reviewer.userId,justification:"Review",expiresAt:"2035-01-01T00:00:00Z"},randomUUID());await governance.decide(reviewer,"approvals",a.id,{version:1,decision:"Approved",reason:"Reviewed"},randomUUID());}
+ const current=await service.detail(f.actor,f.row.id); const input=await repo.transaction(tx=>repo.inputs(tx,current)); expect(service.signals({...current,requiredApprovals:2},input).approvals.value).toBe(50);
+ const role=await db.role.findUniqueOrThrow({where:{name:"Release Manager"}}); const grant=await db.rolePermission.findFirstOrThrow({where:{roleId:role.id,resource:"governance",permission:"Approve"}}); await db.rolePermission.deleteMany({where:grant});
+ try { const changed=await repo.transaction(tx=>repo.inputs(tx,current));expect(service.signals({...current,requiredApprovals:2},changed).approvals.value).toBe(0); }
+ finally {await db.rolePermission.create({data:grant});}
+});

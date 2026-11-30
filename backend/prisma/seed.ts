@@ -193,6 +193,11 @@ export async function seed(): Promise<void> {
           });
       }
     }
+    for (const roleName of roles) {
+      const role = await tx.role.findUniqueOrThrow({where:{name:roleName}});
+      const grants = ["Platform Administrator","Release Manager","Quality Engineering Manager"].includes(roleName) ? ["View","Create","Edit","Approve","Waive","Configure"] : ["Quality Engineer","SDET","Automation Engineer"].includes(roleName) ? ["View","Create","Edit"] : ["View"];
+      for (const permission of grants) await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"governance",permission}},update:{},create:{roleId:role.id,resource:"governance",permission}});
+    }
     const segments = [
       "Insurance",
       "CenterWell",

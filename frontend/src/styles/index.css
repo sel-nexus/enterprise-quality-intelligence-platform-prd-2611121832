@@ -367,3 +367,10 @@
 .table-scroll { overflow-x:auto; }
 .table-scroll table { width:100%; border-collapse:collapse; }
 .table-scroll th,.table-scroll td { padding:16px; text-align:left; border-bottom:1px solid var(--border); font-variant-numeric:tabular-nums; }
+
+/* Reuse Vital Integrity role tokens for governance metric and history density. */
+.governance-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-4, 16px); }
+.governance-metrics h2 { font-size: 1rem; overflow-wrap: anywhere; }
+.governance-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.governance-details dd { margin: 0; overflow-wrap: anywhere; }
+.governance-details dt { font-weight: 600; }

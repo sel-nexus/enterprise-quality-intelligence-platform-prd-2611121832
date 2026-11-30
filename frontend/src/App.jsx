@@ -1,3 +1,4 @@
+import GovernancePage from "./features/governance/GovernancePage";
 import ReleasesPage from "./features/releases/ReleasesPage";
 /** Own the single router and session provider for identity journeys. */
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/access-request" element={<AccessRequestPage />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/releases" element={<ReleasesPage />} />
+          <Route path="/governance" element={<GovernancePage />} />
           <Route path="/testdata" element={<TestDataPage />} />
           <Route path="/environments" element={<EnvironmentsPage />} />
           <Route path="/scheduling" element={<SchedulingPage />} />

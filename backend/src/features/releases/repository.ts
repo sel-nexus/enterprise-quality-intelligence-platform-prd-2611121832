@@ -1,3 +1,4 @@
+import { releaseReviews } from "../governance/repository";
 /** Own scoped release reads, measured inputs and atomic immutable snapshots. */
 import { Prisma } from "@prisma/client";
 import { db } from "../../db/client";
@@ -240,6 +241,7 @@ export async function inputs(tx: Transaction, row: Row) {
     requirements: await tx.requirement.findMany({
       where: { applicationId: row.applicationId },
     }),
+    reviews: await releaseReviews(tx, row),
     environmentFindings,
     app: await tx.application.findUniqueOrThrow({
       where: { id: row.applicationId },

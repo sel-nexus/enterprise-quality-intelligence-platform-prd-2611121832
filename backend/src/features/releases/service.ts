@@ -1,3 +1,4 @@
+import { validReview } from "../governance/repository";
 /** Evaluate measured readiness without inventing approvals or accepting expressions. */
 import { Prisma, GateDefinition } from "@prisma/client";
 import { Actor } from "../../types/contracts";
@@ -355,9 +356,9 @@ export function signals(
       "Validated latest per-result required artifact matches",
       required.map((x) => x.testId),
     ),
-    approvals: unavailable(
-      "Governance approvals not available; no approval inferred",
-    ),
+    approvals: row.requiredApprovals === 0
+      ? { value: 100, numerator: 0, denominator: 0, source: "Explicit zero required approvals", records: [] }
+      : ratio(Math.min(row.requiredApprovals, new Set(input.reviews.approvals.filter(a=>!a.procedureId && validReview(a)).map(a=>a.reviewerId)).size), row.requiredApprovals, "Current distinct authorized unexpired release approvals", input.reviews.approvals.map(a=>a.id)),
     monitoring: unavailable(
       "No measured post-deployment monitoring configuration",
     ),
@@ -370,13 +371,13 @@ export function signals(
   };
 }
 /** Apply fixed thresholds; never synthesize an approved waiver. */
-export function gateResult(gate: GateDefinition, signal: Signal) {
-  const availability = !gate.applicable
+export function gateResult(gate: GateDefinition, signal: Signal, waiver?: {id:string; justification:string; decisionReason:string|null; expiresAt:Date}) {
+  const availability = waiver && gate.applicable && gate.waiverEligible ? "Measured" : !gate.applicable
     ? "Not Applicable"
     : signal.value === null
       ? "Unavailable"
       : "Measured";
-  const status = !gate.applicable
+  const status = waiver && gate.applicable && gate.waiverEligible ? "Waived" : !gate.applicable
     ? "Not Applicable"
     : signal.value === null
       ? "Fail"
@@ -396,14 +397,14 @@ export function gateResult(gate: GateDefinition, signal: Signal) {
     status,
     availability,
     value: gate.applicable ? signal.value : null,
-    reason:
+    reason: waiver && status === "Waived" ? `Approved waiver ${waiver.id}: ${waiver.justification}; ${waiver.decisionReason}; expires ${waiver.expiresAt.toISOString()}` :
       availability === "Unavailable"
         ? signal.source
         : status === "Not Applicable"
           ? "Explicitly configured not applicable"
           : `${signal.source}; ${signal.numerator}/${signal.denominator}`,
     definition: gate,
-    evidence: signal,
+    evidence: { ...signal, ...(waiver && status === "Waived" ? {waiver} : {}) },
   };
 }
 /** Prioritize missing mandatory data, hard blockers, waiver candidates and measured risk. */
@@ -414,14 +415,14 @@ export function recommend(
 ) {
   if (
     critical > 0 ||
-    results.some((x) => x.mandatory && x.availability === "Unavailable")
+    results.some((x) => x.mandatory && x.availability === "Unavailable" && x.status !== "Waived")
   )
     return "Blocked";
   const failed = results.filter((x) => x.mandatory && x.status === "Fail");
   if (failed.some((x) => !x.waiverEligible)) return "Not Ready";
   if (failed.length) return "Waiver Required";
   if (score === null) return "Blocked";
-  return results.some((x) => x.status === "Warning" || x.status === "Fail")
+  return results.some((x) => x.status === "Warning" || x.status === "Fail" || x.status === "Waived")
     ? "Ready with Risk"
     : "Ready";
 }
@@ -441,11 +442,11 @@ export async function evaluate(
     const input = await r.inputs(tx, row);
     const measured = signals(row, input);
     const results = row.gates.map((g) =>
-      gateResult(g, measured[g.rule as (typeof s.rules)[number]]),
+      gateResult(g, measured[g.rule as (typeof s.rules)[number]], input.reviews.waivers.find(w=>w.gateId===g.id && w.gateVersion===g.version && validReview(w,"Waive"))),
     );
     const component = (name: string) => {
       const selected = results.filter(
-        (x) => x.component === name && x.status !== "Not Applicable",
+        (x) => x.component === name && x.status !== "Not Applicable" && x.status !== "Waived",
       );
       return !selected.length || selected.some((x) => x.value === null)
         ? null
@@ -455,7 +456,7 @@ export async function evaluate(
     const scores = ["Business", "Technical", "Quality", "Operational"].map(
       component,
     );
-    const available = results.filter((x) => x.status !== "Not Applicable");
+    const available = results.filter((x) => x.status !== "Not Applicable" && x.status !== "Waived");
     const overall =
       available.length && !available.some((x) => x.value === null)
         ? available.reduce((n, x) => n + x.value! * x.weight, 0) /
@@ -540,11 +541,11 @@ export async function evaluate(
             issues: issues(x),
           })),
           approvals: {
-            availability: "Unavailable",
+            availability: "Measured",
             required: row.requiredApprovals,
-            history: [],
+            history: input.reviews.approvals.map(({reviewer,...a})=>({...a,reviewer:{id:reviewer.id,name:reviewer.name},valid:validReview({...a,reviewer})})),
           },
-          waivers: { availability: "Unavailable", history: [] },
+          waivers: { availability: "Measured", history: input.reviews.waivers.map(({reviewer,...w})=>({...w,reviewer:{id:reviewer.id,name:reviewer.name},valid:validReview({...w,reviewer},"Waive")})) },
           unit: "Unavailable",
           codeCoverage: "Unavailable",
           sonarQube: "Unavailable",

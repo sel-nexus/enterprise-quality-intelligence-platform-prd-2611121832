@@ -34,6 +34,11 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+ procedures Procedure[]
+ approvals Approval[]
+ waivers Waiver[]
+ riskAcceptances RiskAcceptance[]
+ policyExceptions PolicyException[]
  releases Release[]
   datasets DataSet[]
   dataRequests DataRequest[]
@@ -73,6 +78,11 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ procedures Procedure[]
+ approvals Approval[]
+ waivers Waiver[]
+ riskAcceptances RiskAcceptance[]
+ policyExceptions PolicyException[]
  releases Release[]
   datasets DataSet[]
   dataRequests DataRequest[]
@@ -160,6 +170,16 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+ procedures Procedure[]
+ governanceHistory GovernanceHistory[]
+ approvalRequests Approval[] @relation("ApprovalRequester")
+ approvalReviews Approval[] @relation("ApprovalReviewer")
+ waiverRequests Waiver[] @relation("WaiverRequester")
+ waiverReviews Waiver[] @relation("WaiverReviewer")
+ riskAcceptanceRequests RiskAcceptance[] @relation("RiskAcceptanceRequester")
+ riskAcceptanceReviews RiskAcceptance[] @relation("RiskAcceptanceReviewer")
+ policyExceptionRequests PolicyException[] @relation("PolicyExceptionRequester")
+ policyExceptionReviews PolicyException[] @relation("PolicyExceptionReviewer")
  ownedReleases Release[] @relation("ReleaseOwner")
  qeReleases Release[] @relation("ReleaseQE")
  releaseEvaluations Evaluation[]
@@ -712,6 +732,7 @@ model ExecutionResult {
   @@map("execution_results")
 }
 model Evidence {
+ governanceLinks GovernanceEvidence[]
  release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
  gate GateDefinition? @relation(fields:[gateId],references:[id],onDelete:Restrict)
   id String @id @default(uuid()) @db.Uuid
@@ -1061,6 +1082,11 @@ model RequestSuite {
 }
 
 model Release {
+ procedures Procedure[]
+ approvals Approval[]
+ waivers Waiver[]
+ riskAcceptances RiskAcceptance[]
+ policyExceptions PolicyException[]
  id String @id @default(uuid()) @db.Uuid
  code String @unique
  name String
@@ -1120,6 +1146,7 @@ model ReleaseSuite {
  @@map("release_suites")
 }
 model GateDefinition {
+ waivers Waiver[]
  id String @id @default(uuid()) @db.Uuid
  releaseId String @map("release_id") @db.Uuid
  name String
@@ -1188,4 +1215,238 @@ model GateConfigHistory {
  gate GateDefinition @relation(fields:[gateId],references:[id],onDelete:Restrict,onUpdate:Restrict)
  @@id([gateId,version])
  @@map("gate_config_history")
+}
+
+model Procedure {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ description String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ releaseId String? @map("release_id") @db.Uuid
+ ownerId String @map("owner_id") @db.Uuid
+ weight Float @default(1)
+ component String @default("Quality")
+ provenance String @default("Inferred equal-weight governance baseline")
+ requiredApplicability Boolean @default(true) @map("required_applicability")
+ requiredEvidence String[] @map("required_evidence")
+ requiredApproval Boolean @default(true) @map("required_approval")
+ applicableTestTypes String[] @map("applicable_test_types")
+ applicableReleaseTypes String[] @map("applicable_release_types")
+ complianceRule String @map("compliance_rule")
+ frameworks String[] @default([])
+ tools String[] @default([])
+ status String @default("Active")
+ configVersion Int @default(1) @map("config_version")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ owner User @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+ approvals Approval[]
+ waivers Waiver[]
+ riskAcceptances RiskAcceptance[]
+ policyExceptions PolicyException[]
+ evidence GovernanceEvidence[]
+ @@index([segmentId,applicationId,releaseId])
+ @@index([ownerId])
+ @@map("procedures")
+ history GovernanceHistory[]
+}
+
+model Approval {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ justification String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ releaseId String? @map("release_id") @db.Uuid
+ procedureId String? @map("procedure_id") @db.Uuid
+ procedureVersion Int? @map("procedure_version")
+ requesterId String @map("requester_id") @db.Uuid
+ reviewerId String @map("reviewer_id") @db.Uuid
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ status String @default("Pending")
+ decisionReason String? @map("decision_reason")
+ decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ procedure Procedure? @relation(fields:[procedureId],references:[id],onDelete:Restrict)
+ requester User @relation("ApprovalRequester",fields:[requesterId],references:[id],onDelete:Restrict)
+ reviewer User @relation("ApprovalReviewer",fields:[reviewerId],references:[id],onDelete:Restrict)
+ evidence GovernanceEvidence[]
+ @@index([segmentId,applicationId,releaseId])
+ @@index([procedureId])
+ @@index([requesterId])
+ @@index([reviewerId,status,expiresAt])
+ @@map("approvals")
+ history GovernanceHistory[]
+}
+
+model Waiver {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ justification String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ releaseId String? @map("release_id") @db.Uuid
+ procedureId String? @map("procedure_id") @db.Uuid
+ requesterId String @map("requester_id") @db.Uuid
+ reviewerId String @map("reviewer_id") @db.Uuid
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ status String @default("Pending")
+ decisionReason String? @map("decision_reason")
+ decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ procedure Procedure? @relation(fields:[procedureId],references:[id],onDelete:Restrict)
+ requester User @relation("WaiverRequester",fields:[requesterId],references:[id],onDelete:Restrict)
+ reviewer User @relation("WaiverReviewer",fields:[reviewerId],references:[id],onDelete:Restrict)
+ evidence GovernanceEvidence[]
+ gateId String @map("gate_id") @db.Uuid
+ gateVersion Int @map("gate_version")
+ gate GateDefinition @relation(fields:[gateId],references:[id],onDelete:Restrict)
+ @@index([gateId])
+ @@index([segmentId,applicationId,releaseId])
+ @@index([procedureId])
+ @@index([requesterId])
+ @@index([reviewerId,status,expiresAt])
+ @@map("waivers")
+ history GovernanceHistory[]
+}
+
+model RiskAcceptance {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ justification String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ releaseId String? @map("release_id") @db.Uuid
+ procedureId String? @map("procedure_id") @db.Uuid
+ requesterId String @map("requester_id") @db.Uuid
+ reviewerId String @map("reviewer_id") @db.Uuid
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ status String @default("Pending")
+ decisionReason String? @map("decision_reason")
+ decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ procedure Procedure? @relation(fields:[procedureId],references:[id],onDelete:Restrict)
+ requester User @relation("RiskAcceptanceRequester",fields:[requesterId],references:[id],onDelete:Restrict)
+ reviewer User @relation("RiskAcceptanceReviewer",fields:[reviewerId],references:[id],onDelete:Restrict)
+ evidence GovernanceEvidence[]
+ riskRating String @map("risk_rating")
+ mitigation String
+ @@index([segmentId,applicationId,releaseId])
+ @@index([procedureId])
+ @@index([requesterId])
+ @@index([reviewerId,status,expiresAt])
+ @@map("risk_acceptances")
+ history GovernanceHistory[]
+}
+
+model PolicyException {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ justification String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ releaseId String? @map("release_id") @db.Uuid
+ procedureId String? @map("procedure_id") @db.Uuid
+ requesterId String @map("requester_id") @db.Uuid
+ reviewerId String @map("reviewer_id") @db.Uuid
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ status String @default("Pending")
+ decisionReason String? @map("decision_reason")
+ decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ procedure Procedure? @relation(fields:[procedureId],references:[id],onDelete:Restrict)
+ requester User @relation("PolicyExceptionRequester",fields:[requesterId],references:[id],onDelete:Restrict)
+ reviewer User @relation("PolicyExceptionReviewer",fields:[reviewerId],references:[id],onDelete:Restrict)
+ evidence GovernanceEvidence[]
+ policy String
+ compensatingControls String @map("compensating_controls")
+ @@index([segmentId,applicationId,releaseId])
+ @@index([procedureId])
+ @@index([requesterId])
+ @@index([reviewerId,status,expiresAt])
+ @@map("policy_exceptions")
+ history GovernanceHistory[]
+}
+
+model GovernanceHistory {
+ id String @id @default(uuid()) @db.Uuid
+ entityId String @map("entity_id") @db.Uuid
+ kind String
+ version Int
+ action String
+ reason String
+ actorId String @map("actor_id") @db.Uuid
+ snapshot Json @db.JsonB
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ @@unique([kind,entityId,version])
+ @@index([actorId])
+ @@map("governance_history")
+ procedureId String? @map("procedure_id") @db.Uuid
+ procedure Procedure? @relation(fields:[procedureId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@index([procedureId])
+ approvalId String? @map("approval_id") @db.Uuid
+ approval Approval? @relation(fields:[approvalId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@index([approvalId])
+ waiverId String? @map("waiver_id") @db.Uuid
+ waiver Waiver? @relation(fields:[waiverId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@index([waiverId])
+ riskAcceptanceId String? @map("risk_acceptance_id") @db.Uuid
+ riskAcceptance RiskAcceptance? @relation(fields:[riskAcceptanceId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@index([riskAcceptanceId])
+ policyExceptionId String? @map("policy_exception_id") @db.Uuid
+ policyException PolicyException? @relation(fields:[policyExceptionId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@index([policyExceptionId])
+}
+model GovernanceEvidence {
+ id String @id @default(uuid()) @db.Uuid
+ evidenceId String @map("evidence_id") @db.Uuid
+ procedureId String? @map("procedure_id") @db.Uuid
+ approvalId String? @map("approval_id") @db.Uuid
+ waiverId String? @map("waiver_id") @db.Uuid
+ riskAcceptanceId String? @map("risk_acceptance_id") @db.Uuid
+ policyExceptionId String? @map("policy_exception_id") @db.Uuid
+ evidence Evidence @relation(fields:[evidenceId],references:[id],onDelete:Restrict)
+ procedure Procedure? @relation(fields:[procedureId],references:[id],onDelete:Restrict)
+ approval Approval? @relation(fields:[approvalId],references:[id],onDelete:Restrict)
+ waiver Waiver? @relation(fields:[waiverId],references:[id],onDelete:Restrict)
+ riskAcceptance RiskAcceptance? @relation(fields:[riskAcceptanceId],references:[id],onDelete:Restrict)
+ policyException PolicyException? @relation(fields:[policyExceptionId],references:[id],onDelete:Restrict)
+ @@index([evidenceId])
+ @@index([procedureId])
+ @@index([approvalId])
+ @@index([waiverId])
+ @@index([riskAcceptanceId])
+ @@index([policyExceptionId])
+ @@map("governance_evidence")
 }

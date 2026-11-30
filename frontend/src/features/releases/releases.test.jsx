@@ -528,3 +528,14 @@ it("retains historical evaluations when an evaluation conflicts", async () => {
     "/releases?id=release&tab=drilldowns&history=evaluation",
   );
 });
+
+it("links governance approval requests with the exact selected release scope", async () => {
+  mount("/releases?id=release");
+  await screen.findByRole("heading", { name: row.name });
+  expect(
+    screen.getByRole("link", { name: "Governance approvals and waivers" }),
+  ).toHaveAttribute(
+    "href",
+    `/governance?kind=approvals&releaseId=release&applicationId=${row.applicationId}&segmentId=${row.segmentId}`,
+  );
+});
