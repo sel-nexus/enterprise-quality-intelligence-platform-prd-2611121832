@@ -76,12 +76,57 @@ async function references(
       "INVALID_OWNER",
       "Owner must be active and assigned to the application.",
     );
-  const links = data as { linkedRequirementId?: string | null; linkedStoryId?: string | null; portfolio?: string; project?: string };
-  const requirement = links.linkedRequirementId ? await tx.requirement.findUnique({where:{id:links.linkedRequirementId}}) : null;
-  const story = links.linkedStoryId ? await tx.story.findUnique({where:{id:links.linkedStoryId}}) : null;
-  if ((links.linkedRequirementId && !requirement) || (links.linkedStoryId && !story)) throw new AppError(422,"INVALID_REFERENCE","Traceability reference does not exist.");
-  for (const row of [requirement, story]) if (row && (row.applicationId !== app.id || row.portfolio !== links.portfolio || row.project !== links.project)) throw new AppError(422,"INVALID_REFERENCE","Traceability must use the same application, portfolio and project.");
-  if (story && requirement && story.requirementId !== requirement.id) throw new AppError(422,"INVALID_REFERENCE","Story belongs to another requirement.");
+  const links = data as {
+    linkedRequirementId?: string | null;
+    linkedStoryId?: string | null;
+    portfolio?: string;
+    project?: string;
+  };
+  const requirement = links.linkedRequirementId
+    ? await tx.requirement.findUnique({
+        where: { id: links.linkedRequirementId },
+      })
+    : null;
+  const story = links.linkedStoryId
+    ? await tx.story.findUnique({ where: { id: links.linkedStoryId } })
+    : null;
+  if (
+    (links.linkedRequirementId && !requirement) ||
+    (links.linkedStoryId && !story)
+  )
+    throw new AppError(
+      422,
+      "INVALID_REFERENCE",
+      "Traceability reference does not exist.",
+    );
+  for (const row of [requirement, story])
+    if (
+      row &&
+      (row.applicationId !== app.id ||
+        row.portfolio !== links.portfolio ||
+        row.project !== links.project)
+    )
+      throw new AppError(
+        422,
+        "INVALID_REFERENCE",
+        "Traceability must use the same application, portfolio and project.",
+      );
+  if (story && requirement && story.requirementId !== requirement.id)
+    throw new AppError(
+      422,
+      "INVALID_REFERENCE",
+      "Story belongs to another requirement.",
+    );
+  const releaseData = data as {
+    linkedReleaseId?: string | null;
+    linkedReleaseIds?: string[];
+  };
+  await r.releaseLinks(
+    tx,
+    app.id,
+    releaseData.linkedReleaseIds ??
+      (releaseData.linkedReleaseId ? [releaseData.linkedReleaseId] : []),
+  );
   return app;
 }
 /** Expose test context without fabricating execution evidence. */
@@ -89,9 +134,12 @@ export function testDto(row: r.TestRow) {
   return {
     ...row,
     segmentId: row.application.segmentId,
-    lastExecutionDate: row.results[0]?.execution.startTime?.toISOString() ?? null,
+    lastExecutionDate:
+      row.results[0]?.execution.startTime?.toISOString() ?? null,
     lastExecutionResult: row.results[0]?.status ?? null,
-    executionAvailability: row.results.length ? "Persisted simulated execution" : "Unavailable: no execution history",
+    executionAvailability: row.results.length
+      ? "Persisted simulated execution"
+      : "Unavailable: no execution history",
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -103,6 +151,8 @@ export function suiteDto(row: r.SuiteRow) {
   return {
     ...row,
     memberships: undefined,
+    releases: undefined,
+    linkedReleaseIds: row.releases.map((x) => x.releaseId),
     testIds: tests.map((t) => t.id),
     includedTests: tests.map(testDto),
     segmentId: row.application.segmentId,
@@ -116,11 +166,22 @@ export function suiteDto(row: r.SuiteRow) {
         ? "Approved"
         : "Pending",
     lastExecutionResult: row.executions[0]?.status ?? null,
-    passRate: row.executions.length ? 100 * row.executions.filter(x => x.status === "Passed").length / row.executions.length : null,
-    failureRate: row.executions.length ? 100 * row.executions.filter(x => x.status === "Failed").length / row.executions.length : null,
-    averageDuration: row.executions.filter(x => x.duration != null).length ? row.executions.reduce((n,x)=>n+(x.duration??0),0)/row.executions.filter(x=>x.duration!=null).length : null,
+    passRate: row.executions.length
+      ? (100 * row.executions.filter((x) => x.status === "Passed").length) /
+        row.executions.length
+      : null,
+    failureRate: row.executions.length
+      ? (100 * row.executions.filter((x) => x.status === "Failed").length) /
+        row.executions.length
+      : null,
+    averageDuration: row.executions.filter((x) => x.duration != null).length
+      ? row.executions.reduce((n, x) => n + (x.duration ?? 0), 0) /
+        row.executions.filter((x) => x.duration != null).length
+      : null,
     executionHistory: row.executions,
-    executionAvailability: row.executions.length ? "Persisted simulated execution" : "Unavailable: no execution history",
+    executionAvailability: row.executions.length
+      ? "Persisted simulated execution"
+      : "Unavailable: no execution history",
   };
 }
 /** Read a scoped detail before exposing history or related projections. */
@@ -534,6 +595,7 @@ export async function writeSuite(
   if (id) s.uuid.parse(id);
   const patch = id ? s.suitePatch.parse(raw) : null;
   return r.transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(9009)`;
     const old = id
       ? await tx.testSuite.findFirst({
           where: { id, application: scope(actor) },

@@ -80,6 +80,8 @@ const labels = {
   framework: "Framework",
   linkedRequirementId: "Linked requirement ID",
   linkedStoryId: "Linked story ID",
+  linkedReleaseId: "Linked release ID",
+  linkedReleaseIds: "Linked release IDs",
   tags: "Tags",
   evidenceRequirements: "Evidence requirements",
   testIds: "Included test IDs",
@@ -312,7 +314,7 @@ function Editor({ kind, initial, onSave, onCancel, busy, errors, apps }) {
               key={key}
               id={`repo-${key}`}
               label={label}
-              required={!Array.isArray(defaults[key]) && !["framework", "linkedRequirementId", "linkedStoryId"].includes(key)}
+              required={!Array.isArray(defaults[key]) && !["framework", "linkedRequirementId", "linkedStoryId", "linkedReleaseId"].includes(key)}
               error={
                 Array.isArray(errors[key])
                   ? errors[key].join("; ")
@@ -324,7 +326,7 @@ function Editor({ kind, initial, onSave, onCancel, busy, errors, apps }) {
               onChange={(e) =>
                 setData({
                   ...data,
-                  [key]: ["linkedRequirementId", "linkedStoryId"].includes(key) ? e.target.value || null : e.target.value,
+                  [key]: ["linkedRequirementId", "linkedStoryId", "linkedReleaseId"].includes(key) ? e.target.value || null : e.target.value,
                 })
               }
             />

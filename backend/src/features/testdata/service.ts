@@ -485,7 +485,7 @@ export function matches(row: DataSet, requirement: string) {
   return row.requirementKeys.some((x) => x.trim().toLowerCase() === key);
 }
 /** Recheck active ownership and current scope assignments rather than queued metadata. */
-function owned(row: Awaited<ReturnType<typeof r.readinessInputs>>[number]) {
+export function owned(row: Awaited<ReturnType<typeof r.readinessInputs>>[number]) {
   return (
     row.owner.status === "Active" &&
     row.application.lifecycleStatus === "Active" &&

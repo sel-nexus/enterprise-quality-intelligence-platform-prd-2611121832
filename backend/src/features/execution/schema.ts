@@ -60,7 +60,7 @@ export const createSchema = z
     commitId: text.default(""),
     description: text.default(""),
     buildSummaryReport: reference.nullable().default(null),
-    releaseId: z.null().optional(),
+    releaseId: uuid.nullable().default(null),
     environmentId: uuid.nullable().default(null),
   })
   .strict();
@@ -96,8 +96,8 @@ export const evidenceSchema = z
     ]),
     checksum: z.string().regex(/^[a-f0-9]{64}$/),
     sizeBytes: z.number().int().min(1).max(100000000),
-    releaseId: z.null().optional(),
-    gateId: z.null().optional(),
+    releaseId: uuid.nullable().default(null),
+    gateId: uuid.nullable().default(null),
     governanceId: z.null().optional(),
   })
   .strict();

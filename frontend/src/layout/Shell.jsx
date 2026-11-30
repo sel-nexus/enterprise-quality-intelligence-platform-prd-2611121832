@@ -31,6 +31,14 @@ export function Shell({ children }) {
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
           <Link
+            to="/releases"
+            aria-current={
+              location.pathname === "/releases" ? "page" : undefined
+            }
+          >
+            Release readiness
+          </Link>
+          <Link
             to="/testdata"
             aria-current={
               location.pathname === "/testdata" ? "page" : undefined

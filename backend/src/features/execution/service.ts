@@ -66,9 +66,11 @@ async function insert(
       "Suite must contain 1–1000 active same-application tests.",
     );
   const { releaseId, environmentId, reservationId, ...fields } = data;
+  await r.releaseLink(tx,data.applicationId,releaseId);
   if(environmentId) await planning(tx,actor,environmentId,data.applicationId);
   const selectedData = await testdata.planning(tx,actor,data.applicationId,environmentId,data.suiteId,data.datasetIds);
   const execution = await r.insertExecution(tx, {
+    releaseId,
     environmentId,
     reservationId,
     ...fields,
@@ -128,7 +130,7 @@ export async function rerun(
     await r.advanceExecutionVersion(tx, id, input.version);
     const fields = Object.fromEntries(
       Object.keys(s.createSchema.shape)
-        .filter((k) => k !== "releaseId")
+        
         .map((k) => [k, row[k as keyof typeof row]]),
     );
     return insert(
@@ -261,7 +263,9 @@ export async function evidence(actor: Actor, raw: unknown, requestId: string) {
         "Required evidence must match this execution result.",
       );
     const { version, releaseId, gateId, governanceId, ...fields } = data;
+    await r.releaseLink(tx,row.applicationId,releaseId,gateId);
     const item = await r.attachEvidence(tx, {
+      releaseId, gateId,
       ...fields,
       actorId: actor.userId,
     });

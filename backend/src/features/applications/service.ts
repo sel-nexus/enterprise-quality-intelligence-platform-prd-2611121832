@@ -57,6 +57,7 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
     .map(({ contact: { applications, ...contact } }) => ({ contact }));
   return {
     ...row,
+    releases: can(actor,"releases","View",row.segmentId,row.id) ? row.releases : [],
     datasets: can(actor,"testdata","View",row.segmentId,row.id) ? row.datasets.map(datasetDto) : [],
     suiteMappings: undefined,
     environmentMappings: undefined,
@@ -80,7 +81,7 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
     updatedAt: row.updatedAt.toISOString(),
     environmentCount: row.environmentMappings.filter(()=>can(actor,"environments","View",row.segmentId,row.id)).length,
     connectedAvailability:
-      "Connected assets and environments persisted; release history unavailable",
+      "Connected assets, environments and releases persisted",
   };
 }
 /** Read the inventory and derive metrics from the same authorized filtered snapshot. */
@@ -430,6 +431,7 @@ export async function patchApplication(
       authorize(actor, "applications", "Create", merged.segmentId);
       if (
         old.environmentMappings.length ||
+        (await tx.release.count({ where: { applicationId: id } })) ||
         (await tx.requirement.count({ where: { applicationId: id } })) ||
         (await tx.story.count({ where: { applicationId: id } })) ||
         (await tx.defect.count({ where: { applicationId: id } })) ||

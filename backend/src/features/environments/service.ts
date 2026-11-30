@@ -137,6 +137,7 @@ async function validate(
       "INVALID_REFERENCE",
       "Mappings must be active applications in the same segment.",
     );
+  if(data.currentReleaseId){const release=await r.release(tx,data.currentReleaseId);if(!release||release.segmentId!==data.segmentId||!data.applicationIds.includes(release.applicationId))throw new AppError(422,"INVALID_REFERENCE","Current release must belong to a mapped application");}
   await owner(tx, data.ownerId, data.segmentId, data.applicationIds);
   if (data.activeUsers > data.capacity)
     throw new AppError(422, "CAPACITY", "Active users exceed capacity.");

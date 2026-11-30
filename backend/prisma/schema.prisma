@@ -34,6 +34,7 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+ releases Release[]
   datasets DataSet[]
   dataRequests DataRequest[]
   environments Environment[]
@@ -72,6 +73,7 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ releases Release[]
   datasets DataSet[]
   dataRequests DataRequest[]
   environmentMappings ApplicationEnvironment[]
@@ -158,6 +160,9 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+ ownedReleases Release[] @relation("ReleaseOwner")
+ qeReleases Release[] @relation("ReleaseQE")
+ releaseEvaluations Evaluation[]
   datasets DataSet[]
   dataRequests DataRequest[] @relation("DataRequester")
   dataOperations DataOperation[]
@@ -369,6 +374,7 @@ enum TestApproval {
   Approved
 }
 model TestCase {
+ release Release? @relation(fields:[linkedReleaseId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
   id String @id @default(uuid()) @db.Uuid
   code String @unique
   name String
@@ -431,6 +437,7 @@ model TestVersion {
   @@map("test_versions")
 }
 model TestSuite {
+ releases ReleaseSuite[]
   requests RequestSuite[]
 
   datasets DataSetSuite[]
@@ -608,6 +615,7 @@ model SprintSnapshot {
 
 // Retain simulated runner inputs and immutable test snapshots with durable job leases.
 model Execution {
+ release Release? @relation(fields:[releaseId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
   datasets ExecutionDataSet[]
 
   datasetIds String[] @default([]) @map("dataset_ids") @db.Uuid
@@ -704,6 +712,8 @@ model ExecutionResult {
   @@map("execution_results")
 }
 model Evidence {
+ release Release? @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ gate GateDefinition? @relation(fields:[gateId],references:[id],onDelete:Restrict)
   id String @id @default(uuid()) @db.Uuid
   executionId String @map("execution_id") @db.Uuid
   resultId String? @map("result_id") @db.Uuid
@@ -810,6 +820,7 @@ model Schedule {
 }
 
 model Environment {
+ currentRelease Release? @relation(fields:[currentReleaseId],references:[id],onDelete:Restrict)
   datasets DataSet[]
   dataRequests DataRequest[]
   id String @id @default(uuid()) @db.Uuid
@@ -1047,4 +1058,134 @@ model RequestSuite {
   @@id([requestId,suiteId])
   @@index([suiteId])
   @@map("request_suites")
+}
+
+model Release {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ applicationId String @map("application_id") @db.Uuid
+ segmentId String @map("segment_id") @db.Uuid
+ ownerId String @map("owner_id") @db.Uuid
+ qeOwnerId String @map("qe_owner_id") @db.Uuid
+ releaseDate DateTime @map("release_date") @db.Timestamptz(6)
+ releaseType String @default("Standard") @map("release_type")
+ description String @default("")
+ requiredApprovals Int @default(1) @map("required_approvals")
+ overallReadinessScore Float? @map("overall_readiness_score")
+ businessReadinessScore Float? @map("business_readiness_score")
+ technicalReadinessScore Float? @map("technical_readiness_score")
+ qualityReadinessScore Float? @map("quality_readiness_score")
+ operationalReadinessScore Float? @map("operational_readiness_score")
+ deploymentConfidence Float? @map("deployment_confidence")
+ riskRating String @default("Unavailable") @map("risk_rating")
+ qualityGateStatus String @default("Unavailable") @map("quality_gate_status")
+ recommendation String @default("Blocked")
+ openDefects Int? @map("open_defects")
+ criticalDefects Int? @map("critical_defects")
+ testCompletion Float? @map("test_completion")
+ automationExecution Float? @map("automation_execution")
+ regressionStatus String @default("Unavailable") @map("regression_status")
+ securityStatus String @default("Unavailable") @map("security_status")
+ performanceStatus String @default("Unavailable") @map("performance_status")
+ accessibilityStatus String @default("Unavailable") @map("accessibility_status")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ owner User @relation("ReleaseOwner",fields:[ownerId],references:[id],onDelete:Restrict)
+ qeOwner User @relation("ReleaseQE",fields:[qeOwnerId],references:[id],onDelete:Restrict)
+ gates GateDefinition[]
+ evaluations Evaluation[]
+ suites ReleaseSuite[]
+ tests TestCase[]
+ executions Execution[]
+ evidence Evidence[]
+ environments Environment[]
+ @@unique([id,applicationId])
+ @@index([segmentId,releaseDate])
+ @@index([applicationId])
+ @@index([ownerId])
+ @@index([qeOwnerId])
+ @@map("releases")
+}
+model ReleaseSuite {
+ releaseId String @map("release_id") @db.Uuid
+ suiteId String @map("suite_id") @db.Uuid
+ release Release @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ suite TestSuite @relation(fields:[suiteId],references:[id],onDelete:Restrict)
+ @@id([releaseId,suiteId])
+ @@index([suiteId])
+ @@map("release_suites")
+}
+model GateDefinition {
+ id String @id @default(uuid()) @db.Uuid
+ releaseId String @map("release_id") @db.Uuid
+ name String
+ rule String
+ component String
+ weight Float @default(1)
+ passThreshold Float @default(100) @map("pass_threshold")
+ warningThreshold Float @default(80) @map("warning_threshold")
+ mandatory Boolean @default(true)
+ applicable Boolean @default(true)
+ waiverEligible Boolean @default(false) @map("waiver_eligible")
+ provenance String @default("Inferred baseline v1")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ release Release @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ results GateResult[]
+ configHistory GateConfigHistory[]
+ evidence Evidence[]
+ @@unique([id,releaseId])
+ @@unique([releaseId,name])
+ @@index([releaseId])
+ @@map("gate_definitions")
+}
+model Evaluation {
+ id String @id @default(uuid()) @db.Uuid
+ releaseId String @map("release_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ sourceVersion Int @map("source_version")
+ recommendation String
+ snapshot Json @db.JsonB
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ release Release @relation(fields:[releaseId],references:[id],onDelete:Restrict)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ results GateResult[]
+ @@unique([id,releaseId])
+ @@unique([releaseId,sourceVersion])
+ @@index([actorId])
+ @@map("release_evaluations")
+}
+model GateResult {
+ releaseId String @map("release_id") @db.Uuid
+ id String @id @default(uuid()) @db.Uuid
+ evaluationId String @map("evaluation_id") @db.Uuid
+ gateId String @map("gate_id") @db.Uuid
+ gateVersion Int @map("gate_version")
+ status String
+ availability String
+ value Float?
+ reason String
+ definition Json @db.JsonB
+ evidence Json @db.JsonB
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ evaluation Evaluation @relation(fields:[evaluationId,releaseId],references:[id,releaseId],onDelete:Restrict,onUpdate:Restrict)
+ gate GateDefinition @relation(fields:[gateId,releaseId],references:[id,releaseId],onDelete:Restrict,onUpdate:Restrict)
+ @@unique([evaluationId,gateId])
+ @@index([gateId])
+ @@map("gate_results")
+}
+
+model GateConfigHistory {
+ gateId String @map("gate_id") @db.Uuid
+ version Int
+ snapshot Json @db.JsonB
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ gate GateDefinition @relation(fields:[gateId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@id([gateId,version])
+ @@map("gate_config_history")
 }

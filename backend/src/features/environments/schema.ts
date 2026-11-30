@@ -38,7 +38,7 @@ export const fields = z
       "Retired",
     ]),
     healthStatus: z.enum(["Healthy", "Degraded", "Unhealthy", "Unknown"]),
-    currentReleaseId: z.null().default(null),
+    currentReleaseId: uuid.nullable().default(null),
     activeUsers: z.number().int().min(0).max(100000),
     capacity: z.number().int().min(1).max(100000),
     maintenanceWindows: z.array(windowSchema).max(50).default([]),

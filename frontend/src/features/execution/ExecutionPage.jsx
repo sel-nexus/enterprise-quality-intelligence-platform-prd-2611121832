@@ -765,6 +765,7 @@ export default function ExecutionPage() {
                   buildNumber: f.get("buildNumber"),
                   triggerType: f.get("triggerType"),
                   environmentId: f.get("environmentId") || null,
+                  releaseId: f.get("releaseId") || null,
                   browser: f.get("browser"),
                   description: f.get("description"),
                   ...Object.fromEntries(
@@ -820,6 +821,9 @@ export default function ExecutionPage() {
                     defaultValue="1"
                     maxLength={2000}
                   />
+                </Field>
+                <Field name="Release UUID (optional)">
+                  <input name="releaseId" />
                 </Field>
                 <Field name="Environment UUID (optional)">
                   <input name="environmentId" />

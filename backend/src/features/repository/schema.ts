@@ -57,7 +57,7 @@ export const testSchema = z
     evidenceRequirements: strings,
     linkedRequirementId: uuid.nullable(),
     linkedStoryId: uuid.nullable(),
-    linkedReleaseId: z.null(),
+    linkedReleaseId: uuid.nullable(),
   })
   .strict();
 export const suiteSchema = z
@@ -80,7 +80,7 @@ export const suiteSchema = z
     ]),
     environmentRequirements: strings,
     testDataRequirements: strings,
-    linkedReleaseIds: z.array(uuid).max(0),
+    linkedReleaseIds: z.array(uuid).max(100).refine(v=>new Set(v).size===v.length,"Duplicate releases"),
   })
   .strict();
 export const testPatch = testSchema

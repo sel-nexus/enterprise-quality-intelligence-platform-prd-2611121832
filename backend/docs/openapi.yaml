@@ -8637,6 +8637,938 @@
           }
         }
       }
+    },
+    "/releases": {
+      "get": {
+        "summary": "List scoped releases",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleasePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "recommendation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Ready",
+                "Ready with Risk",
+                "Not Ready",
+                "Blocked",
+                "Waiver Required"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "releaseDate",
+                "updatedAt"
+              ],
+              "default": "updatedAt"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          }
+        ],
+        "description": "Strict allowlist; unknown or irrelevant parameters return 422. Scope and all filters apply in SQL before count/paging; id ascending breaks sort ties. Gate status is not a configured field and is rejected."
+      },
+      "post": {
+        "summary": "Create release and sixteen baseline gates",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/releases/{id}": {
+      "get": {
+        "summary": "Read full detail and immutable history",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Edit release configuration with expected version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleasePatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/releases/{id}/evaluate": {
+      "post": {
+        "summary": "Execute measured readiness evaluation; not deployment approval",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Version"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/gates": {
+      "get": {
+        "summary": "List scoped fixed gates",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Test Planning Complete",
+                "Test Repository Coverage Met",
+                "Manual Testing Complete",
+                "Automation Execution Complete",
+                "Regression Testing Complete",
+                "Unit Test Coverage Met",
+                "Code Quality Passed",
+                "Security Scan Passed",
+                "Performance Testing Complete",
+                "Accessibility Testing Complete",
+                "Defect Threshold Met",
+                "Environment Readiness Confirmed",
+                "Test Data Readiness Confirmed",
+                "Required Evidence Attached",
+                "Required Approvals Completed",
+                "Post Deployment Monitoring Enabled"
+              ]
+            }
+          },
+          {
+            "name": "rule",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planning",
+                "coverage",
+                "manual",
+                "automation",
+                "regression",
+                "unit",
+                "codeQuality",
+                "security",
+                "performance",
+                "accessibility",
+                "defects",
+                "environment",
+                "data",
+                "evidence",
+                "approvals",
+                "monitoring"
+              ]
+            }
+          },
+          {
+            "name": "component",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Business",
+                "Technical",
+                "Quality",
+                "Operational"
+              ]
+            }
+          },
+          {
+            "name": "mandatory",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "applicable",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "waiverEligible",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "updatedAt",
+                "weight"
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          }
+        ],
+        "description": "Strict allowlist; unknown or irrelevant parameters return 422. Scope and all filters apply in SQL before count/paging; id ascending breaks sort ties. Gate status is not a configured field and is rejected."
+      },
+      "post": {
+        "summary": "Configure new fixed named gate",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDefinition"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/gates/{id}": {
+      "patch": {
+        "summary": "Configure gate separately from execute grant",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDefinition"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission/origin/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or retained history conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid rule, relationship or fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatePatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -11180,7 +12112,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Unavailable until releases workspace exists"
+            "description": "Compatibility projection synchronized with authoritative ReleaseSuite relations. Writes require same-application releases."
           }
         }
       },
@@ -11423,7 +12355,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Unavailable until releases workspace exists"
+            "description": "Compatibility projection synchronized with authoritative ReleaseSuite relations. Writes require same-application releases."
           },
           "version": {
             "type": "integer",
@@ -11853,7 +12785,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Unavailable until releases workspace exists"
+            "description": "Compatibility projection synchronized with authoritative ReleaseSuite relations. Writes require same-application releases."
           },
           "id": {
             "type": "string",
@@ -17233,6 +18165,2345 @@
           "ownerId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "ReleaseInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "applicationId",
+          "segmentId",
+          "ownerId",
+          "qeOwnerId",
+          "releaseDate"
+        ],
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qeOwnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "releaseType": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "Emergency",
+              "Major",
+              "Minor"
+            ],
+            "default": "Standard"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 1
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          }
+        }
+      },
+      "ReleasePatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qeOwnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "releaseType": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "Emergency",
+              "Major",
+              "Minor"
+            ],
+            "default": "Standard"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 1
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Release": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qeOwnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "releaseDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "releaseType": {
+            "type": "string",
+            "enum": [
+              "Standard",
+              "Emergency",
+              "Major",
+              "Minor"
+            ],
+            "default": "Standard"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "requiredApprovals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 1
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "overallReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "businessReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "technicalReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "qualityReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "operationalReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "deploymentConfidence": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "testCompletion": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "automationExecution": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "openDefects": {
+            "type": "integer",
+            "nullable": true
+          },
+          "criticalDefects": {
+            "type": "integer",
+            "nullable": true
+          },
+          "riskRating": {
+            "type": "string"
+          },
+          "qualityGateStatus": {
+            "type": "string"
+          },
+          "regressionStatus": {
+            "type": "string"
+          },
+          "securityStatus": {
+            "type": "string"
+          },
+          "performanceStatus": {
+            "type": "string"
+          },
+          "accessibilityStatus": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": [
+              "Ready",
+              "Ready with Risk",
+              "Not Ready",
+              "Blocked",
+              "Waiver Required"
+            ]
+          },
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateDefinition"
+            }
+          },
+          "evaluations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseEvaluation"
+            }
+          },
+          "suites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "releaseId",
+                "suiteId",
+                "suite"
+              ],
+              "properties": {
+                "releaseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "suiteId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "suite": {
+                  "$ref": "#/components/schemas/ReleaseCapturedSuite"
+                }
+              }
+            }
+          },
+          "application": {
+            "$ref": "#/components/schemas/ReleaseNamedReference"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/ReleaseNamedReference"
+          },
+          "qeOwner": {
+            "$ref": "#/components/schemas/ReleaseNamedReference"
+          }
+        },
+        "description": "Current cached measurement. Gate edits advance release version and invalidate scores/statuses until reevaluation; immutable historical evaluations retain their captured summary. Coverage uses all application stories and requirements conservatively because no release backlog mapping provider exists.",
+        "additionalProperties": false,
+        "required": [
+          "applicationId",
+          "segmentId",
+          "ownerId",
+          "qeOwnerId",
+          "code",
+          "name",
+          "releaseDate",
+          "releaseType",
+          "description",
+          "requiredApprovals",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "overallReadinessScore",
+          "businessReadinessScore",
+          "technicalReadinessScore",
+          "qualityReadinessScore",
+          "operationalReadinessScore",
+          "deploymentConfidence",
+          "testCompletion",
+          "automationExecution",
+          "openDefects",
+          "criticalDefects",
+          "riskRating",
+          "qualityGateStatus",
+          "regressionStatus",
+          "securityStatus",
+          "performanceStatus",
+          "accessibilityStatus",
+          "recommendation",
+          "gates",
+          "evaluations",
+          "suites",
+          "application",
+          "owner",
+          "qeOwner"
+        ]
+      },
+      "GateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "releaseId",
+          "name",
+          "rule",
+          "component",
+          "weight",
+          "passThreshold",
+          "warningThreshold",
+          "mandatory",
+          "applicable",
+          "waiverEligible",
+          "provenance"
+        ],
+        "properties": {
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "Test Planning Complete",
+              "Test Repository Coverage Met",
+              "Manual Testing Complete",
+              "Automation Execution Complete",
+              "Regression Testing Complete",
+              "Unit Test Coverage Met",
+              "Code Quality Passed",
+              "Security Scan Passed",
+              "Performance Testing Complete",
+              "Accessibility Testing Complete",
+              "Defect Threshold Met",
+              "Environment Readiness Confirmed",
+              "Test Data Readiness Confirmed",
+              "Required Evidence Attached",
+              "Required Approvals Completed",
+              "Post Deployment Monitoring Enabled"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "coverage",
+              "manual",
+              "automation",
+              "regression",
+              "unit",
+              "codeQuality",
+              "security",
+              "performance",
+              "accessibility",
+              "defects",
+              "environment",
+              "data",
+              "evidence",
+              "approvals",
+              "monitoring"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "Business",
+              "Technical",
+              "Quality",
+              "Operational"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "passThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "warningThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "waiverEligible": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "description": "Rule must match fixed named gate. warningThreshold <= passThreshold. Waiver eligibility is not waiver approval."
+      },
+      "GatePatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "Test Planning Complete",
+              "Test Repository Coverage Met",
+              "Manual Testing Complete",
+              "Automation Execution Complete",
+              "Regression Testing Complete",
+              "Unit Test Coverage Met",
+              "Code Quality Passed",
+              "Security Scan Passed",
+              "Performance Testing Complete",
+              "Accessibility Testing Complete",
+              "Defect Threshold Met",
+              "Environment Readiness Confirmed",
+              "Test Data Readiness Confirmed",
+              "Required Evidence Attached",
+              "Required Approvals Completed",
+              "Post Deployment Monitoring Enabled"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "coverage",
+              "manual",
+              "automation",
+              "regression",
+              "unit",
+              "codeQuality",
+              "security",
+              "performance",
+              "accessibility",
+              "defects",
+              "environment",
+              "data",
+              "evidence",
+              "approvals",
+              "monitoring"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "Business",
+              "Technical",
+              "Quality",
+              "Operational"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "passThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "warningThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "waiverEligible": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "Immutable gate identity. Successful configuration edit captures full config history, increments gate and release versions, and invalidates cached release summary; reload release before evaluation."
+      },
+      "GateDefinition": {
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "Test Planning Complete",
+              "Test Repository Coverage Met",
+              "Manual Testing Complete",
+              "Automation Execution Complete",
+              "Regression Testing Complete",
+              "Unit Test Coverage Met",
+              "Code Quality Passed",
+              "Security Scan Passed",
+              "Performance Testing Complete",
+              "Accessibility Testing Complete",
+              "Defect Threshold Met",
+              "Environment Readiness Confirmed",
+              "Test Data Readiness Confirmed",
+              "Required Evidence Attached",
+              "Required Approvals Completed",
+              "Post Deployment Monitoring Enabled"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "coverage",
+              "manual",
+              "automation",
+              "regression",
+              "unit",
+              "codeQuality",
+              "security",
+              "performance",
+              "accessibility",
+              "defects",
+              "environment",
+              "data",
+              "evidence",
+              "approvals",
+              "monitoring"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "Business",
+              "Technical",
+              "Quality",
+              "Operational"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "passThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "warningThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "waiverEligible": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "configHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateConfigHistory"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "releaseId",
+          "name",
+          "rule",
+          "component",
+          "weight",
+          "passThreshold",
+          "warningThreshold",
+          "mandatory",
+          "applicable",
+          "waiverEligible",
+          "provenance",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "GateResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evaluationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gateVersion": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pass",
+              "Warning",
+              "Fail",
+              "Waived",
+              "Not Applicable"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "Measured",
+              "Unavailable",
+              "Not Applicable"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reason": {
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ReleaseCapturedGate"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Composite scope key matching both evaluation and gate release."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "gateId",
+          "evaluationId",
+          "gateVersion",
+          "status",
+          "availability",
+          "value",
+          "reason",
+          "definition",
+          "evidence",
+          "releaseId"
+        ]
+      },
+      "ReleaseEvaluation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceVersion": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": [
+              "Ready",
+              "Ready with Risk",
+              "Not Ready",
+              "Blocked",
+              "Waiver Required"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateResult"
+            }
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ReleaseSnapshot"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "releaseId",
+          "actorId",
+          "sourceVersion",
+          "createdAt",
+          "recommendation",
+          "results",
+          "snapshot"
+        ]
+      },
+      "ReleasePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Release"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "GatePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateDefinition"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "Version": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "GateConfigHistory": {
+        "type": "object",
+        "required": [
+          "gateId",
+          "version",
+          "snapshot",
+          "createdAt"
+        ],
+        "properties": {
+          "gateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/GateConfigSnapshot"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReleaseCapturedStory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "applicationId",
+          "ownerId",
+          "portfolio",
+          "project",
+          "squad",
+          "sprint",
+          "pi",
+          "status",
+          "synthetic",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "requirementId",
+          "jiraKey",
+          "acceptanceCriteria",
+          "storyPoints",
+          "automationBacklog"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "squad": {
+            "type": "string"
+          },
+          "sprint": {
+            "type": "string"
+          },
+          "pi": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "jiraKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptanceCriteria": {
+            "type": "string"
+          },
+          "storyPoints": {
+            "type": "integer"
+          },
+          "automationBacklog": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReleaseCapturedRequirement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "applicationId",
+          "ownerId",
+          "portfolio",
+          "project",
+          "squad",
+          "sprint",
+          "pi",
+          "status",
+          "synthetic",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "acceptanceCriteria"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "squad": {
+            "type": "string"
+          },
+          "sprint": {
+            "type": "string"
+          },
+          "pi": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptanceCriteria": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseCapturedDefect": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "applicationId",
+          "ownerId",
+          "portfolio",
+          "project",
+          "squad",
+          "sprint",
+          "pi",
+          "status",
+          "synthetic",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "storyId",
+          "requirementId",
+          "testId",
+          "acherId",
+          "severity",
+          "resolution"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolio": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "squad": {
+            "type": "string"
+          },
+          "sprint": {
+            "type": "string"
+          },
+          "pi": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "storyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "acherId": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseCapturedSuite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type",
+          "applicationId",
+          "ownerId",
+          "executionFrequency",
+          "environmentRequirements",
+          "testDataRequirements",
+          "linkedReleaseIds",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ManualTestCase",
+              "AutomatedTestCase",
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite",
+              "ApiTest",
+              "PerformanceTest",
+              "SecurityTest",
+              "AccessibilityTest",
+              "EndToEndTest",
+              "ComponentTest",
+              "SyntheticMonitoringTest",
+              "AiGeneratedTest"
+            ]
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionFrequency": {
+            "type": "string"
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "linkedReleaseIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReleaseCapturedEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "executionId",
+          "resultId",
+          "actorId",
+          "kind",
+          "requirement",
+          "reference",
+          "title",
+          "mediaType",
+          "checksum",
+          "sizeBytes",
+          "validated",
+          "simulated",
+          "releaseId",
+          "gateId",
+          "governanceId",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "validated": {
+            "type": "boolean"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "gateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "governanceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReleaseCapturedGate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "releaseId",
+          "name",
+          "rule",
+          "component",
+          "weight",
+          "passThreshold",
+          "warningThreshold",
+          "mandatory",
+          "applicable",
+          "waiverEligible",
+          "provenance",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "Test Planning Complete",
+              "Test Repository Coverage Met",
+              "Manual Testing Complete",
+              "Automation Execution Complete",
+              "Regression Testing Complete",
+              "Unit Test Coverage Met",
+              "Code Quality Passed",
+              "Security Scan Passed",
+              "Performance Testing Complete",
+              "Accessibility Testing Complete",
+              "Defect Threshold Met",
+              "Environment Readiness Confirmed",
+              "Test Data Readiness Confirmed",
+              "Required Evidence Attached",
+              "Required Approvals Completed",
+              "Post Deployment Monitoring Enabled"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "coverage",
+              "manual",
+              "automation",
+              "regression",
+              "unit",
+              "codeQuality",
+              "security",
+              "performance",
+              "accessibility",
+              "defects",
+              "environment",
+              "data",
+              "evidence",
+              "approvals",
+              "monitoring"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "Business",
+              "Technical",
+              "Quality",
+              "Operational"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "passThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "warningThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "waiverEligible": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "configHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateConfigHistory"
+            },
+            "description": "Included when the definition is captured from release detail; gate write responses omit this relation."
+          }
+        }
+      },
+      "GateConfigSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "release_id",
+          "name",
+          "rule",
+          "component",
+          "weight",
+          "pass_threshold",
+          "warning_threshold",
+          "mandatory",
+          "applicable",
+          "waiver_eligible",
+          "provenance",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "Test Planning Complete",
+              "Test Repository Coverage Met",
+              "Manual Testing Complete",
+              "Automation Execution Complete",
+              "Regression Testing Complete",
+              "Unit Test Coverage Met",
+              "Code Quality Passed",
+              "Security Scan Passed",
+              "Performance Testing Complete",
+              "Accessibility Testing Complete",
+              "Defect Threshold Met",
+              "Environment Readiness Confirmed",
+              "Test Data Readiness Confirmed",
+              "Required Evidence Attached",
+              "Required Approvals Completed",
+              "Post Deployment Monitoring Enabled"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "coverage",
+              "manual",
+              "automation",
+              "regression",
+              "unit",
+              "codeQuality",
+              "security",
+              "performance",
+              "accessibility",
+              "defects",
+              "environment",
+              "data",
+              "evidence",
+              "approvals",
+              "monitoring"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "Business",
+              "Technical",
+              "Quality",
+              "Operational"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "pass_threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "warning_threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "waiver_eligible": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReleaseSignal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "numerator",
+          "denominator",
+          "source",
+          "records"
+        ],
+        "properties": {
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "numerator": {
+            "type": "number",
+            "nullable": true
+          },
+          "denominator": {
+            "type": "number",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ReleaseSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "overallReadinessScore",
+          "businessReadinessScore",
+          "technicalReadinessScore",
+          "qualityReadinessScore",
+          "operationalReadinessScore",
+          "deploymentConfidence",
+          "testCompletion",
+          "automationExecution",
+          "openDefects",
+          "criticalDefects",
+          "riskRating",
+          "qualityGateStatus",
+          "regressionStatus",
+          "securityStatus",
+          "performanceStatus",
+          "accessibilityStatus",
+          "recommendation"
+        ],
+        "properties": {
+          "overallReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "businessReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "technicalReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "qualityReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "operationalReadinessScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "deploymentConfidence": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "testCompletion": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "automationExecution": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "openDefects": {
+            "type": "integer",
+            "nullable": true
+          },
+          "criticalDefects": {
+            "type": "integer",
+            "nullable": true
+          },
+          "riskRating": {
+            "type": "string"
+          },
+          "qualityGateStatus": {
+            "type": "string"
+          },
+          "regressionStatus": {
+            "type": "string"
+          },
+          "securityStatus": {
+            "type": "string"
+          },
+          "performanceStatus": {
+            "type": "string"
+          },
+          "accessibilityStatus": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": [
+              "Ready",
+              "Ready with Risk",
+              "Not Ready",
+              "Blocked",
+              "Waiver Required"
+            ]
+          }
+        }
+      },
+      "ReleaseComponents": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "planning",
+          "coverage",
+          "manual",
+          "automation",
+          "regression",
+          "unit",
+          "codeQuality",
+          "security",
+          "performance",
+          "accessibility",
+          "defects",
+          "environment",
+          "data",
+          "evidence",
+          "approvals",
+          "monitoring",
+          "testCompletion"
+        ],
+        "properties": {
+          "planning": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "manual": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "regression": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "codeQuality": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "security": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "accessibility": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "defects": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "approvals": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "monitoring": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          },
+          "testCompletion": {
+            "$ref": "#/components/schemas/ReleaseSignal"
+          }
+        }
+      },
+      "ReleaseRisk": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gate",
+          "reason"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseCapturedTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "type",
+          "automationStatus",
+          "story",
+          "feature"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ManualTestCase",
+              "AutomatedTestCase",
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite",
+              "ApiTest",
+              "PerformanceTest",
+              "SecurityTest",
+              "AccessibilityTest",
+              "EndToEndTest",
+              "ComponentTest",
+              "SyntheticMonitoringTest",
+              "AiGeneratedTest"
+            ]
+          },
+          "automationStatus": {
+            "type": "string",
+            "enum": [
+              "Automated",
+              "Manual",
+              "NotRequired",
+              "NotFeasible"
+            ]
+          },
+          "story": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseCapturedStory"
+              }
+            ],
+            "nullable": true
+          },
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseCapturedRequirement"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "ReleaseCapturedResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "testId",
+          "status",
+          "automationStatus",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_EXECUTED",
+              "PASSED",
+              "FAILED",
+              "ERROR"
+            ]
+          },
+          "automationStatus": {
+            "type": "string",
+            "enum": [
+              "Automated",
+              "Manual",
+              "NotRequired",
+              "NotFeasible"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedEvidence"
+            }
+          }
+        }
+      },
+      "ReleaseCapturedEnvironment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "version",
+          "healthStatus",
+          "readiness"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "healthStatus": {
+            "type": "string"
+          },
+          "readiness": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseCapturedFinding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "issues"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReleaseCapturedData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "issues"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReleaseCapturedPipeline": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "buildNumber",
+          "status",
+          "pipelineReference"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buildNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "pipelineReference": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseUnavailableApprovals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "availability",
+          "required",
+          "history"
+        ],
+        "properties": {
+          "availability": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "required": {
+            "type": "integer"
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 0,
+            "items": {
+              "type": "string"
+            },
+            "description": "No governance provider; no records can currently be captured."
+          }
+        }
+      },
+      "ReleaseUnavailableWaivers": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "availability",
+          "history"
+        ],
+        "properties": {
+          "availability": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 0,
+            "items": {
+              "type": "string"
+            },
+            "description": "No governance provider; no records can currently be captured."
+          }
+        }
+      },
+      "ReleaseDrilldowns": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stories",
+          "requirements",
+          "tests",
+          "suites",
+          "results",
+          "defects",
+          "environments",
+          "environmentFindings",
+          "data",
+          "pipeline",
+          "approvals",
+          "waivers",
+          "unit",
+          "codeCoverage",
+          "sonarQube",
+          "checkmarx",
+          "cast",
+          "deployment",
+          "aiRiskSummary"
+        ],
+        "properties": {
+          "stories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedStory"
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedRequirement"
+            }
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedTest"
+            }
+          },
+          "suites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedSuite"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedResult"
+            }
+          },
+          "defects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedDefect"
+            }
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedEnvironment"
+            }
+          },
+          "environmentFindings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedFinding"
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedData"
+            }
+          },
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseCapturedPipeline"
+            }
+          },
+          "approvals": {
+            "$ref": "#/components/schemas/ReleaseUnavailableApprovals"
+          },
+          "waivers": {
+            "$ref": "#/components/schemas/ReleaseUnavailableWaivers"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "codeCoverage": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "sonarQube": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "checkmarx": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "cast": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "deployment": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "aiRiskSummary": {
+            "type": "string",
+            "enum": [
+              "Unavailable; no AI analysis requested"
+            ]
+          }
+        }
+      },
+      "ReleaseSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary",
+          "components",
+          "formula",
+          "risks",
+          "drilldowns"
+        ],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ReleaseSummary"
+          },
+          "components": {
+            "$ref": "#/components/schemas/ReleaseComponents"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseRisk"
+            }
+          },
+          "drilldowns": {
+            "$ref": "#/components/schemas/ReleaseDrilldowns"
+          }
+        }
+      },
+      "ReleaseNamedReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       }

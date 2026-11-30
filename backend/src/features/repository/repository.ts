@@ -13,9 +13,14 @@ export const context = {
     },
   },
   owner: { select: { id: true, name: true } },
-  results: { orderBy: { createdAt: "desc" }, take: 1, include: { execution: true } },
+  results: {
+    orderBy: { createdAt: "desc" },
+    take: 1,
+    include: { execution: true },
+  },
 } satisfies Prisma.TestCaseInclude;
 export const suiteContext = {
+  releases: { orderBy: { releaseId: "asc" as const } },
   application: context.application,
   owner: context.owner,
   executions: { orderBy: { createdAt: "desc" }, take: 25 },
@@ -62,4 +67,21 @@ export async function history(
       reason,
     },
   });
+}
+
+/** Resolve real releases for same-application test and suite links. */
+export async function releaseLinks(
+  tx: Prisma.TransactionClient,
+  applicationId: string,
+  ids: string[],
+) {
+  const rows = await tx.release.findMany({
+    where: { id: { in: ids }, applicationId },
+  });
+  if (rows.length !== ids.length)
+    throw new AppError(
+      422,
+      "INVALID_REFERENCE",
+      "Releases must belong to application",
+    );
 }

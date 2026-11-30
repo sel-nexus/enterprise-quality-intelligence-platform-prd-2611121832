@@ -502,3 +502,6 @@ export function completeJob(tx: Transaction, id: string) {
 /** Insert schedule-specific retry bounds in the occurrence transaction. */
 export function insertScheduledJob(tx:Transaction,executionId:string,actorId:string,maxAttempts:number,retryDelayMs:number){return tx.job.create({data:{executionId,actorId,maxAttempts,retryDelayMs}});}
 
+
+/** Validate release and optional gate links through actual persisted scope. */
+export async function releaseLink(tx:Transaction,applicationId:string,releaseId:string|null,gateId:string|null=null){if(!releaseId){if(gateId)throw new AppError(422,"INVALID_REFERENCE","Gate requires release");return;}const row=await tx.release.findUnique({where:{id:releaseId}});if(!row||row.applicationId!==applicationId)throw new AppError(422,"INVALID_REFERENCE","Release must belong to application");if(gateId&&!await tx.gateDefinition.findFirst({where:{id:gateId,releaseId}}))throw new AppError(422,"INVALID_REFERENCE","Gate must belong to release");}

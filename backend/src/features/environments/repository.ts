@@ -333,3 +333,6 @@ export function healthInputs(tx: Transaction, actor: Actor, q: { applicationId?:
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
   });
 }
+
+/** Resolve current release for same-segment mapped application checks. */
+export function release(tx:Transaction,id:string){return tx.release.findUnique({where:{id}});}
