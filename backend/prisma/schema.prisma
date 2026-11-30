@@ -109,6 +109,9 @@ model Application {
   qeOwner User? @relation("QeOwner", fields: [qeOwnerId], references: [id], onDelete: Restrict)
   dependencies ApplicationDependency[] @relation("Source")
   dependents ApplicationDependency[] @relation("Target")
+  apiServices ApiService[]
+  technologies ApplicationTechnology[]
+  contacts ApplicationContact[]
   scopes UserScope[]
   @@index([segmentId])
   @@index([businessOwnerId])
@@ -122,6 +125,13 @@ model Application {
   @@map("applications")
 }
 model ApplicationDependency {
+  id String @unique @default(uuid()) @db.Uuid
+  type String @default("Runtime")
+  criticality Criticality @default(Medium)
+  description String @default("")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
   applicationId String @map("application_id") @db.Uuid
   dependencyId String @map("dependency_id") @db.Uuid
   application Application @relation("Source", fields: [applicationId], references: [id], onDelete: Restrict)
@@ -152,6 +162,8 @@ model User {
   businessApplications Application[] @relation("BusinessOwner")
   technologyApplications Application[] @relation("TechnologyOwner")
   qeApplications Application[] @relation("QeOwner")
+  ownedApiServices ApiService[]
+  contacts Contact[]
   @@index([roleId])
   @@map("users")
 }
@@ -214,4 +226,77 @@ model AuditEvent {
   @@index([entityId])
   @@index([createdAt])
   @@map("audit_events")
+}
+
+model ApiService {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  code String @unique
+  applicationId String @map("application_id") @db.Uuid
+  type String
+  protocol String
+  endpoint String
+  ownerId String @map("owner_id") @db.Uuid
+  status LifecycleStatus @default(Active)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([applicationId])
+  @@index([ownerId])
+  @@index([status])
+  @@index([name])
+  @@index([updatedAt])
+  @@map("api_services")
+}
+model Technology {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  releaseVersion String @map("release_version")
+  category String
+  framework String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  applications ApplicationTechnology[]
+  @@unique([name, releaseVersion])
+  @@index([category])
+  @@index([updatedAt])
+  @@map("technologies")
+}
+model ApplicationTechnology {
+  applicationId String @map("application_id") @db.Uuid
+  technologyId String @map("technology_id") @db.Uuid
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  technology Technology @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+  @@id([applicationId, technologyId])
+  @@index([technologyId])
+  @@map("application_technologies")
+}
+model Contact {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  role String
+  email String @unique
+  phone String
+  userId String? @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  applications ApplicationContact[]
+  @@index([userId])
+  @@index([name])
+  @@index([updatedAt])
+  @@map("contacts")
+}
+model ApplicationContact {
+  applicationId String @map("application_id") @db.Uuid
+  contactId String @map("contact_id") @db.Uuid
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  @@id([applicationId, contactId])
+  @@index([contactId])
+  @@map("application_contacts")
 }

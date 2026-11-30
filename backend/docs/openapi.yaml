@@ -1681,6 +1681,762 @@
           }
         ]
       }
+    },
+    "/application-assets/{kind}": {
+      "get": {
+        "summary": "Get connected application assets",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apis",
+                "technologies",
+                "contacts",
+                "dependencies"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Active",
+                "Inactive",
+                "Retired"
+              ]
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Language",
+                "Framework",
+                "Database",
+                "Platform",
+                "Tool"
+              ]
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "criticality",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "High",
+                "Medium",
+                "Low"
+              ]
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "updatedAt"
+              ]
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Scope filtered before totals; kind-specific filters rejected on incompatible kinds."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, duplicate, cycle, related record or serialization conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid discriminated fields, filters or references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Post connected application assets",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apis",
+                "technologies",
+                "contacts",
+                "dependencies"
+              ]
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, duplicate, cycle, related record or serialization conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid discriminated fields, filters or references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/application-assets/{kind}/{id}": {
+      "patch": {
+        "summary": "Patch connected application assets",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apis",
+                "technologies",
+                "contacts",
+                "dependencies"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, duplicate, cycle, related record or serialization conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid discriminated fields, filters or references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetPatch"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete connected application assets",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apis",
+                "technologies",
+                "contacts",
+                "dependencies"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, duplicate, cycle, related record or serialization conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid discriminated fields, filters or references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Get scoped asset detail independently of inventory pages",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "apis",
+                "technologies",
+                "contacts",
+                "dependencies"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid discriminated fields, filters or references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "All mappings must be visible. Partly hidden catalogs return 403 with no asset fields; missing records return 404. Same exclusion policy applies to nested application catalogs and reference arrays."
+      }
     }
   },
   "components": {
@@ -2193,7 +2949,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "description": "Persisted API belonging to this application, or contact mapped to it; invalid/cross-scope references rejected."
           },
           "ownershipContacts": {
             "type": "array",
@@ -2201,7 +2958,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "description": "Persisted API belonging to this application, or contact mapped to it; invalid/cross-scope references rejected."
           },
           "environmentRefs": {
             "type": "array",
@@ -2273,6 +3031,15 @@
               "Fail",
               "NotApplicable"
             ]
+          },
+          "technologyRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "description": "Optional persisted technology IDs; joined through ApplicationTechnology with same-segment and visibility checks."
           }
         }
       },
@@ -2412,7 +3179,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "description": "Persisted API belonging to this application, or contact mapped to it; invalid/cross-scope references rejected."
           },
           "ownershipContacts": {
             "type": "array",
@@ -2420,7 +3188,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "description": "Persisted API belonging to this application, or contact mapped to it; invalid/cross-scope references rejected."
           },
           "environmentRefs": {
             "type": "array",
@@ -2496,6 +3265,15 @@
           "version": {
             "type": "integer",
             "minimum": 1
+          },
+          "technologyRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "description": "Optional persisted technology IDs; joined through ApplicationTechnology with same-segment and visibility checks."
           }
         }
       },
@@ -2668,7 +3446,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "description": "Persisted API belonging to this application, or contact mapped to it; invalid/cross-scope references rejected."
           },
           "ownershipContacts": {
             "type": "array",
@@ -2676,7 +3455,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "description": "Persisted API belonging to this application, or contact mapped to it; invalid/cross-scope references rejected."
           },
           "environmentRefs": {
             "type": "array",
@@ -2822,6 +3602,15 @@
           },
           "connectedAvailability": {
             "type": "string"
+          },
+          "technologyRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "description": "Optional persisted technology IDs; joined through ApplicationTechnology with same-segment and visibility checks."
           }
         }
       },
@@ -3044,6 +3833,879 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 100
+          }
+        }
+      },
+      "ApiAssetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "name",
+          "code",
+          "applicationId",
+          "type",
+          "protocol",
+          "endpoint",
+          "ownerId",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "apis"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "API",
+              "Service"
+            ]
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "REST",
+              "SOAP",
+              "GraphQL",
+              "gRPC",
+              "Messaging"
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 1000,
+            "pattern": "^https?://",
+            "description": "Simulation reference only; never fetched or rendered as a live destination."
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive",
+              "Retired"
+            ]
+          }
+        }
+      },
+      "ApiAssetPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "apis"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "API",
+              "Service"
+            ]
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "REST",
+              "SOAP",
+              "GraphQL",
+              "gRPC",
+              "Messaging"
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 1000,
+            "pattern": "^https?://",
+            "description": "Simulation reference only; never fetched or rendered as a live destination."
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive",
+              "Retired"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "At least one changed field required; expected version conflicts return 409."
+      },
+      "ApiAsset": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "code",
+          "applicationId",
+          "type",
+          "protocol",
+          "endpoint",
+          "ownerId",
+          "status",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "apis"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "API",
+              "Service"
+            ]
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "REST",
+              "SOAP",
+              "GraphQL",
+              "gRPC",
+              "Messaging"
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 1000,
+            "pattern": "^https?://",
+            "description": "Simulation reference only; never fetched or rendered as a live destination."
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive",
+              "Retired"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "simulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        }
+      },
+      "TechnologyAssetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "name",
+          "releaseVersion",
+          "category",
+          "framework",
+          "applicationIds"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "technologies"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "releaseVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Language",
+              "Framework",
+              "Database",
+              "Platform",
+              "Tool"
+            ]
+          },
+          "framework": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
+          }
+        }
+      },
+      "TechnologyAssetPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "technologies"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "releaseVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Language",
+              "Framework",
+              "Database",
+              "Platform",
+              "Tool"
+            ]
+          },
+          "framework": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "At least one changed field required; expected version conflicts return 409."
+      },
+      "TechnologyAsset": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "releaseVersion",
+          "category",
+          "framework",
+          "applicationIds",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "technologies"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "releaseVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Language",
+              "Framework",
+              "Database",
+              "Platform",
+              "Tool"
+            ]
+          },
+          "framework": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ContactAssetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "name",
+          "role",
+          "email",
+          "phone",
+          "userId",
+          "applicationIds"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contacts"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^[+\\d() .-]{5,40}$"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
+          }
+        }
+      },
+      "ContactAssetPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contacts"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^[+\\d() .-]{5,40}$"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "At least one changed field required; expected version conflicts return 409."
+      },
+      "ContactAsset": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "role",
+          "email",
+          "phone",
+          "userId",
+          "applicationIds",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contacts"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^[+\\d() .-]{5,40}$"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DependencyAssetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "sourceApplicationId",
+          "targetApplicationId",
+          "type",
+          "criticality",
+          "description"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dependencies"
+            ]
+          },
+          "sourceApplicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetApplicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Runtime",
+              "Data",
+              "Build",
+              "Infrastructure"
+            ]
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      },
+      "DependencyAssetPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dependencies"
+            ]
+          },
+          "sourceApplicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetApplicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Runtime",
+              "Data",
+              "Build",
+              "Infrastructure"
+            ]
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "At least one changed field required; expected version conflicts return 409."
+      },
+      "DependencyAsset": {
+        "type": "object",
+        "required": [
+          "kind",
+          "sourceApplicationId",
+          "targetApplicationId",
+          "type",
+          "criticality",
+          "description",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dependencies"
+            ]
+          },
+          "sourceApplicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetApplicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Runtime",
+              "Data",
+              "Build",
+              "Infrastructure"
+            ]
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AssetInput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ApiAssetInput"
+          },
+          {
+            "$ref": "#/components/schemas/TechnologyAssetInput"
+          },
+          {
+            "$ref": "#/components/schemas/ContactAssetInput"
+          },
+          {
+            "$ref": "#/components/schemas/DependencyAssetInput"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "apis": "#/components/schemas/ApiAssetInput",
+            "technologies": "#/components/schemas/TechnologyAssetInput",
+            "contacts": "#/components/schemas/ContactAssetInput",
+            "dependencies": "#/components/schemas/DependencyAssetInput"
+          }
+        }
+      },
+      "AssetPatch": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ApiAssetPatch"
+          },
+          {
+            "$ref": "#/components/schemas/TechnologyAssetPatch"
+          },
+          {
+            "$ref": "#/components/schemas/ContactAssetPatch"
+          },
+          {
+            "$ref": "#/components/schemas/DependencyAssetPatch"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "apis": "#/components/schemas/ApiAssetPatch",
+            "technologies": "#/components/schemas/TechnologyAssetPatch",
+            "contacts": "#/components/schemas/ContactAssetPatch",
+            "dependencies": "#/components/schemas/DependencyAssetPatch"
+          }
+        }
+      },
+      "Asset": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ApiAsset"
+          },
+          {
+            "$ref": "#/components/schemas/TechnologyAsset"
+          },
+          {
+            "$ref": "#/components/schemas/ContactAsset"
+          },
+          {
+            "$ref": "#/components/schemas/DependencyAsset"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "apis": "#/components/schemas/ApiAsset",
+            "technologies": "#/components/schemas/TechnologyAsset",
+            "contacts": "#/components/schemas/ContactAsset",
+            "dependencies": "#/components/schemas/DependencyAsset"
+          }
+        }
+      },
+      "AssetPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
           }
         }
       }

@@ -314,3 +314,16 @@
 .detail-pair dt {
   font-weight: 600;
 }
+
+/* Keep asset subnavigation aligned with inherited semantic role tokens. */
+.application-tabs a {
+  padding: 8px 0;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.application-tabs a:hover {
+  color: var(--primary);
+}
+.application-tabs a[aria-current="page"] {
+  color: var(--primary);
+}

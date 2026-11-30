@@ -46,6 +46,14 @@ export function Shell({ children }) {
           >
             Application Master
           </Link>
+          <Link
+            to="/application-assets"
+            aria-current={
+              location.pathname === "/application-assets" ? "page" : undefined
+            }
+          >
+            Connected application assets
+          </Link>
         </nav>
       </aside>
       <div>

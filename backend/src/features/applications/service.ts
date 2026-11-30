@@ -48,8 +48,19 @@ export function scopeWhere(actor: Actor): Prisma.ApplicationWhereInput {
 }
 /** Project a safe public context; never serialize full user records. */
 export function dto(row: repo.ApplicationRow, actor: Actor) {
+  const visible = (mappings: { application: { id: string; segmentId: string } }[]) =>
+    mappings.every(({ application }) => can(actor, "applications", "View", application.segmentId, application.id));
+  const technologies = row.technologies.filter(({ technology }) => visible(technology.applications))
+    .map(({ technology: { applications, ...technology } }) => ({ technology }));
+  const contacts = row.contacts.filter(({ contact }) => visible(contact.applications))
+    .map(({ contact: { applications, ...contact } }) => ({ contact }));
   return {
     ...row,
+    technologies,
+    contacts,
+    technologyRefs: technologies.map((t) => t.technology.id),
+    ownershipContacts: row.ownershipContacts.filter((id) => contacts.some((c) => c.contact.id === id)),
+    apiServiceRefs: row.apiServiceRefs.filter((id) => row.apiServices.some((a) => a.id === id)),
     lifecycleStage:
       row.lifecycleStage === "PreProd" ? "Pre-Prod" : row.lifecycleStage,
     dependencies: row.dependencies
@@ -61,7 +72,7 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
     updatedAt: row.updatedAt.toISOString(),
     environmentCount: row.environmentRefs.length,
     connectedAvailability:
-      "Unavailable: connected asset, environment and test workspaces are not implemented",
+      "Connected assets persisted; environments, releases and test activity unavailable",
   };
 }
 /** Read the inventory and derive metrics from the same authorized filtered snapshot. */
@@ -258,6 +269,64 @@ async function relationships(
       );
     }
   }
+  for (const ref of data.technologyRefs ?? []) {
+    const technology = await tx.technology.findUnique({
+      where: { id: ref },
+      select: {
+        applications: {
+          select: { application: { select: { id: true, segmentId: true } } },
+        },
+      },
+    });
+    if (!technology)
+      throw new AppError(
+        422,
+        "INVALID_REFERENCE",
+        "Technology does not exist.",
+      );
+    for (const mapping of technology.applications) {
+      authorize(
+        actor,
+        "applications",
+        "View",
+        mapping.application.segmentId,
+        mapping.application.id,
+      );
+      if (mapping.application.segmentId !== data.segmentId)
+        throw new AppError(
+          422,
+          "CROSS_SCOPE_REFERENCE",
+          "Technology mappings must belong to this segment.",
+        );
+    }
+  }
+  for (const ref of data.apiServiceRefs) {
+    const asset = await tx.apiService.findUnique({
+      where: { id: ref },
+      select: { applicationId: true },
+    });
+    if (!asset || asset.applicationId !== id)
+      throw new AppError(
+        422,
+        "INVALID_REFERENCE",
+        "API must belong to this application.",
+      );
+  }
+  for (const ref of data.ownershipContacts) {
+    const mapped =
+      id &&
+      (await tx.applicationContact.findUnique({
+        where: {
+          applicationId_contactId: { applicationId: id, contactId: ref },
+        },
+      }));
+    if (!mapped)
+      throw new AppError(
+        422,
+        "INVALID_REFERENCE",
+        "Contact must be mapped to this application.",
+      );
+  }
   if (data.lifecycleStatus === "Retired" && data.lifecycleStage !== "Retiring")
     throw new AppError(
       422,
@@ -275,10 +344,19 @@ export async function createApplication(
   authorize(actor, "applications", "Create", data.segmentId);
   return repo.transaction(async (tx) => {
     await relationships(tx, actor, data);
-    const { dependencies, lifecycleStage, ...fields } = data;
+    const { dependencies, lifecycleStage, technologyRefs, ...fields } = data;
     const row = await tx.application.create({
       data: {
         ...fields,
+        ...(technologyRefs
+          ? {
+              technologies: {
+                create: technologyRefs.map((technologyId) => ({
+                  technologyId,
+                })),
+              },
+            }
+          : {}),
         lifecycleStage:
           lifecycleStage === "Pre-Prod" ? "PreProd" : lifecycleStage,
         dependencies: {
@@ -320,6 +398,10 @@ export async function patchApplication(
           (dto(old, actor) as Record<string, unknown>)[k],
         ]),
       ),
+      // Merge from complete persisted references, never from a visibility-redacted DTO.
+      technologyRefs: old.technologies.map((t) => t.technology.id),
+      ownershipContacts: old.ownershipContacts,
+      apiServiceRefs: old.apiServiceRefs,
       dependencies: old.dependencies.map((d) => d.dependencyId),
       ...Object.fromEntries(
         Object.entries(patch).filter(([k]) => k !== "version"),
@@ -329,6 +411,11 @@ export async function patchApplication(
       authorize(actor, "applications", "Create", merged.segmentId);
       if (
         (await tx.userScope.count({ where: { applicationId: id } })) ||
+        (await tx.apiService.count({ where: { applicationId: id } })) ||
+        (await tx.applicationTechnology.count({
+          where: { applicationId: id },
+        })) ||
+        (await tx.applicationContact.count({ where: { applicationId: id } })) ||
         (await tx.applicationDependency.count({
           where: { OR: [{ applicationId: id }, { dependencyId: id }] },
         }))
@@ -340,8 +427,23 @@ export async function patchApplication(
         );
     }
     await relationships(tx, actor, merged, id);
-    const { dependencies, lifecycleStage, ...fields } = merged;
-    await tx.applicationDependency.deleteMany({ where: { applicationId: id } });
+    const { dependencies, lifecycleStage, technologyRefs, ...fields } = merged;
+    if (technologyRefs) {
+      await tx.applicationTechnology.deleteMany({
+        where: { applicationId: id, technologyId: { notIn: technologyRefs } },
+      });
+      for (const technologyId of technologyRefs)
+        await tx.applicationTechnology.upsert({
+          where: {
+            applicationId_technologyId: { applicationId: id, technologyId },
+          },
+          update: {},
+          create: { applicationId: id, technologyId },
+        });
+    }
+    await tx.applicationDependency.deleteMany({
+      where: { applicationId: id, dependencyId: { notIn: dependencies } },
+    });
     const row = await tx.application.update({
       where: { id, version: patch.version },
       data: {
@@ -350,7 +452,12 @@ export async function patchApplication(
           lifecycleStage === "Pre-Prod" ? "PreProd" : lifecycleStage,
         version: { increment: 1 },
         dependencies: {
-          create: dependencies.map((dependencyId) => ({ dependencyId })),
+          connectOrCreate: dependencies.map((dependencyId) => ({
+            where: {
+              applicationId_dependencyId: { applicationId: id, dependencyId },
+            },
+            create: { dependencyId },
+          })),
         },
       },
       select: repo.applicationSelect,
@@ -386,7 +493,12 @@ export async function deleteApplication(
       })) ||
       row.environmentRefs.length ||
       row.testSuiteRefs.length ||
-      row.apiServiceRefs.length
+      row.apiServiceRefs.length ||
+      (await tx.apiService.count({ where: { applicationId: id } })) ||
+      (await tx.applicationTechnology.count({
+        where: { applicationId: id },
+      })) ||
+      (await tx.applicationContact.count({ where: { applicationId: id } }))
     )
       throw new AppError(
         409,

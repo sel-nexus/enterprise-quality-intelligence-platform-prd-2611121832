@@ -67,6 +67,34 @@ async function session(email = "admin@eqip.example") {
   };
 }
 describe("inventory API", () => {
+  it("omits hidden shared catalogs and scalar refs consistently from application and asset HTTP responses", async () => {
+    const admin = await session();
+    const source = (await admin.call("post", "/applications").send(record())).body;
+    const target = (await admin.call("post", "/applications").send(record())).body;
+    const contact = await db.contact.create({ data: { name: "Hidden shared contact", role: "QE", email: `${randomUUID()}@eqip.example`, phone: "+1 555 0100", applications: { create: [source.id, target.id].map((applicationId) => ({ applicationId })) } } });
+    const tech = await db.technology.create({ data: { name: randomUUID(), releaseVersion: "1", category: "Tool", framework: "Synthetic", applications: { create: [source.id, target.id].map((applicationId) => ({ applicationId })) } } });
+    expect((await admin.call("patch", `/applications/${source.id}`).send({ version: 1, ownershipContacts: [contact.id], technologyRefs: [tech.id] })).status).toBe(200);
+    // Dedicated persisted actor avoids altering the seeded identity fixtures.
+    const base = await db.user.findUniqueOrThrow({ where: { email: "reader@eqip.example" } });
+    const user = await db.user.create({ data: { email: `${randomUUID()}@eqip.example`, name: "Scoped asset reader", status: base.status, passwordHash: base.passwordHash, roleId: base.roleId, scopes: { create: { roleId: base.roleId, segmentId: insuranceId, applicationId: source.id } } } });
+    const scoped = await session(user.email);
+    for (const result of [(await scoped.call("get", `/applications/${source.id}`)).body, (await scoped.call("get", `/applications?q=${source.code}`)).body.items[0]]) {
+      expect(result.contacts).toEqual([]); expect(result.technologies).toEqual([]);
+      expect(result.ownershipContacts).toEqual([]); expect(result.technologyRefs).toEqual([]);
+      expect(JSON.stringify(result)).not.toContain(target.id);
+      expect(JSON.stringify(result)).not.toContain(contact.id);
+      expect(JSON.stringify(result)).not.toContain(tech.id);
+    }
+    for (const [kind, id] of [["contacts", contact.id], ["technologies", tech.id]]) {
+      const denied = await scoped.call("get", `/application-assets/${kind}/${id}`);
+      expect(denied.status).toBe(403); expect(denied.body.error.code).toBe("FORBIDDEN");
+      expect(JSON.stringify(denied.body)).not.toContain(target.id);
+      expect((await scoped.call("get", `/application-assets/${kind}?applicationId=${source.id}`)).body.total).toBe(0);
+      expect((await admin.call("get", `/application-assets/${kind}/${id}`)).body.applicationIds).toEqual(expect.arrayContaining([source.id, target.id]));
+    }
+    expect((await scoped.call("patch", `/applications/${source.id}`).send({ version: 2, name: "Unrelated" })).status).toBe(403);
+    expect((await db.application.findUniqueOrThrow({ where: { id: source.id } })).ownershipContacts).toEqual([contact.id]);
+  });
   it("validates segment fields, duplicate names, stale versions and list bounds", async () => {
     const s = await session();
     for (const body of [{}, { name: "x" }, { name: "Valid", admin: true }]) {

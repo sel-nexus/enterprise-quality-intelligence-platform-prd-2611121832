@@ -54,6 +54,29 @@ async function actor(email = "admin@eqip.example") {
   return (await resolveSession(session.token)).actor;
 }
 describe("application service", () => {
+  it("excludes partly hidden nested catalogs and refs without silently dropping persisted refs on edits", async () => {
+    const admin = await actor();
+    const source = await service.createApplication(admin, record(), randomUUID());
+    const target = await service.createApplication(admin, record(), randomUUID());
+    const tech = await db.technology.create({ data: { name: randomUUID(), releaseVersion: "1", category: "Tool", framework: "Synthetic", applications: { create: [source.id, target.id].map((applicationId) => ({ applicationId })) } } });
+    const contact = await db.contact.create({ data: { name: "Shared contact", role: "QE", email: `${randomUUID()}@eqip.example`, phone: "+1 555 0100", applications: { create: [source.id, target.id].map((applicationId) => ({ applicationId })) } } });
+    await service.patchApplication(admin, source.id, { version: 1, ownershipContacts: [contact.id], technologyRefs: [tech.id] }, randomUUID());
+    const scoped = { ...admin, platformAdmin: false, permissions: [], scopes: [{ ...admin.scopes[0], applicationId: source.id, permissions: ["View", "Edit"].map((permission) => ({ resource: "applications", permission })) }] };
+    for (const result of [await service.getApplication(scoped, source.id), (await service.listApplications(scoped, {})).items[0]]) {
+      expect(result.contacts).toEqual([]); expect(result.technologies).toEqual([]);
+      expect(result.ownershipContacts).toEqual([]); expect(result.technologyRefs).toEqual([]);
+      expect(JSON.stringify(result)).not.toContain(target.id);
+      expect(JSON.stringify(result)).not.toContain(contact.id);
+      expect(JSON.stringify(result)).not.toContain(tech.id);
+    }
+    await expect(service.patchApplication(scoped, source.id, { version: 2, name: "Unrelated edit" }, randomUUID())).rejects.toMatchObject({ status: 403 });
+    expect((await db.application.findUniqueOrThrow({ where: { id: source.id } })).ownershipContacts).toEqual([contact.id]);
+    expect(await db.applicationTechnology.count({ where: { applicationId: source.id, technologyId: tech.id } })).toBe(1);
+    const full = await service.getApplication(admin, source.id);
+    expect(full.contacts[0].contact.id).toBe(contact.id);
+    expect(JSON.stringify(full.contacts)).not.toContain("applications");
+    expect(JSON.stringify(full.technologies)).not.toContain("applications");
+  });
   it("rolls back writes when transactional audit cannot reference the actor", async () => {
     const admin = await actor();
     const input = record();

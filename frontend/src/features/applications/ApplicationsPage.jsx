@@ -1,6 +1,6 @@
 /** Present grounded application inventory and maintain complete application context. */
 import { useEffect, useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
@@ -25,7 +25,10 @@ const textFields = {
   technologyOwnerId: "Technology owner ID",
   qeOwnerId: "QE owner ID",
   technologyStack: "Technology stack",
+  technologyRefs: "Technology reference IDs",
   dependencies: "Dependency application IDs",
+  apiServiceRefs: "API/service reference IDs",
+  ownershipContacts: "Contact reference IDs",
   repositoryLink: "Repository link",
   pipelineLink: "Pipeline link",
   azureDevOpsProject: "Azure DevOps project",
@@ -74,6 +77,7 @@ function blank(segmentId) {
     lifecycleStage: "UAT",
     lifecycleStatus: "Active",
     technologyStack: [],
+    technologyRefs: [],
     dependencies: [],
     apiServiceRefs: [],
     ownershipContacts: [],
@@ -142,7 +146,15 @@ function ApplicationForm({
     event.preventDefault();
     const body = { ...form };
     for (const key of Object.keys(textFields)) {
-      if (["technologyStack", "dependencies"].includes(key))
+      if (
+        [
+          "technologyStack",
+          "technologyRefs",
+          "dependencies",
+          "apiServiceRefs",
+          "ownershipContacts",
+        ].includes(key)
+      )
         body[key] =
           typeof body[key] === "string"
             ? body[key]
@@ -266,9 +278,9 @@ function ApplicationForm({
           ))}
         </div>
         <p className="muted">
-          API/services, contacts, environments and test suites: unavailable
-          until their connected workspaces are implemented. External reference
-          links are stored context, not evidence of a live integration.
+          Environments and test suites: unavailable until their connected
+          workspaces are implemented. External reference links are stored
+          context, not evidence of a live integration.
         </p>
         <div className="application-actions">
           <Button type="submit" busy={busy}>
@@ -445,6 +457,7 @@ function Inventory({ session }) {
           </Button>
         )}
       </header>
+      <Link to="/application-assets">Connected application assets</Link>
       <div className="application-kpis" aria-label="Inventory metrics">
         {[
           ["Total applications", data?.kpis.totalApplications],
@@ -600,6 +613,38 @@ function Inventory({ session }) {
               </div>
             ))}
           </dl>
+          <nav className="application-tabs" aria-label="Connected assets">
+            {[
+              ["apis", "APIs & Services"],
+              ["technologies", "Technologies & Frameworks"],
+              ["contacts", "Ownership & Contacts"],
+              ["dependencies", "Dependencies"],
+            ].map(([kind, label]) => (
+              <Link
+                key={kind}
+                to={`/application-assets?kind=${kind}&applicationId=${detail.id}`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <ul>
+            {(detail.apiServices ?? []).map((a) => (
+              <li key={a.id}>
+                {a.name} · {a.protocol} · simulation reference: {a.endpoint}
+              </li>
+            ))}
+            {(detail.technologies ?? []).map((a) => (
+              <li key={a.technology.id}>
+                {a.technology.name} {a.technology.releaseVersion}
+              </li>
+            ))}
+            {(detail.contacts ?? []).map((a) => (
+              <li key={a.contact.id}>
+                {a.contact.name} · {a.contact.role} · {a.contact.email}
+              </li>
+            ))}
+          </ul>
           <p>
             Version {detail.version} · {updatedTime(detail.updatedAt)}
           </p>

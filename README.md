@@ -14,7 +14,7 @@ Use Node 22+ and PostgreSQL 16+. Preserve existing databases. Each tier has a co
 
 Startup non-destructively provisions the env-named database if missing, deploys committed Prisma migrations, and invokes a separate idempotent synthetic seeder when enabled. Use `npm run bootstrap` for manual migration provisioning. Do not run raw Prisma migrations with the maintenance URL: bootstrap composes the target URL. Production provisioning and migration privileges should be separated.
 
-Synthetic identities: reader@eqip.example (Jordan Lee), admin@eqip.example (Alex Morgan); password EqipDemo!2026. Existing passwords are intentionally not overwritten by seed. Changing DEV_PASSWORD before the first seed requires changing local UI hints. Five segment references and all 25 roles are seeded; application inventory starts empty (no fabricated seeded records).
+Synthetic identities: reader@eqip.example (Jordan Lee), admin@eqip.example (Alex Morgan); password EqipDemo!2026. Existing passwords are intentionally not overwritten by seed. Changing DEV_PASSWORD before the first seed requires changing local UI hints. Five segment references and all 25 roles are seeded; application inventory starts empty (no fabricated seeded records); asset catalogs start empty and are created through authorized workflows.
 
 ## API and UI
 
@@ -26,7 +26,7 @@ The single-router client provides entry, login, pending intake, and protected ac
 
 GET/POST /api/v1/segments; GET/PATCH /api/v1/segments/:id; GET/POST /api/v1/applications; GET/PATCH/DELETE /api/v1/applications/:id. PATCH and DELETE require version. Application creation includes all documented APP fields, with null unknown measurements and empty unavailable references. Owners are active scoped user IDs; dependency IDs are same-segment authorized application IDs. Production/assigned/connected records must be retired rather than deleted. Database changes are additive in 0002_applications; applied 0001_platform is unchanged.
 
-Connected assets, environment/test-suite references, integration/environment KPI totals, historical change indicators and controlled export are explicitly unavailable rather than simulated links. The map shows persisted application ownership/dependency context.
+Environment/test-suite references, integration/environment KPI totals, historical change indicators and controlled export are explicitly unavailable rather than simulated links. The map shows persisted application ownership/dependency context.
 
 ## Tests and builds
 
@@ -46,3 +46,12 @@ Backend suites use real PostgreSQL through Prisma, with TEST_DB_NAME distinct fr
 ## Limits
 
 Worker, readiness, Compose deployment, other features, integration tests, graph, git, and publishing are parent-owned and intentionally absent. No fake jobs or dangling imports exist. Dependency advisories require review. Local development is not production security or availability certification: TLS, secrets injection, least-privilege DB users, live SSO policy, and operations decisions remain necessary. See IDENTITY_HANDOFF.md for actual verification and every created file.
+
+
+## Connected assets
+
+Open /application-assets from Application Master or an application detail's connected tabs. APIs/services, technologies/frameworks, dependencies and ownership/contacts support full-field create/edit/detail/delete and URL-backed search/scope/filters/paging. API endpoints are plainly labeled simulation references. Application detail joins persisted asset records. Integer version controls edits/deletion; technology releaseVersion stores its technology version label. Unlink mappings/references before catalog deletion. 0003_assets adds real FK-backed tables and extends existing dependency edges without editing applied migrations. Seed remains idempotent and preserves policy: assets reuse the applications grants already seeded.
+
+Backend verification: `sudo service postgresql start && node node_modules/vitest/vitest.mjs run tests/assets.service.test.ts tests/assets.api.test.ts` (backend directory).
+Frontend verification: `node node_modules/vitest/vitest.mjs run src/features/assets/assets.test.jsx` (frontend directory).
+The assets E2E spec is written against real clicks/backend responses and the shared console-error fixture; execution, independent critic review, integration checks and commit remain parent-owned.

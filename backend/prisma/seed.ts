@@ -1,5 +1,6 @@
 /** Seed synthetic identity references idempotently without overwriting existing policy. */
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 import { db } from "../src/db/client";
 import { config } from "../src/config";
 export const roles = [
@@ -29,6 +30,43 @@ export const roles = [
   "Platform Administrator",
   "Read Only User",
 ];
+export const syntheticAssetApps = [
+  { id: "20000000-0000-4000-8000-000000000001", code: "EQIP-DEMO-CLAIMS", name: "Synthetic Claims" },
+  { id: "20000000-0000-4000-8000-000000000002", code: "EQIP-DEMO-POLICY", name: "Synthetic Policy" },
+] as const;
+export const syntheticAppMarker = "EQIP development seed owned synthetic application";
+/** Add missing synthetic assets only to positively identified seed-owned applications.
+ * Notes: Never create applications or modify existing assets, users, grants or scalar refs.
+ */
+export async function seedAssets(tx: Prisma.TransactionClient): Promise<void> {
+  const apps = await tx.application.findMany({ where: { OR: syntheticAssetApps.map(({ id, code }) => ({ id, code, description: syntheticAppMarker, segmentId: insuranceId })) } });
+  if (apps.length !== 2) return;
+  const [source, target] = syntheticAssetApps;
+  const owner = await tx.user.findFirst({ where: { email: "admin@eqip.example", status: "Active", scopes: { some: { segmentId: insuranceId, OR: [{ applicationId: null }, { applicationId: source.id }] } } } });
+  if (!owner) return;
+  const technologyId = "30000000-0000-4000-8000-000000000001";
+  const contactId = "30000000-0000-4000-8000-000000000002";
+  // Never attach a preexisting catalog record merely because its natural key matches.
+  if (!(await tx.technology.findFirst({ where: { OR: [{ id: technologyId }, { name: "Synthetic Claims Framework", releaseVersion: "1.0" }] } })))
+    await tx.technology.create({ data: { id: technologyId, name: "Synthetic Claims Framework", releaseVersion: "1.0", category: "Framework", framework: "React", applications: { create: apps.map((app) => ({ applicationId: app.id })) } } });
+  if (!(await tx.contact.findFirst({ where: { OR: [{ id: contactId }, { email: "synthetic-assets@eqip.example" }] } })))
+    await tx.contact.create({ data: { id: contactId, name: "Synthetic Asset Support", role: "QE Support", email: "synthetic-assets@eqip.example", phone: "+1 555 0100", userId: null, applications: { create: apps.map((app) => ({ applicationId: app.id })) } } });
+  const apiId = "30000000-0000-4000-8000-000000000003";
+  if (!(await tx.apiService.findFirst({ where: { OR: [{ id: apiId }, { code: "EQIP-DEMO-CLAIMS-API" }] } })))
+    await tx.apiService.create({ data: { id: apiId, code: "EQIP-DEMO-CLAIMS-API", name: "Synthetic Claims API", applicationId: source.id, type: "API", protocol: "REST", endpoint: "https://simulation.example/claims", ownerId: owner.id, status: "Active" } });
+  const edgeId = "30000000-0000-4000-8000-000000000004";
+  if (!(await tx.applicationDependency.findFirst({ where: { OR: [{ id: edgeId }, { applicationId: source.id, dependencyId: target.id }] } }))) {
+    // Existing user edges may make the synthetic edge cyclic; leave their graph untouched.
+    const queue = [target.id as string]; const seen = new Set<string>();
+    while (queue.length) {
+      const id = queue.pop()!;
+      if (id === source.id) return;
+      if (seen.has(id)) continue; seen.add(id);
+      queue.push(...(await tx.applicationDependency.findMany({ where: { applicationId: id }, select: { dependencyId: true } })).map((edge) => edge.dependencyId));
+    }
+    await tx.applicationDependency.create({ data: { id: edgeId, applicationId: source.id, dependencyId: target.id, type: "Data", criticality: "Medium", description: "Synthetic policy lookup dependency" } });
+  }
+}
 export const insuranceId = "10000000-0000-4000-8000-000000000001";
 /** Populate missing references and two explicit synthetic accounts. */
 export async function seed(): Promise<void> {
@@ -69,6 +107,7 @@ export async function seed(): Promise<void> {
           update: {},
           create: { roleId: role.id, resource: "identity", permission },
         });
+      // Connected assets reuse exact application grants, never a competing grant.
       for (const resource of ["applications", "segments"]) {
         const maintainers = [
           "Application Owner",
@@ -141,6 +180,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
+    if (config.NODE_ENV === "development") await seedAssets(tx);
   });
 }
 if (require.main === module)

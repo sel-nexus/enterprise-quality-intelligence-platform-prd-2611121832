@@ -5,6 +5,7 @@ import EntryPage from "./pages/EntryPage";
 import LoginPage from "./features/identity/LoginPage";
 import AccessRequestPage from "./features/identity/AccessRequestPage";
 import ApplicationsPage from "./features/applications/ApplicationsPage";
+import AssetsPage from "./features/assets/AssetsPage";
 import OverviewPage from "./features/identity/OverviewPage";
 import { BrandLogo } from "./components/BrandLogo";
 /** Route only implemented pages and give unknown destinations a real recovery link. */
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/access-request" element={<AccessRequestPage />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
+          <Route path="/application-assets" element={<AssetsPage />} />
           <Route
             path="*"
             element={

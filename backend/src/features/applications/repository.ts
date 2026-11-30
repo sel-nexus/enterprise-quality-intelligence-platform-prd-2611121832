@@ -42,6 +42,38 @@ export const applicationSelect = {
   technologyOwner: { select: { id: true, name: true } },
   qeOwner: { select: { id: true, name: true } },
   dependencies: { select: { dependencyId: true } },
+  apiServices: {
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      type: true,
+      protocol: true,
+      endpoint: true,
+      status: true,
+    },
+  },
+  technologies: {
+    select: {
+      technology: {
+        select: {
+          id: true,
+          name: true,
+          releaseVersion: true,
+          category: true,
+          framework: true,
+          applications: { select: { application: { select: { id: true, segmentId: true } } } },
+        },
+      },
+    },
+  },
+  contacts: {
+    select: {
+      contact: {
+        select: { id: true, name: true, role: true, email: true, phone: true, applications: { select: { application: { select: { id: true, segmentId: true } } } } },
+      },
+    },
+  },
 } satisfies Prisma.ApplicationSelect;
 export type ApplicationRow = Prisma.ApplicationGetPayload<{
   select: typeof applicationSelect;
