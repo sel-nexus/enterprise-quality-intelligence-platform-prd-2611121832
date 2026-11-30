@@ -1,0 +1,201 @@
+/* Supply flat responsive identity layouts and visible keyboard states. */
+@import "./tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans;
+    margin: 0;
+    line-height: 1.5;
+  }
+  h1 {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+  }
+  p {
+    max-width: 65ch;
+  }
+  a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    border-radius: var(--radius);
+  }
+  input,
+  select,
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+  input[aria-invalid="true"],
+  textarea[aria-invalid="true"] {
+    border-color: var(--error);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+@layer components {
+  .page {
+    max-width: 1100px;
+    margin: auto;
+    padding: 48px 24px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+  }
+  .identity-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .stack {
+    display: grid;
+    gap: 24px;
+  }
+  .field {
+    display: grid;
+    gap: 8px;
+  }
+  .button {
+    display: inline-flex;
+    justify-content: center;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    transition: background-color var(--motion);
+  }
+  .button-primary {
+    background: var(--primary);
+    color: var(--surface);
+    border-color: var(--primary);
+  }
+  .button-secondary {
+    background: transparent;
+    color: var(--foreground);
+  }
+  .button:hover {
+    filter: brightness(0.95);
+  }
+  .error {
+    color: var(--error);
+  }
+  .notice {
+    background: var(--success-bg);
+    color: var(--success);
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .footer {
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .brand {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 224px 1fr;
+    min-height: 100vh;
+  }
+  .rail {
+    background: var(--nav);
+    color: var(--nav-text);
+    padding: 24px;
+  }
+  .rail a {
+    color: var(--nav-active);
+  }
+  .shell-header {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .skip {
+    position: absolute;
+    top: -100px;
+  }
+  .skip:focus {
+    top: 8px;
+    z-index: 10;
+    background: var(--surface);
+    padding: 8px;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: minmax(100px, 1fr) 2fr;
+    gap: 16px;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 767px) {
+    .page {
+      padding: 32px 16px;
+    }
+    .identity-grid {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+    .card {
+      padding: 24px;
+    }
+    h1 {
+      font-size: 28px;
+      line-height: 36px;
+    }
+    .shell {
+      display: block;
+    }
+    .rail {
+      display: none;
+    }
+    .rail.open {
+      display: block;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .button {
+      transition: none;
+    }
+  }
+}

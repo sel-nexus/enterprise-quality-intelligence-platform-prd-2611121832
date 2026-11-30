@@ -1,0 +1,67 @@
+/** Provide the minimum responsive identity shell without dangling feature navigation. */
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
+import { BrandLogo } from "../components/BrandLogo";
+import { Button } from "../components/Button";
+import { useSession } from "../context/SessionContext";
+/** Keep identity, refresh, and persisted logout usable on small screens. */
+export function Shell({ children }) {
+  const { session, logout, refresh } = useSession();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  /** Retain current identity when logout fails, and expose a retryable error. */
+  async function signOut() {
+    setBusy(true);
+    setError(null);
+    try {
+      await logout();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="shell">
+      <aside className={`rail ${open ? "open" : ""}`} id="workspace-nav">
+        <BrandLogo />
+        <p>AI Native Enterprise Quality Platform</p>
+        <nav aria-label="Workspace">
+          <Link to="/overview" aria-current="page">
+            My access overview
+          </Link>
+        </nav>
+      </aside>
+      <div>
+        <header className="shell-header">
+          <Button
+            variant="secondary"
+            aria-expanded={open}
+            aria-controls="workspace-nav"
+            onClick={() => setOpen(!open)}
+          >
+            Navigation
+          </Button>
+          <span>
+            {session.user.name} · {session.user.role}
+          </span>
+          <Button variant="secondary" onClick={refresh}>
+            Refresh session
+          </Button>
+          <Button variant="secondary" busy={busy} onClick={signOut}>
+            {busy ? "Signing out…" : "Sign out"}
+          </Button>
+        </header>
+        {error && (
+          <p role="alert" className="error page">
+            {error}
+          </p>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+Shell.propTypes = { children: PropTypes.node.isRequired };

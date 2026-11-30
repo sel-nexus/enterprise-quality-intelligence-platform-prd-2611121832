@@ -1,0 +1,137 @@
+// Persist identity, assignments, pending intake, and append-only security history.
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum UserStatus {
+  Active
+  Disabled
+  Pending
+}
+enum RequestStatus {
+  Pending
+  Approved
+  Rejected
+}
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  permissions RolePermission[]
+  scopes UserScope[]
+  requests AccessRequest[]
+  users User[]
+  @@map("roles")
+}
+model RolePermission {
+  roleId String @map("role_id") @db.Uuid
+  permission String
+  resource String
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  @@id([roleId, resource, permission])
+  @@map("role_permissions")
+}
+model Segment {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  applications Application[]
+  scopes UserScope[]
+  requests AccessRequest[]
+  @@map("segments")
+}
+model Application {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  segmentId String @map("segment_id") @db.Uuid
+  segment Segment @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  scopes UserScope[]
+  @@index([segmentId])
+  @@map("applications")
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  email String @unique
+  passwordHash String @map("password_hash")
+  roleId String @map("role_id") @db.Uuid
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  status UserStatus @default(Pending)
+  authenticationSource String @default("Simulated SSO") @map("authentication_source")
+  manager String?
+  vendorIndicator Boolean @default(false) @map("vendor_indicator")
+  accessReviewDate DateTime? @map("access_review_date") @db.Timestamptz(6)
+  lastLogin DateTime? @map("last_login") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  scopes UserScope[]
+  sessions Session[]
+  audits AuditEvent[]
+  @@index([roleId])
+  @@map("users")
+}
+model UserScope {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  segmentId String @map("segment_id") @db.Uuid
+  applicationId String? @map("application_id") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  segment Segment @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@index([roleId])
+  @@index([segmentId])
+  @@index([applicationId])
+  @@map("user_scopes")
+}
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  tokenHash String @unique @map("token_hash")
+  csrfHash String @map("csrf_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+model AccessRequest {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  email String
+  requestedRoleId String @map("requested_role_id") @db.Uuid
+  segmentId String @map("segment_id") @db.Uuid
+  reason String
+  status RequestStatus @default(Pending)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  role Role @relation(fields: [requestedRoleId], references: [id], onDelete: Restrict)
+  segment Segment @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  @@index([requestedRoleId])
+  @@index([segmentId])
+  @@index([email])
+  @@map("access_requests")
+}
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @map("actor_id") @db.Uuid
+  action String
+  entityId String? @map("entity_id") @db.Uuid
+  requestId String @map("request_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([actorId])
+  @@index([entityId])
+  @@index([createdAt])
+  @@map("audit_events")
+}

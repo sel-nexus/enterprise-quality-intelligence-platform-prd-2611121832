@@ -1,0 +1,24 @@
+/* Preserve authoritative Vital Integrity roles and Public Sans typography. */
+:root {
+  --font-sans: "Public Sans", sans-serif;
+  --background: #fbf9f8;
+  --surface: #ffffff;
+  --surface-raised: #f5f3f3;
+  --foreground: #1b1c1c;
+  --muted: #414937;
+  --border: #e0e0e0;
+  --primary: #024e38;
+  --living-green: #78be20;
+  --ring: #3e6a00;
+  --nav: #0b1626;
+  --nav-text: #aeb9cc;
+  --nav-active: #92da3d;
+  --error: #93000a;
+  --error-bg: #ffdad6;
+  --success: #284800;
+  --success-bg: #f7fbf2;
+  --radius: 4px;
+  --space: 8px;
+  --motion: 150ms ease-out;
+  --overlay-shadow: 0 4px 12px #0000001a;
+}

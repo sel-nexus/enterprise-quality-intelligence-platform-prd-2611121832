@@ -1,0 +1,42 @@
+/** Own the single router and session provider for identity journeys. */
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { SessionProvider } from "./context/SessionContext";
+import EntryPage from "./pages/EntryPage";
+import LoginPage from "./features/identity/LoginPage";
+import AccessRequestPage from "./features/identity/AccessRequestPage";
+import OverviewPage from "./features/identity/OverviewPage";
+import { BrandLogo } from "./components/BrandLogo";
+/** Route only implemented pages and give unknown destinations a real recovery link. */
+export default function App() {
+  return (
+    <BrowserRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
+      <SessionProvider>
+        <a href="#main" className="skip">
+          Skip to content
+        </a>
+        <Routes>
+          <Route path="/" element={<EntryPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/access-request" element={<AccessRequestPage />} />
+          <Route path="/overview" element={<OverviewPage />} />
+          <Route
+            path="*"
+            element={
+              <main className="page" id="main">
+                <h1>Page not found</h1>
+                <Link to="/">Return to EQIP entry</Link>
+              </main>
+            }
+          />
+        </Routes>
+        <footer className="footer">
+          <BrandLogo />
+          <p>Humana | Quality Without Compromise</p>
+          <p>Humana Internal Use Only</p>
+        </footer>
+      </SessionProvider>
+    </BrowserRouter>
+  );
+}

@@ -1,0 +1,38 @@
+/** Compose the identity API with bounded input and safe errors. */
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import { randomUUID } from "node:crypto";
+import { config } from "./config";
+import { identityRoutes } from "./features/identity/routes";
+import { errorHandler, AppError } from "./middleware/errors";
+/** Create a testable application without opening a network listener. */
+export function createApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+  app.use((req, res, next) => {
+    req.requestId = randomUUID();
+    res.setHeader("X-Request-Id", req.requestId);
+    next();
+  });
+  app.use(helmet());
+  app.use(cors({ origin: config.origins, credentials: true }));
+  app.use(express.json({ limit: "16kb" }));
+  app.use(cookieParser());
+  app.get("/api/health", (_req, res) => {
+    res.status(200).json({ status: "ok" });
+  });
+  app.use("/api/v1", identityRoutes());
+  app.use((_req, _res, next) => {
+    next(
+      new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),
+    );
+  });
+  app.use(errorHandler);
+  return app;
+}
