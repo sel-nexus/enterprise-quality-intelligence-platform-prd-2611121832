@@ -1,6 +1,6 @@
-# EQIP — identity slice
+# EQIP — identity and application context
 
-Only sessions, scoped identity, and pending access requests are implemented here, not the full Release 1–7 application. SSO is simulated; PostgreSQL session, audit, and intake operations are real.
+Sessions, scoped identity, pending access requests, application inventory and segment CRUD are implemented here, not the full Release 1–7 application. SSO is simulated; PostgreSQL session, audit, and intake operations are real.
 
 ## Run locally
 
@@ -14,22 +14,30 @@ Use Node 22+ and PostgreSQL 16+. Preserve existing databases. Each tier has a co
 
 Startup non-destructively provisions the env-named database if missing, deploys committed Prisma migrations, and invokes a separate idempotent synthetic seeder when enabled. Use `npm run bootstrap` for manual migration provisioning. Do not run raw Prisma migrations with the maintenance URL: bootstrap composes the target URL. Production provisioning and migration privileges should be separated.
 
-Synthetic identities: reader@eqip.example (Jordan Lee), admin@eqip.example (Alex Morgan); password EqipDemo!2026. Existing passwords are intentionally not overwritten by seed. Changing DEV_PASSWORD before the first seed requires changing local UI hints. Five segment references and all 25 roles are seeded; no application inventory is implemented.
+Synthetic identities: reader@eqip.example (Jordan Lee), admin@eqip.example (Alex Morgan); password EqipDemo!2026. Existing passwords are intentionally not overwritten by seed. Changing DEV_PASSWORD before the first seed requires changing local UI hints. Five segment references and all 25 roles are seeded; application inventory starts empty (no fabricated seeded records).
 
 ## API and UI
 
 POST /api/v1/auth/login; GET /api/v1/auth/me; POST /api/v1/auth/logout; POST /api/v1/access-requests. Unsafe calls require trusted Origin; authenticated mutations also require CSRF. Pending intake never grants privileges. GET /api/health is dependency-free liveness. See backend/docs/openapi.yaml and backend/docs/policies.md.
 
-The single-router client provides entry, login, pending intake, and protected access overview, Public Sans self-hosting, semantic forms and Vital Integrity CSS/Tailwind tokens. Only working identity controls are included in the minimal shell.
+The single-router client provides entry, login, pending intake, and protected access overview, Public Sans self-hosting, semantic forms and Vital Integrity CSS/Tailwind tokens. Application Master navigation opens /applications with Applications, Application Map, Inventory Insights, Lifecycle and Quality Attributes views. Filters, sort, page and detail are URL-backed and use authorized server queries. Full-field create/edit is persisted; concurrent edits show conflicts.
+
+## Application context
+
+GET/POST /api/v1/segments; GET/PATCH /api/v1/segments/:id; GET/POST /api/v1/applications; GET/PATCH/DELETE /api/v1/applications/:id. PATCH and DELETE require version. Application creation includes all documented APP fields, with null unknown measurements and empty unavailable references. Owners are active scoped user IDs; dependency IDs are same-segment authorized application IDs. Production/assigned/connected records must be retired rather than deleted. Database changes are additive in 0002_applications; applied 0001_platform is unchanged.
+
+Connected assets, environment/test-suite references, integration/environment KPI totals, historical change indicators and controlled export are explicitly unavailable rather than simulated links. The map shows persisted application ownership/dependency context.
 
 ## Tests and builds
 
 In backend:
+- `sudo service postgresql start && node node_modules/vitest/vitest.mjs run tests/applications.service.test.ts tests/applications.api.test.ts`
 - `node node_modules/vitest/vitest.mjs run tests/identity.service.test.ts`
 - `node node_modules/vitest/vitest.mjs run tests/identity.api.test.ts`
 - `node node_modules/typescript/bin/tsc`
 
 In frontend:
+- `node node_modules/vitest/vitest.mjs run src/features/applications/applications.test.jsx`
 - `node node_modules/vitest/vitest.mjs run src/features/identity/identity.test.jsx`
 - `node node_modules/vite/bin/vite.js build`
 

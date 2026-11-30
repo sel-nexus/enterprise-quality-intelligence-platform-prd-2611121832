@@ -4,6 +4,7 @@ import { SessionProvider } from "./context/SessionContext";
 import EntryPage from "./pages/EntryPage";
 import LoginPage from "./features/identity/LoginPage";
 import AccessRequestPage from "./features/identity/AccessRequestPage";
+import ApplicationsPage from "./features/applications/ApplicationsPage";
 import OverviewPage from "./features/identity/OverviewPage";
 import { BrandLogo } from "./components/BrandLogo";
 /** Route only implemented pages and give unknown destinations a real recovery link. */
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/access-request" element={<AccessRequestPage />} />
           <Route path="/overview" element={<OverviewPage />} />
+          <Route path="/applications" element={<ApplicationsPage />} />
           <Route
             path="*"
             element={

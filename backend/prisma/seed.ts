@@ -69,6 +69,32 @@ export async function seed(): Promise<void> {
           update: {},
           create: { roleId: role.id, resource: "identity", permission },
         });
+      for (const resource of ["applications", "segments"]) {
+        const maintainers = [
+          "Application Owner",
+          "Product Owner",
+          "Quality Engineering Manager",
+          "Director Quality Engineering",
+        ];
+        const grants =
+          name === "Platform Administrator"
+            ? ["View", "Create", "Edit", "Delete"]
+            : resource === "applications" && maintainers.includes(name)
+              ? ["View", "Create", "Edit"]
+              : ["View"];
+        for (const permission of grants)
+          await tx.rolePermission.upsert({
+            where: {
+              roleId_resource_permission: {
+                roleId: role.id,
+                resource,
+                permission,
+              },
+            },
+            update: {},
+            create: { roleId: role.id, resource, permission },
+          });
+      }
     }
     const segments = [
       "Insurance",

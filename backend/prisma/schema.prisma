@@ -44,14 +44,91 @@ model Segment {
   requests AccessRequest[]
   @@map("segments")
 }
+enum LifecycleStage {
+  Production
+  UAT
+  PreProd @map("Pre-Prod")
+  Retiring
+}
+enum LifecycleStatus {
+  Active
+  Inactive
+  Retired
+}
+enum Criticality {
+  High
+  Medium
+  Low
+}
+enum AssessmentStatus {
+  NotAssessed
+  Pass
+  Warning
+  Fail
+  NotApplicable
+}
 model Application {
   id String @id @default(uuid()) @db.Uuid
+  code String @unique @default(uuid())
   name String
+  description String @default("")
   segmentId String @map("segment_id") @db.Uuid
+  productArea String @default("") @map("product_area")
+  businessCapability String @default("") @map("business_capability")
+  businessOwnerId String? @map("business_owner_id") @db.Uuid
+  technologyOwnerId String? @map("technology_owner_id") @db.Uuid
+  qeOwnerId String? @map("qe_owner_id") @db.Uuid
+  criticality Criticality @default(Medium)
+  tier String @default("Tier 2")
+  lifecycleStage LifecycleStage @default(UAT) @map("lifecycle_stage")
+  lifecycleStatus LifecycleStatus @default(Active) @map("lifecycle_status")
+  technologyStack String[] @default([]) @map("technology_stack")
+  apiServiceRefs String[] @default([]) @map("api_service_refs")
+  ownershipContacts String[] @default([]) @map("ownership_contacts")
+  environmentRefs String[] @default([]) @map("environment_refs")
+  testSuiteRefs String[] @default([]) @map("test_suite_refs")
+  repositoryLink String? @map("repository_link")
+  pipelineLink String? @map("pipeline_link")
+  azureDevOpsProject String? @map("azure_devops_project")
+  qtestProject String? @map("qtest_project")
+  jiraAlignMapping String? @map("jira_align_mapping")
+  productionMonitoringLink String? @map("production_monitoring_link")
+  automationCoverage Int? @map("automation_coverage")
+  unitTestCoverage Int? @map("unit_test_coverage")
+  securityScanStatus AssessmentStatus @default(NotAssessed) @map("security_scan_status")
+  performanceTestStatus AssessmentStatus @default(NotAssessed) @map("performance_test_status")
+  accessibilityTestStatus AssessmentStatus @default(NotAssessed) @map("accessibility_test_status")
+  qualityScore Int? @map("quality_score")
+  applicationHealthScore Int? @map("application_health_score")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
   segment Segment @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  businessOwner User? @relation("BusinessOwner", fields: [businessOwnerId], references: [id], onDelete: Restrict)
+  technologyOwner User? @relation("TechnologyOwner", fields: [technologyOwnerId], references: [id], onDelete: Restrict)
+  qeOwner User? @relation("QeOwner", fields: [qeOwnerId], references: [id], onDelete: Restrict)
+  dependencies ApplicationDependency[] @relation("Source")
+  dependents ApplicationDependency[] @relation("Target")
   scopes UserScope[]
   @@index([segmentId])
+  @@index([businessOwnerId])
+  @@index([technologyOwnerId])
+  @@index([qeOwnerId])
+  @@index([name])
+  @@index([lifecycleStage])
+  @@index([criticality])
+  @@index([qualityScore])
+  @@index([updatedAt])
   @@map("applications")
+}
+model ApplicationDependency {
+  applicationId String @map("application_id") @db.Uuid
+  dependencyId String @map("dependency_id") @db.Uuid
+  application Application @relation("Source", fields: [applicationId], references: [id], onDelete: Restrict)
+  dependency Application @relation("Target", fields: [dependencyId], references: [id], onDelete: Restrict)
+  @@id([applicationId, dependencyId])
+  @@index([dependencyId])
+  @@map("application_dependencies")
 }
 model User {
   id String @id @default(uuid()) @db.Uuid
@@ -72,6 +149,9 @@ model User {
   scopes UserScope[]
   sessions Session[]
   audits AuditEvent[]
+  businessApplications Application[] @relation("BusinessOwner")
+  technologyApplications Application[] @relation("TechnologyOwner")
+  qeApplications Application[] @relation("QeOwner")
   @@index([roleId])
   @@map("users")
 }

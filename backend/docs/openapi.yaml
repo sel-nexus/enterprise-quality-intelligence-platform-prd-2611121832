@@ -1,688 +1,3052 @@
 {
   "openapi": "3.0.3",
-  "info":
+  "info": {
+    "title": "EQIP Identity and Application Context API",
+    "version": "0.1.0",
+    "description": "Real PostgreSQL identity and scoped application context. Cookie sessions, protected mutations, safe DTOs and correlated errors."
+  },
+  "servers": [
     {
-      "title": "EQIP Identity API",
-      "version": "0.1.0",
-      "description": "Identity slice only. Opaque HttpOnly SameSite=Lax cookie; hashes at rest; safe explicit projections. All errors carry requestId.",
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Authenticate explicit simulated SSO and rotate presented session.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
     },
-  "servers": [{ "url": "/api/v1" }],
-  "paths":
-    {
-      "/auth/login":
-        {
-          "post":
-            {
-              "summary": "Authenticate explicit simulated SSO and rotate presented session.",
-              "security": [],
-              "responses":
-                {
-                  "200":
-                    {
-                      "description": "Success",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Session" },
-                            },
-                        },
-                    },
-                  "401":
-                    {
-                      "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "403":
-                    {
-                      "description": "Origin or CSRF denied",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "422":
-                    {
-                      "description": "Invalid input",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "500":
-                    {
-                      "description": "Safe internal failure",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "413":
-                    {
-                      "description": "Body exceeds 16 KiB",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "429":
-                    {
-                      "description": "Rate limit exceeded",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                },
-              "parameters":
-                [
-                  {
-                    "name": "Origin",
-                    "in": "header",
-                    "required": true,
-                    "schema": { "type": "string", "format": "uri" },
-                  },
-                  {
-                    "name": "X-CSRF-Token",
-                    "in": "header",
-                    "required": false,
-                    "schema": { "type": "string" },
-                  },
-                ],
-              "requestBody":
-                {
-                  "required": true,
-                  "content":
-                    {
-                      "application/json":
-                        { "schema": { "$ref": "#/components/schemas/Login" } },
-                    },
-                },
-            },
-        },
-      "/auth/me":
-        {
-          "get":
-            {
-              "summary": "Read current identity and persisted assignments.",
-              "security": [{ "sessionCookie": [] }],
-              "responses":
-                {
-                  "200":
-                    {
-                      "description": "Success",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Session" },
-                            },
-                        },
-                    },
-                  "401":
-                    {
-                      "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "403":
-                    {
-                      "description": "Origin or CSRF denied",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "422":
-                    {
-                      "description": "Invalid input",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "500":
-                    {
-                      "description": "Safe internal failure",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                },
-            },
-        },
-      "/auth/logout":
-        {
-          "post":
-            {
-              "summary": "Revoke session with Origin and CSRF proof.",
-              "security": [{ "sessionCookie": [] }],
-              "responses":
-                {
-                  "200":
-                    {
-                      "description": "Success",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/LoggedOut" },
-                            },
-                        },
-                    },
-                  "401":
-                    {
-                      "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "403":
-                    {
-                      "description": "Origin or CSRF denied",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "422":
-                    {
-                      "description": "Invalid input",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "500":
-                    {
-                      "description": "Safe internal failure",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "413":
-                    {
-                      "description": "Body exceeds 16 KiB",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                },
-              "parameters":
-                [
-                  {
-                    "name": "Origin",
-                    "in": "header",
-                    "required": true,
-                    "schema": { "type": "string", "format": "uri" },
-                  },
-                  {
-                    "name": "X-CSRF-Token",
-                    "in": "header",
-                    "required": true,
-                    "schema": { "type": "string" },
-                  },
-                ],
-            },
-        },
-      "/access-requests":
-        {
-          "post":
-            {
-              "summary": "Persist pending intake; authenticated cookies also require CSRF.",
-              "security": [],
-              "responses":
-                {
-                  "201":
-                    {
-                      "description": "Success",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                {
-                                  "$ref": "#/components/schemas/AccessRequest",
-                                },
-                            },
-                        },
-                    },
-                  "401":
-                    {
-                      "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "403":
-                    {
-                      "description": "Origin or CSRF denied",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "422":
-                    {
-                      "description": "Invalid input",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "500":
-                    {
-                      "description": "Safe internal failure",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "413":
-                    {
-                      "description": "Body exceeds 16 KiB",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "429":
-                    {
-                      "description": "Rate limit exceeded",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "404":
-                    {
-                      "description": "Segment not found",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                  "409":
-                    {
-                      "description": "Email already has a pending request",
-                      "content":
-                        {
-                          "application/json":
-                            {
-                              "schema":
-                                { "$ref": "#/components/schemas/Error" },
-                            },
-                        },
-                    },
-                },
-              "parameters":
-                [
-                  {
-                    "name": "Origin",
-                    "in": "header",
-                    "required": true,
-                    "schema": { "type": "string", "format": "uri" },
-                  },
-                  {
-                    "name": "X-CSRF-Token",
-                    "in": "header",
-                    "required": false,
-                    "schema": { "type": "string" },
-                  },
-                ],
-              "requestBody":
-                {
-                  "required": true,
-                  "content":
-                    {
-                      "application/json":
-                        {
-                          "schema":
-                            { "$ref": "#/components/schemas/AccessInput" },
-                        },
-                    },
-                },
-            },
-        },
+    "/auth/me": {
+      "get": {
+        "summary": "Read current identity and persisted assignments.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
-  "components":
-    {
-      "securitySchemes":
-        {
-          "sessionCookie":
-            { "type": "apiKey", "in": "cookie", "name": "eqip_session" },
+    "/auth/logout": {
+      "post": {
+        "summary": "Revoke session with Origin and CSRF proof.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoggedOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         },
-      "schemas":
-        {
-          "Permission":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "resource": { "type": "string" },
-                  "permission":
-                    {
-                      "type": "string",
-                      "enum":
-                        [
-                          "View",
-                          "Create",
-                          "Edit",
-                          "Delete",
-                          "Approve",
-                          "Waive",
-                          "Export",
-                          "Configure",
-                          "Execute",
-                          "Administer",
-                        ],
-                    },
-                },
-              "required": ["resource", "permission"],
-            },
-          "User":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "id": { "type": "string", "format": "uuid" },
-                  "name": { "type": "string" },
-                  "email": { "type": "string", "format": "email" },
-                  "role": { "type": "string" },
-                  "status":
-                    {
-                      "type": "string",
-                      "enum": ["Active", "Pending", "Disabled"],
-                    },
-                  "lastLogin":
-                    {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true,
-                    },
-                  "authenticationSource": { "type": "string" },
-                  "manager": { "type": "string", "nullable": true },
-                  "vendorIndicator": { "type": "boolean" },
-                  "accessReviewDate":
-                    {
-                      "type": "string",
-                      "format": "date-time",
-                      "nullable": true,
-                    },
-                },
-              "required":
-                [
-                  "id",
-                  "name",
-                  "email",
-                  "role",
-                  "status",
-                  "lastLogin",
-                  "authenticationSource",
-                  "manager",
-                  "vendorIndicator",
-                  "accessReviewDate",
-                ],
-            },
-          "Scope":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "id": { "type": "string", "format": "uuid" },
-                  "segmentId": { "type": "string", "format": "uuid" },
-                  "segmentName": { "type": "string" },
-                  "applicationId":
-                    { "type": "string", "format": "uuid", "nullable": true },
-                  "applicationName": { "type": "string", "nullable": true },
-                  "role": { "type": "string" },
-                  "permissions":
-                    {
-                      "type": "array",
-                      "items": { "$ref": "#/components/schemas/Permission" },
-                    },
-                },
-              "required":
-                [
-                  "id",
-                  "segmentId",
-                  "segmentName",
-                  "applicationId",
-                  "applicationName",
-                  "role",
-                  "permissions",
-                ],
-            },
-          "Session":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "user": { "$ref": "#/components/schemas/User" },
-                  "permissions":
-                    {
-                      "type": "array",
-                      "items": { "$ref": "#/components/schemas/Permission" },
-                    },
-                  "scopes":
-                    {
-                      "type": "array",
-                      "items": { "$ref": "#/components/schemas/Scope" },
-                    },
-                  "csrfToken":
-                    { "type": "string", "minLength": 64, "maxLength": 64 },
-                  "expiresAt": { "type": "string", "format": "date-time" },
-                },
-              "required":
-                ["user", "permissions", "scopes", "csrfToken", "expiresAt"],
-            },
-          "Login":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "email":
-                    { "type": "string", "format": "email", "maxLength": 254 },
-                  "password":
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128,
-                      "writeOnly": true,
-                    },
-                },
-              "required": ["email", "password"],
-              "additionalProperties": false,
-            },
-          "AccessInput":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "name":
-                    { "type": "string", "minLength": 2, "maxLength": 100 },
-                  "email":
-                    { "type": "string", "format": "email", "maxLength": 254 },
-                  "requestedRole":
-                    { "type": "string", "minLength": 2, "maxLength": 100 },
-                  "segmentId": { "type": "string", "format": "uuid" },
-                  "reason":
-                    { "type": "string", "minLength": 10, "maxLength": 1000 },
-                },
-              "required":
-                ["name", "email", "requestedRole", "segmentId", "reason"],
-              "additionalProperties": false,
-            },
-          "AccessRequest":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "name":
-                    { "type": "string", "minLength": 2, "maxLength": 100 },
-                  "email":
-                    { "type": "string", "format": "email", "maxLength": 254 },
-                  "requestedRole":
-                    { "type": "string", "minLength": 2, "maxLength": 100 },
-                  "segmentId": { "type": "string", "format": "uuid" },
-                  "reason":
-                    { "type": "string", "minLength": 10, "maxLength": 1000 },
-                  "id": { "type": "string", "format": "uuid" },
-                  "status": { "type": "string", "enum": ["Pending"] },
-                  "createdAt": { "type": "string", "format": "date-time" },
-                  "updatedAt": { "type": "string", "format": "date-time" },
-                  "version": { "type": "integer" },
-                },
-              "required":
-                [
-                  "name",
-                  "email",
-                  "requestedRole",
-                  "segmentId",
-                  "reason",
-                  "id",
-                  "status",
-                  "createdAt",
-                  "updatedAt",
-                  "version",
-                ],
-            },
-          "LoggedOut":
-            {
-              "type": "object",
-              "properties":
-                { "status": { "type": "string", "enum": ["LoggedOut"] } },
-              "required": ["status"],
-            },
-          "Error":
-            {
-              "type": "object",
-              "properties":
-                {
-                  "error":
-                    {
-                      "type": "object",
-                      "properties":
-                        {
-                          "code": { "type": "string" },
-                          "message": { "type": "string" },
-                          "requestId": { "type": "string" },
-                          "fields":
-                            {
-                              "type": "object",
-                              "additionalProperties":
-                                {
-                                  "type": "array",
-                                  "items": { "type": "string" },
-                                },
-                            },
-                        },
-                      "required": ["code", "message", "requestId"],
-                    },
-                },
-              "required": ["error"],
-            },
-        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     },
+    "/access-requests": {
+      "post": {
+        "summary": "Persist pending intake; authenticated cookies also require CSRF.",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated, inactive, expired, revoked or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Segment not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email already has a pending request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/applications": {
+      "get": {
+        "summary": "Get scoped applications",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "businessCapability",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lifecycleStage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Production",
+                "UAT",
+                "Pre-Prod",
+                "Retiring"
+              ]
+            }
+          },
+          {
+            "name": "criticality",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "High",
+                "Medium",
+                "Low"
+              ]
+            }
+          },
+          {
+            "name": "minQuality",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "maxQuality",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "insight",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "highCriticality",
+                "production",
+                "below70",
+                "orphaned"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "code",
+                "updatedAt",
+                "qualityScore",
+                "criticality",
+                "lifecycleStage"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Post scoped applications",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/applications/{id}": {
+      "get": {
+        "summary": "Get scoped applications",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Patch scoped applications",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Application"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationPatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete scoped applications",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteVersion"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/segments": {
+      "get": {
+        "summary": "Get scoped segments",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "businessCapability",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lifecycleStage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Production",
+                "UAT",
+                "Pre-Prod",
+                "Retiring"
+              ]
+            }
+          },
+          {
+            "name": "criticality",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "High",
+                "Medium",
+                "Low"
+              ]
+            }
+          },
+          {
+            "name": "minQuality",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "maxQuality",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "insight",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "highCriticality",
+                "production",
+                "below70",
+                "orphaned"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "code",
+                "updatedAt",
+                "qualityScore",
+                "criticality",
+                "lifecycleStage"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Post scoped segments",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/segments/{id}": {
+      "get": {
+        "summary": "Get scoped segments",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Patch scoped segments",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Segment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, Origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version, related records or dependency cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, relationships or bounds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentPatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "eqip_session"
+      }
+    },
+    "schemas": {
+      "Permission": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "View",
+              "Create",
+              "Edit",
+              "Delete",
+              "Approve",
+              "Waive",
+              "Export",
+              "Configure",
+              "Execute",
+              "Administer"
+            ]
+          }
+        },
+        "required": [
+          "resource",
+          "permission"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Pending",
+              "Disabled"
+            ]
+          },
+          "lastLogin": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "authenticationSource": {
+            "type": "string"
+          },
+          "manager": {
+            "type": "string",
+            "nullable": true
+          },
+          "vendorIndicator": {
+            "type": "boolean"
+          },
+          "accessReviewDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "status",
+          "lastLogin",
+          "authenticationSource",
+          "manager",
+          "vendorIndicator",
+          "accessReviewDate"
+        ]
+      },
+      "Scope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentName": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationName": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "segmentId",
+          "segmentName",
+          "applicationId",
+          "applicationName",
+          "role",
+          "permissions"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scope"
+            }
+          },
+          "csrfToken": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "user",
+          "permissions",
+          "scopes",
+          "csrfToken",
+          "expiresAt"
+        ]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "AccessInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "requestedRole": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "requestedRole",
+          "segmentId",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "AccessRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "requestedRole": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "requestedRole",
+          "segmentId",
+          "reason",
+          "id",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ]
+      },
+      "LoggedOut": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "LoggedOut"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ApplicationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "description",
+          "productArea",
+          "businessCapability",
+          "tier",
+          "azureDevOpsProject",
+          "qtestProject",
+          "jiraAlignMapping",
+          "segmentId",
+          "businessOwnerId",
+          "technologyOwnerId",
+          "qeOwnerId",
+          "repositoryLink",
+          "pipelineLink",
+          "productionMonitoringLink",
+          "qualityScore",
+          "applicationHealthScore",
+          "automationCoverage",
+          "unitTestCoverage",
+          "technologyStack",
+          "dependencies",
+          "apiServiceRefs",
+          "ownershipContacts",
+          "environmentRefs",
+          "testSuiteRefs",
+          "criticality",
+          "lifecycleStage",
+          "lifecycleStatus",
+          "securityScanStatus",
+          "performanceTestStatus",
+          "accessibilityTestStatus"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "productArea": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "businessCapability": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tier": {
+            "type": "string",
+            "maxLength": 200,
+            "enum": [
+              "Tier 1",
+              "Tier 2",
+              "Tier 3"
+            ]
+          },
+          "azureDevOpsProject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "qtestProject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "jiraAlignMapping": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "technologyOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "qeOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "repositoryLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "pipelineLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "productionMonitoringLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "qualityScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "applicationHealthScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "automationCoverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "unitTestCoverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "technologyStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50
+          },
+          "apiServiceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "ownershipContacts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "environmentRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "testSuiteRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "lifecycleStage": {
+            "type": "string",
+            "enum": [
+              "Production",
+              "UAT",
+              "Pre-Prod",
+              "Retiring"
+            ]
+          },
+          "lifecycleStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive",
+              "Retired"
+            ]
+          },
+          "securityScanStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "performanceTestStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "accessibilityTestStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          }
+        }
+      },
+      "ApplicationPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "minProperties": 2,
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "productArea": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "businessCapability": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tier": {
+            "type": "string",
+            "maxLength": 200,
+            "enum": [
+              "Tier 1",
+              "Tier 2",
+              "Tier 3"
+            ]
+          },
+          "azureDevOpsProject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "qtestProject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "jiraAlignMapping": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "technologyOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "qeOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "repositoryLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "pipelineLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "productionMonitoringLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "qualityScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "applicationHealthScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "automationCoverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "unitTestCoverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "technologyStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50
+          },
+          "apiServiceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "ownershipContacts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "environmentRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "testSuiteRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "lifecycleStage": {
+            "type": "string",
+            "enum": [
+              "Production",
+              "UAT",
+              "Pre-Prod",
+              "Retiring"
+            ]
+          },
+          "lifecycleStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive",
+              "Retired"
+            ]
+          },
+          "securityScanStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "performanceTestStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "accessibilityTestStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Application": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "productArea",
+          "businessCapability",
+          "tier",
+          "azureDevOpsProject",
+          "qtestProject",
+          "jiraAlignMapping",
+          "segmentId",
+          "businessOwnerId",
+          "technologyOwnerId",
+          "qeOwnerId",
+          "repositoryLink",
+          "pipelineLink",
+          "productionMonitoringLink",
+          "qualityScore",
+          "applicationHealthScore",
+          "automationCoverage",
+          "unitTestCoverage",
+          "technologyStack",
+          "dependencies",
+          "apiServiceRefs",
+          "ownershipContacts",
+          "environmentRefs",
+          "testSuiteRefs",
+          "criticality",
+          "lifecycleStage",
+          "lifecycleStatus",
+          "securityScanStatus",
+          "performanceTestStatus",
+          "accessibilityTestStatus",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "productArea": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "businessCapability": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tier": {
+            "type": "string",
+            "maxLength": 200,
+            "enum": [
+              "Tier 1",
+              "Tier 2",
+              "Tier 3"
+            ]
+          },
+          "azureDevOpsProject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "qtestProject": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "jiraAlignMapping": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "technologyOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "qeOwnerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "repositoryLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "pipelineLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "productionMonitoringLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "HTTP(S) reference; not evidence of a live integration."
+          },
+          "qualityScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "applicationHealthScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "automationCoverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "unitTestCoverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "technologyStack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50
+          },
+          "apiServiceRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "ownershipContacts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "environmentRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "testSuiteRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 0
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "lifecycleStage": {
+            "type": "string",
+            "enum": [
+              "Production",
+              "UAT",
+              "Pre-Prod",
+              "Retiring"
+            ]
+          },
+          "lifecycleStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive",
+              "Retired"
+            ]
+          },
+          "securityScanStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "performanceTestStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "accessibilityTestStatus": {
+            "type": "string",
+            "enum": [
+              "NotAssessed",
+              "Pass",
+              "Warning",
+              "Fail",
+              "NotApplicable"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segment": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "businessOwner": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "technologyOwner": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "qeOwner": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "environmentCount": {
+            "type": "integer"
+          },
+          "connectedAvailability": {
+            "type": "string"
+          }
+        }
+      },
+      "SegmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          }
+        }
+      },
+      "SegmentPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Segment": {
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "DeleteVersion": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ApplicationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Application"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "insights": {
+            "type": "object",
+            "properties": {
+              "highCriticality": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "percentage": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "production": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "percentage": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "below70": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "percentage": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "orphaned": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "percentage": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          },
+          "kpis": {
+            "type": "object",
+            "properties": {
+              "totalApplications": {
+                "type": "integer",
+                "nullable": true
+              },
+              "technologies": {
+                "type": "integer",
+                "nullable": true
+              },
+              "applicationOwners": {
+                "type": "integer",
+                "nullable": true
+              },
+              "activeIntegrations": {
+                "type": "integer",
+                "nullable": true
+              },
+              "environments": {
+                "type": "integer",
+                "nullable": true
+              },
+              "monthOverMonthDelta": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "calculationContext": {
+            "type": "string"
+          }
+        }
+      },
+      "SegmentPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+    }
+  }
 }

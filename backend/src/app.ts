@@ -5,6 +5,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import { config } from "./config";
+import { applicationsRoutes } from "./features/applications/routes";
 import { identityRoutes } from "./features/identity/routes";
 import { errorHandler, AppError } from "./middleware/errors";
 /** Create a testable application without opening a network listener. */
@@ -28,6 +29,7 @@ export function createApp() {
     res.status(200).json({ status: "ok" });
   });
   app.use("/api/v1", identityRoutes());
+  app.use("/api/v1", applicationsRoutes());
   app.use((_req, _res, next) => {
     next(
       new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),

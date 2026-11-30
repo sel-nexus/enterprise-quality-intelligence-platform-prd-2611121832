@@ -1,0 +1,281 @@
+/** Verify real PostgreSQL context integrity, isolation, writes and audited rollback. */
+import { describe, it, expect } from "vitest";
+import { randomUUID } from "node:crypto";
+import * as service from "../src/features/applications/service";
+import { login, resolveSession } from "../src/features/identity/service";
+import { db } from "../src/db/client";
+import { config } from "../src/config";
+import { insuranceId } from "../prisma/seed";
+/** Build a complete valid record without invented connected entities. */
+export function record(overrides = {}) {
+  return {
+    code: randomUUID(),
+    name: "Synthetic Inventory",
+    description: "Synthetic test context",
+    segmentId: insuranceId,
+    productArea: "Claims",
+    businessCapability: "Claims",
+    businessOwnerId: null,
+    technologyOwnerId: null,
+    qeOwnerId: null,
+    criticality: "High",
+    tier: "Tier 1",
+    lifecycleStage: "UAT",
+    lifecycleStatus: "Active",
+    technologyStack: ["React"],
+    apiServiceRefs: [],
+    dependencies: [],
+    ownershipContacts: [],
+    environmentRefs: [],
+    testSuiteRefs: [],
+    repositoryLink: null,
+    pipelineLink: null,
+    azureDevOpsProject: null,
+    qtestProject: null,
+    jiraAlignMapping: null,
+    productionMonitoringLink: null,
+    automationCoverage: 0,
+    unitTestCoverage: 100,
+    securityScanStatus: "NotAssessed",
+    performanceTestStatus: "Pass",
+    accessibilityTestStatus: "Warning",
+    qualityScore: 69,
+    applicationHealthScore: 100,
+    ...overrides,
+  };
+}
+/** Resolve actor from persisted synthetic login rather than trusting a test persona. */
+async function actor(email = "admin@eqip.example") {
+  const session = await login(
+    { email, password: config.DEV_PASSWORD },
+    undefined,
+    randomUUID(),
+  );
+  return (await resolveSession(session.token)).actor;
+}
+describe("application service", () => {
+  it("rolls back writes when transactional audit cannot reference the actor", async () => {
+    const admin = await actor();
+    const input = record();
+    await expect(
+      service.createApplication(
+        { ...admin, userId: randomUUID() },
+        input,
+        "audit-failure",
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await db.application.count({ where: { code: input.code } })).toBe(0);
+    expect(
+      await db.auditEvent.count({ where: { requestId: "audit-failure" } }),
+    ).toBe(0);
+  });
+  it("persists full records, updates versions, computes signals and deletes with audit", async () => {
+    const admin = await actor();
+    const input = record();
+    const row = await service.createApplication(admin, input, "service-create");
+    expect(
+      (await db.application.findUniqueOrThrow({ where: { id: row.id } }))
+        .qualityScore,
+    ).toBe(69);
+    expect(await service.getApplication(admin, row.id)).toMatchObject(input);
+    const page = await service.listApplications(admin, { q: input.code });
+    expect(page.total).toBe(1);
+    expect(page.insights.below70.count).toBe(1);
+    expect(page.insights.orphaned.percentage).toBe(100);
+    const changed = await service.patchApplication(
+      admin,
+      row.id,
+      { name: "Changed inventory", version: 1 },
+      "service-edit",
+    );
+    expect(changed.version).toBe(2);
+    expect(
+      (await db.application.findUniqueOrThrow({ where: { id: row.id } })).name,
+    ).toBe("Changed inventory");
+    await expect(
+      service.patchApplication(
+        admin,
+        row.id,
+        { name: "Stale", version: 1 },
+        "stale",
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+    await service.deleteApplication(
+      admin,
+      row.id,
+      { version: 2 },
+      "service-delete",
+    );
+    expect(
+      await db.application.findUnique({ where: { id: row.id } }),
+    ).toBeNull();
+    expect(await db.auditEvent.count({ where: { entityId: row.id } })).toBe(3);
+  });
+  it("isolates assigned scopes before totals and disallows reader writes", async () => {
+    const admin = await actor();
+    const reader = await actor("reader@eqip.example");
+    const row = await service.createApplication(
+      admin,
+      record({ segmentId: "10000000-0000-4000-8000-000000000002" }),
+      "foreign",
+    );
+    expect(
+      (await service.listApplications(reader, { q: row.code })).total,
+    ).toBe(0);
+    await expect(service.getApplication(reader, row.id)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(
+      service.createApplication(reader, record(), "denied"),
+    ).rejects.toMatchObject({ status: 403 });
+    await service.deleteApplication(admin, row.id, { version: 1 }, "cleanup");
+  });
+  it("checks dependencies, rejects cycles and restricts destructive deletion", async () => {
+    const admin = await actor();
+    const first = await service.createApplication(admin, record(), "first");
+    const second = await service.createApplication(
+      admin,
+      record({ dependencies: [first.id] }),
+      "second",
+    );
+    await expect(
+      service.patchApplication(
+        admin,
+        first.id,
+        { version: 1, dependencies: [second.id] },
+        "cycle",
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(
+      await db.applicationDependency.count({
+        where: { applicationId: first.id },
+      }),
+    ).toBe(0);
+    await expect(
+      service.deleteApplication(admin, first.id, { version: 1 }, "related"),
+    ).rejects.toMatchObject({ status: 409 });
+    await service.patchApplication(
+      admin,
+      second.id,
+      { version: 1, dependencies: [] },
+      "unlink",
+    );
+    await service.deleteApplication(
+      admin,
+      second.id,
+      { version: 2 },
+      "cleanup",
+    );
+    await service.deleteApplication(admin, first.id, { version: 1 }, "cleanup");
+  });
+  it("isolates application-only grants and hides dependency identifiers", async () => {
+    const admin = await actor();
+    const target = await service.createApplication(admin, record(), "target");
+    const source = await service.createApplication(
+      admin,
+      record({ dependencies: [target.id] }),
+      "source",
+    );
+    const restricted = {
+      ...admin,
+      platformAdmin: false,
+      permissions: [],
+      scopes: [
+        {
+          id: randomUUID(),
+          segmentId: insuranceId,
+          segmentName: "Insurance",
+          applicationId: source.id,
+          applicationName: source.name,
+          role: "Vendor Partner",
+          permissions: [{ resource: "applications", permission: "View" }],
+        },
+      ],
+    };
+    const page = await service.listApplications(restricted, {});
+    expect(page.total).toBe(1);
+    expect(page.items[0].dependencies).toEqual([]);
+    expect(
+      (await service.getApplication(restricted, source.id)).dependencies,
+    ).toEqual([]);
+    await expect(
+      service.getApplication(restricted, target.id),
+    ).rejects.toMatchObject({ status: 403 });
+    await service.patchApplication(
+      admin,
+      source.id,
+      { version: 1, dependencies: [] },
+      "unlink",
+    );
+    await service.deleteApplication(
+      admin,
+      source.id,
+      { version: 2 },
+      "cleanup",
+    );
+    await service.deleteApplication(
+      admin,
+      target.id,
+      { version: 1 },
+      "cleanup",
+    );
+  });
+  it.each([
+    { qualityScore: 101 },
+    { qualityScore: -1 },
+    { unitTestCoverage: 1.5 },
+    { repositoryLink: "javascript:alert(1)" },
+    { apiServiceRefs: [randomUUID()] },
+    { businessOwnerId: randomUUID() },
+    { dependencies: [randomUUID()] },
+    { lifecycleStatus: "Retired" },
+  ])(
+    "rejects invalid field or relationship %j without audit",
+    async (override) => {
+      const admin = await actor();
+      const input = record(override);
+      await expect(
+        service.createApplication(admin, input, "invalid-record"),
+      ).rejects.toBeTruthy();
+      expect(await db.application.count({ where: { code: input.code } })).toBe(
+        0,
+      );
+      expect(
+        await db.auditEvent.count({ where: { requestId: "invalid-record" } }),
+      ).toBe(0);
+    },
+  );
+  it("supports segment create/detail/patch, duplicate and stale conflicts", async () => {
+    const admin = await actor();
+    const row = await service.createSegment(
+      admin,
+      { name: `Service ${randomUUID()}` },
+      "segment",
+    );
+    expect(await service.getSegment(admin, row.id)).toMatchObject({
+      name: row.name,
+    });
+    expect((await service.listSegments(admin, { q: row.name })).total).toBe(1);
+    await expect(
+      service.createSegment(admin, { name: row.name }, "duplicate"),
+    ).rejects.toMatchObject({ status: 409 });
+    const next = await service.patchSegment(
+      admin,
+      row.id,
+      { name: row.name + " revised", version: 1 },
+      "patch",
+    );
+    expect(next.version).toBe(2);
+    expect(
+      (await db.segment.findUniqueOrThrow({ where: { id: row.id } })).name,
+    ).toBe(next.name);
+    await expect(
+      service.patchSegment(
+        admin,
+        row.id,
+        { name: row.name, version: 1 },
+        "stale",
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+});

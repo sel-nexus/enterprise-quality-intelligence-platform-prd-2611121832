@@ -199,3 +199,118 @@
     }
   }
 }
+
+/* Extend inherited Vital Integrity styles for readable enterprise inventory. */
+.applications-page {
+  max-width: 1500px;
+}
+.shell > div {
+  min-width: 0;
+}
+.rail nav {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+}
+.application-actions,
+.application-tabs {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.application-actions > div:first-child {
+  flex: 1;
+}
+.application-tabs [aria-current="page"] {
+  border-bottom: 3px solid var(--primary);
+  font-weight: 600;
+}
+.application-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+.application-kpis .card {
+  padding: 20px;
+}
+.application-kpis h2 {
+  font-size: 14px;
+  line-height: 20px;
+}
+.application-kpis strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.application-filters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.application-filters .field {
+  flex: 1 1 180px;
+}
+.application-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+}
+.application-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.applications-page table {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.applications-page caption {
+  text-align: left;
+  padding: 16px;
+  font-weight: 600;
+}
+.applications-page th,
+.applications-page td {
+  text-align: left;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  min-width: 100px;
+}
+.applications-page th {
+  background: var(--surface-raised);
+  font-size: 14px;
+}
+.applications-page th button {
+  background: transparent;
+  text-align: left;
+}
+.application-link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+}
+.application-actions select {
+  width: auto;
+}
+.application-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+}
+.applications-page dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.detail-pair {
+  display: grid;
+  gap: 8px;
+}
+.detail-pair dt {
+  font-weight: 600;
+}

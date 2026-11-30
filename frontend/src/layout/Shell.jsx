@@ -1,12 +1,13 @@
 /** Provide the minimum responsive identity shell without dangling feature navigation. */
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { useSession } from "../context/SessionContext";
 /** Keep identity, refresh, and persisted logout usable on small screens. */
 export function Shell({ children }) {
+  const location = useLocation();
   const { session, logout, refresh } = useSession();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,8 +30,21 @@ export function Shell({ children }) {
         <BrandLogo />
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
-          <Link to="/overview" aria-current="page">
+          <Link
+            to="/overview"
+            aria-current={
+              location.pathname === "/overview" ? "page" : undefined
+            }
+          >
             My access overview
+          </Link>
+          <Link
+            to="/applications"
+            aria-current={
+              location.pathname === "/applications" ? "page" : undefined
+            }
+          >
+            Application Master
           </Link>
         </nav>
       </aside>
