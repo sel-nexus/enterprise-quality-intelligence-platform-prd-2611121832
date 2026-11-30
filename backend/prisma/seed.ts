@@ -83,6 +83,24 @@ export async function seedRepository(tx: Prisma.TransactionClient): Promise<void
   await tx.testSuite.create({data:{code:suiteCode,name:`${app.name} synthetic smoke`,type:"SmokeSuite",applicationId:app.id,ownerId:owner.id,executionFrequency:"OnDemand",environmentRequirements:["Synthetic QA"],testDataRequirements:["Non-sensitive fixtures"],linkedReleaseIds:[],memberships:{create:{testId:test.id}},mappings:{create:{applicationId:app.id}}}});
  }
 }
+/** Add coherent synthetic PI inputs without modifying existing fixtures or grants. */
+export async function seedSprint(tx: Prisma.TransactionClient): Promise<void> {
+ const apps=await tx.application.findMany({where:{OR:syntheticAssetApps.map(({id,code})=>({id,code,description:syntheticAppMarker,segmentId:insuranceId}))}});
+ const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active",scopes:{some:{segmentId:insuranceId,applicationId:null}}}});
+ if(!owner)return;
+ for(const app of apps)for(let pi=1;pi<=6;pi++){
+ const base={name:`Synthetic PI ${pi}`,description:"Synthetic development input; no live Jira exchange",applicationId:app.id,ownerId:owner.id,portfolio:"Synthetic CTO",project:"Demo",squad:"Synthetic squad",sprint:`Sprint ${pi}`,pi,synthetic:true};
+ const reqCode=`${app.code}-REQ-${pi}`;
+ if(await tx.requirement.findUnique({where:{code:reqCode}}))continue;
+ const requirement=await tx.requirement.create({data:{...base,code:reqCode,status:"Completed",acceptanceCriteria:"Synthetic contract verified"}});
+ for(let category=0;category<4;category++){
+ const code=`${app.code}-STORY-${pi}-${category}`;if(await tx.story.findUnique({where:{code}}))continue;
+ const story=await tx.story.create({data:{...base,code,name:`Synthetic ${["automated","manual","uncovered","exempt"][category]} PI ${pi}`,status:pi<6?"Completed":"InProgress",requirementId:requirement.id,jiraKey:`DEMO-${app.code}-${pi}-${category}`,acceptanceCriteria:"Synthetic contract",storyPoints:3,automationBacklog:category===1}});
+ if(category!==2){const testCode=`${code}-TEST`;if(!(await tx.testCase.findUnique({where:{code:testCode}}))){const test=await tx.testCase.create({data:{code:testCode,name:story.name,type:"ApiTest",testingType:"API",applicationId:app.id,ownerId:owner.id,createdById:owner.id,priority:"Medium",status:"Active",automationStatus:category===0?"Automated":category===1?"Manual":"NotRequired",framework:"Synthetic",coverageArea:"Demo",portfolio:base.portfolio,project:base.project,tags:["Synthetic"],evidenceRequirements:[],linkedStoryId:story.id,linkedRequirementId:requirement.id}});await tx.testVersion.create({data:{testId:test.id,version:1,snapshot:JSON.parse(JSON.stringify(test)),actorId:owner.id,action:"Created",reason:"Synthetic sprint fixture"}});}}
+ const defectCode=`${code}-DEFECT`;if(category===1&&!(await tx.defect.findUnique({where:{code:defectCode}})))await tx.defect.create({data:{...base,code:defectCode,status:pi<6?"Closed":"Open",storyId:story.id,requirementId:requirement.id,testId:null,acherId:pi<6?`SYNTHETIC-${app.code}-${pi}`:null,severity:"Medium",resolution:pi<6?"Synthetic fix":""}});
+ }
+ }
+}
 export const insuranceId = "10000000-0000-4000-8000-000000000001";
 /** Populate missing references and three explicit synthetic accounts. */
 export async function seed(): Promise<void> {
@@ -198,7 +216,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
-    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); }
+    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); }
   });
 }
 if (require.main === module)

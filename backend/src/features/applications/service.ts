@@ -418,6 +418,10 @@ export async function patchApplication(
     if (merged.segmentId !== old.segmentId) {
       authorize(actor, "applications", "Create", merged.segmentId);
       if (
+        (await tx.requirement.count({ where: { applicationId: id } })) ||
+        (await tx.story.count({ where: { applicationId: id } })) ||
+        (await tx.defect.count({ where: { applicationId: id } })) ||
+        (await tx.sprintSnapshot.count({ where: { applicationId: id } })) ||
         (await tx.testCase.count({where:{applicationId:id}})) ||
         (await tx.testSuite.count({where:{applicationId:id}})) ||
         (await tx.userScope.count({ where: { applicationId: id } })) ||

@@ -78,6 +78,8 @@ const labels = {
   portfolio: "Portfolio (CTO)",
   project: "Project",
   framework: "Framework",
+  linkedRequirementId: "Linked requirement ID",
+  linkedStoryId: "Linked story ID",
   tags: "Tags",
   evidenceRequirements: "Evidence requirements",
   testIds: "Included test IDs",
@@ -310,19 +312,19 @@ function Editor({ kind, initial, onSave, onCancel, busy, errors, apps }) {
               key={key}
               id={`repo-${key}`}
               label={label}
-              required={!Array.isArray(defaults[key]) && key !== "framework"}
+              required={!Array.isArray(defaults[key]) && !["framework", "linkedRequirementId", "linkedStoryId"].includes(key)}
               error={
                 Array.isArray(errors[key])
                   ? errors[key].join("; ")
                   : errors[key]
               }
               value={
-                Array.isArray(data[key]) ? data[key].join(", ") : data[key]
+                Array.isArray(data[key]) ? data[key].join(", ") : data[key] ?? ""
               }
               onChange={(e) =>
                 setData({
                   ...data,
-                  [key]: e.target.value,
+                  [key]: ["linkedRequirementId", "linkedStoryId"].includes(key) ? e.target.value || null : e.target.value,
                 })
               }
             />
@@ -362,8 +364,7 @@ function Editor({ kind, initial, onSave, onCancel, busy, errors, apps }) {
         ))}
       </div>
       <p>
-        Requirement, story and release links are unavailable until their
-        workspaces exist. Execution results cannot be entered here.
+        Requirement and story IDs link real records in the same application, portfolio and project. Release and execution evidence remain unavailable.
       </p>
       <Button busy={busy} type="submit">
         Save {kind === "tests" ? "test" : "suite"}
@@ -517,6 +518,7 @@ export default function RepositoryPage() {
             Suites
           </Link>
         </nav>
+        <Link to="/sprint">Maintain stories, requirements and defects</Link>
         <p role="status">{notice}</p>
         {error && (
           <div role="alert" className="error">

@@ -5,6 +5,7 @@ import EntryPage from "./pages/EntryPage";
 import LoginPage from "./features/identity/LoginPage";
 import AccessRequestPage from "./features/identity/AccessRequestPage";
 import ApplicationsPage from "./features/applications/ApplicationsPage";
+import SprintPage from "./features/sprint/SprintPage";
 import RepositoryPage from "./features/repository/RepositoryPage";
 import AssetsPage from "./features/assets/AssetsPage";
 import OverviewPage from "./features/identity/OverviewPage";
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/access-request" element={<AccessRequestPage />} />
           <Route path="/overview" element={<OverviewPage />} />
+          <Route path="/sprint" element={<SprintPage />} />
           <Route path="/repository" element={<RepositoryPage />} />
           <Route path="/applications" element={<ApplicationsPage />} />
           <Route path="/application-assets" element={<AssetsPage />} />

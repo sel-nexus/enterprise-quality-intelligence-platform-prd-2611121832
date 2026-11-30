@@ -112,6 +112,10 @@ model Application {
   apiServices ApiService[]
   technologies ApplicationTechnology[]
   tests TestCase[]
+  requirements Requirement[]
+  stories Story[]
+  defects Defect[]
+  sprintSnapshots SprintSnapshot[]
   suites TestSuite[]
   suiteMappings ApplicationSuite[]
   contacts ApplicationContact[]
@@ -165,6 +169,10 @@ model User {
   businessApplications Application[] @relation("BusinessOwner")
   technologyApplications Application[] @relation("TechnologyOwner")
   qeApplications Application[] @relation("QeOwner")
+  requirements Requirement[]
+  stories Story[]
+  defects Defect[]
+  sprintSnapshots SprintSnapshot[]
   ownedTests TestCase[] @relation("TestOwner")
   createdTests TestCase[] @relation("TestCreator")
   approvedTests TestCase[] @relation("TestApprover")
@@ -370,6 +378,11 @@ model TestCase {
   owner User @relation("TestOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   creator User @relation("TestCreator", fields: [createdById], references: [id], onDelete: Restrict)
   approver User? @relation("TestApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  linkedRequirement Requirement? @relation(fields: [linkedRequirementId], references: [id], onDelete: Restrict)
+  linkedStory Story? @relation(fields: [linkedStoryId], references: [id], onDelete: Restrict)
+  @@index([linkedRequirementId])
+  @@index([linkedStoryId])
+  defects Defect[]
   versions TestVersion[]
   memberships SuiteMembership[]
   @@index([applicationId])
@@ -432,4 +445,132 @@ model ApplicationSuite {
   @@id([applicationId, suiteId])
   @@index([suiteId])
   @@map("application_suites")
+}
+
+model Requirement {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  description String
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  portfolio String
+  project String
+  squad String
+  sprint String
+  pi Int
+  status String
+  synthetic Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([applicationId, portfolio, project, squad, sprint, pi])
+  @@index([ownerId])
+  @@index([status])
+  acceptanceCriteria String @map("acceptance_criteria")
+  stories Story[]
+  tests TestCase[]
+  defects Defect[]
+  @@map("requirements")
+}
+
+model Story {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  description String
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  portfolio String
+  project String
+  squad String
+  sprint String
+  pi Int
+  status String
+  synthetic Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([applicationId, portfolio, project, squad, sprint, pi])
+  @@index([ownerId])
+  @@index([status])
+  requirementId String? @map("requirement_id") @db.Uuid
+  jiraKey String? @unique @map("jira_key")
+  acceptanceCriteria String @map("acceptance_criteria")
+  storyPoints Int @map("story_points")
+  automationBacklog Boolean @map("automation_backlog")
+  requirement Requirement? @relation(fields: [requirementId], references: [id], onDelete: Restrict)
+  tests TestCase[]
+  defects Defect[]
+  @@index([requirementId])
+  @@map("stories")
+}
+
+model Defect {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  description String
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  portfolio String
+  project String
+  squad String
+  sprint String
+  pi Int
+  status String
+  synthetic Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([applicationId, portfolio, project, squad, sprint, pi])
+  @@index([ownerId])
+  @@index([status])
+  storyId String? @map("story_id") @db.Uuid
+  requirementId String? @map("requirement_id") @db.Uuid
+  testId String? @map("test_id") @db.Uuid
+  acherId String? @unique @map("acher_id")
+  severity String
+  resolution String
+  story Story? @relation(fields: [storyId], references: [id], onDelete: Restrict)
+  requirement Requirement? @relation(fields: [requirementId], references: [id], onDelete: Restrict)
+  test TestCase? @relation(fields: [testId], references: [id], onDelete: Restrict)
+  @@index([storyId])
+  @@index([requirementId])
+  @@index([testId])
+  @@map("defects")
+}
+
+model SprintSnapshot {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  description String
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  portfolio String
+  project String
+  squad String
+  sprint String
+  pi Int
+  status String
+  synthetic Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([applicationId, portfolio, project, squad, sprint, pi])
+  @@index([ownerId])
+  @@index([status])
+  measuredAt DateTime @map("measured_at") @db.Timestamptz(6)
+  source String
+  inputs Json @db.JsonB
+  @@map("sprint_snapshots")
 }

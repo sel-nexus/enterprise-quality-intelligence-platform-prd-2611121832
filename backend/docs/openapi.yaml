@@ -3958,6 +3958,1005 @@
           }
         ]
       }
+    },
+    "/requirements": {
+      "get": {
+        "summary": "Read authorized requirements before pagination and totals",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolio",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "squad",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sprint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pi",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New",
+                "InProgress",
+                "Completed",
+                "Closed"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Stories",
+                "Jira"
+              ],
+              "default": "Stories"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Scoped page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Requirement"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Requirement with atomic audit; repository Create and View grants required",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "201": {
+            "description": "Persisted record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requirements/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read scoped detail",
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Current record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Edit with expected version and atomic audit; scope fields immutable",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Updated record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Requirement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stories": {
+      "get": {
+        "summary": "Read authorized stories before pagination and totals",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolio",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "squad",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sprint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pi",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New",
+                "InProgress",
+                "Completed",
+                "Closed"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Stories",
+                "Jira"
+              ],
+              "default": "Stories"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Scoped page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Story"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Story with atomic audit; repository Create and View grants required",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "201": {
+            "description": "Persisted record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Story"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stories/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read scoped detail",
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Current record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Story"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Edit with expected version and atomic audit; scope fields immutable",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Updated record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Story"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/defects": {
+      "get": {
+        "summary": "Read authorized defects before pagination and totals",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolio",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "squad",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sprint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pi",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Open",
+                "InProgress",
+                "Closed"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Stories",
+                "Jira"
+              ],
+              "default": "Stories"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Scoped page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Defect"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Defect with atomic audit; repository Create and View grants required",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefectInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "201": {
+            "description": "Persisted record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/defects/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read scoped detail",
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Current record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Edit with expected version and atomic audit; scope fields immutable",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefectPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Updated record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defect"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sprints/quality": {
+      "get": {
+        "summary": "Aggregate authorized story links and squad defects; no historical source claims",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolio",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "squad",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sprint",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pi",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New",
+                "InProgress",
+                "Completed",
+                "Closed"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Stories",
+                "Jira"
+              ],
+              "default": "Stories"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope permission denied"
+          },
+          "404": {
+            "description": "Not found in accessible scope"
+          },
+          "409": {
+            "description": "Duplicate, stale version or immutable scope"
+          },
+          "422": {
+            "description": "Strict input validation failure"
+          },
+          "200": {
+            "description": "Scoped quality",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintQuality"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6384,19 +7383,15 @@
           },
           "linkedRequirementId": {
             "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+            "description": "Real same-application/portfolio/project reference"
           },
           "linkedStoryId": {
             "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+            "description": "Real same-application/portfolio/project reference"
           },
           "linkedReleaseId": {
             "type": "string",
@@ -6635,19 +7630,15 @@
           },
           "linkedRequirementId": {
             "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+            "description": "Real same-application/portfolio/project reference"
           },
           "linkedStoryId": {
             "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+            "description": "Real same-application/portfolio/project reference"
           },
           "linkedReleaseId": {
             "type": "string",
@@ -6953,19 +7944,15 @@
           },
           "linkedRequirementId": {
             "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+            "description": "Real same-application/portfolio/project reference"
           },
           "linkedStoryId": {
             "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+            "description": "Real same-application/portfolio/project reference"
           },
           "linkedReleaseId": {
             "type": "string",
@@ -7350,6 +8337,956 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "RequirementInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "description",
+          "portfolio",
+          "project",
+          "squad",
+          "sprint",
+          "applicationId",
+          "ownerId",
+          "pi",
+          "status",
+          "synthetic",
+          "acceptanceCriteria"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "portfolio": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sprint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pi": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "InProgress",
+              "Completed",
+              "Closed"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      },
+      "Requirement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RequirementInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "application": {
+                "type": "object"
+              },
+              "owner": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      },
+      "RequirementPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "minProperties": 2,
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "portfolio": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sprint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pi": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "InProgress",
+              "Completed",
+              "Closed"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "StoryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "description",
+          "portfolio",
+          "project",
+          "squad",
+          "sprint",
+          "applicationId",
+          "ownerId",
+          "pi",
+          "status",
+          "synthetic",
+          "acceptanceCriteria",
+          "requirementId",
+          "jiraKey",
+          "storyPoints",
+          "automationBacklog"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "portfolio": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sprint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pi": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "InProgress",
+              "Completed",
+              "Closed"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "jiraKey": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "storyPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "automationBacklog": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Story": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StoryInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "application": {
+                "type": "object"
+              },
+              "owner": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      },
+      "StoryPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "minProperties": 2,
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "portfolio": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sprint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pi": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "InProgress",
+              "Completed",
+              "Closed"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "jiraKey": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "storyPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "automationBacklog": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "DefectInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "description",
+          "portfolio",
+          "project",
+          "squad",
+          "sprint",
+          "applicationId",
+          "ownerId",
+          "pi",
+          "status",
+          "synthetic",
+          "severity",
+          "resolution",
+          "storyId",
+          "requirementId",
+          "testId",
+          "acherId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "portfolio": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sprint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pi": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Open",
+              "InProgress",
+              "Closed"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "storyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "acherId": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          }
+        }
+      },
+      "Defect": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DefectInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "application": {
+                "type": "object"
+              },
+              "owner": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      },
+      "DefectPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "minProperties": 2,
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "portfolio": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sprint": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pi": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Open",
+              "InProgress",
+              "Closed"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "storyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "acherId": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "SprintQuality": {
+        "type": "object",
+        "properties": {
+          "totalStories": {
+            "type": "integer"
+          },
+          "uniqueLinkedTests": {
+            "type": "integer"
+          },
+          "categories": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "automatedOnly",
+              "noTests",
+              "manual",
+              "other"
+            ],
+            "properties": {
+              "automatedOnly": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "noTests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "manual": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "other": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "dispositions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "Automated",
+              "Manual",
+              "NotRequired",
+              "NotFeasible"
+            ],
+            "properties": {
+              "Automated": {
+                "$ref": "#/components/schemas/SprintDisposition"
+              },
+              "Manual": {
+                "$ref": "#/components/schemas/SprintDisposition"
+              },
+              "NotRequired": {
+                "$ref": "#/components/schemas/SprintDisposition"
+              },
+              "NotFeasible": {
+                "$ref": "#/components/schemas/SprintDisposition"
+              }
+            }
+          },
+          "inSprintAutomationRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Automated / (Automated + Manual) * 100"
+          },
+          "jiraDelta": {
+            "type": "integer",
+            "nullable": true
+          },
+          "trends": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/components/schemas/SprintPiCohort"
+            },
+            "description": "Current persisted PI cohorts, not historical Jira snapshots."
+          },
+          "defects": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "items",
+              "total",
+              "page",
+              "pageSize",
+              "totals"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SprintSquadDefects"
+                }
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "totals": {
+                "$ref": "#/components/schemas/SprintDefectTotals"
+              }
+            }
+          },
+          "context": {
+            "type": "string"
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "totalStories",
+          "uniqueLinkedTests",
+          "categories",
+          "dispositions",
+          "inSprintAutomationRate",
+          "jiraDelta",
+          "trends",
+          "defects",
+          "context",
+          "synthetic",
+          "measuredAt"
+        ]
+      },
+      "SprintDisposition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "percentage"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "percentage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          }
+        }
+      },
+      "SprintDefectTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "open",
+          "closed",
+          "missingAcher"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missingAcher": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SprintSquadDefects": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "squad",
+          "total",
+          "open",
+          "closed",
+          "missingAcher"
+        ],
+        "properties": {
+          "squad": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missingAcher": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SprintPiCohort": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pi",
+          "stories",
+          "jiraTickets",
+          "testCases",
+          "completedStories",
+          "automationInSprint",
+          "automationBacklog",
+          "inSprintAutomation",
+          "availability",
+          "synthetic"
+        ],
+        "properties": {
+          "pi": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stories": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jiraTickets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "testCases": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completedStories": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "automationInSprint": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "automationBacklog": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inSprintAutomation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "Measured current persisted cohort",
+              "Unavailable"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
           }
         }
       }

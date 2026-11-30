@@ -337,3 +337,14 @@
 .repository-page pre { overflow: auto; max-height: 320px; }
 .repository-page fieldset label { display: inline-flex; align-items: center; gap: 8px; margin-right: 16px; }
 .repository-page input[type=checkbox] { width: auto; }
+
+/* Keep sprint health and cohort lines tied to inherited semantic roles. */
+.sprint-health { display:flex; height:16px; background:var(--border); margin:16px 0; }
+.health-automatedOnly { background:var(--primary); }
+.health-noTests { background:var(--error); }
+.health-manual { background:var(--living-green); }
+.health-other { background:var(--muted); }
+.repository-page input[type=radio] { width:auto; }
+.sprint-trend-line { fill:none; stroke-width:2; }
+
+.sprint-legend { display:inline-block; width:12px; height:12px; margin-right:8px; }

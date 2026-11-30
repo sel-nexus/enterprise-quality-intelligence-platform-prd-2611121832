@@ -76,6 +76,12 @@ async function references(
       "INVALID_OWNER",
       "Owner must be active and assigned to the application.",
     );
+  const links = data as { linkedRequirementId?: string | null; linkedStoryId?: string | null; portfolio?: string; project?: string };
+  const requirement = links.linkedRequirementId ? await tx.requirement.findUnique({where:{id:links.linkedRequirementId}}) : null;
+  const story = links.linkedStoryId ? await tx.story.findUnique({where:{id:links.linkedStoryId}}) : null;
+  if ((links.linkedRequirementId && !requirement) || (links.linkedStoryId && !story)) throw new AppError(422,"INVALID_REFERENCE","Traceability reference does not exist.");
+  for (const row of [requirement, story]) if (row && (row.applicationId !== app.id || row.portfolio !== links.portfolio || row.project !== links.project)) throw new AppError(422,"INVALID_REFERENCE","Traceability must use the same application, portfolio and project.");
+  if (story && requirement && story.requirementId !== requirement.id) throw new AppError(422,"INVALID_REFERENCE","Story belongs to another requirement.");
   return app;
 }
 /** Expose test context without fabricating execution evidence. */

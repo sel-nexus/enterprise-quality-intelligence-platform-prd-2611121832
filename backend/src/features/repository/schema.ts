@@ -55,8 +55,8 @@ export const testSchema = z
     project: text,
     tags: strings,
     evidenceRequirements: strings,
-    linkedRequirementId: z.null(),
-    linkedStoryId: z.null(),
+    linkedRequirementId: uuid.nullable(),
+    linkedStoryId: uuid.nullable(),
     linkedReleaseId: z.null(),
   })
   .strict();

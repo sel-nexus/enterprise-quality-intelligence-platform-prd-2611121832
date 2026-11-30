@@ -302,3 +302,23 @@ describe("application service", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 });
+
+it.each(["requirement","story","defect","snapshot"])("rejects segment moves with an isolated %s and preserves provenance/audit",async kind => {
+ const admin=await actor();
+ const app=await service.createApplication(admin,record(),randomUUID());
+ const target=await db.segment.create({data:{name:randomUUID()}});
+ const common={code:randomUUID(),name:"Retained cohort",description:"Synthetic",applicationId:app.id,ownerId:admin.userId,portfolio:"CTO",project:"Demo",squad:"Alpha",sprint:"Sprint 1",pi:1,synthetic:true};
+ if(kind==="requirement") await db.requirement.create({data:{...common,status:"New",acceptanceCriteria:"Contract"}});
+ if(kind==="story") await db.story.create({data:{...common,status:"New",acceptanceCriteria:"Contract",storyPoints:1,automationBacklog:false}});
+ if(kind==="defect") await db.defect.create({data:{...common,status:"Open",severity:"High",resolution:""}});
+ if(kind==="snapshot") await db.sprintSnapshot.create({data:{...common,status:"Captured",measuredAt:new Date(),source:"Measured synthetic cohort",inputs:{totalStories:0}}});
+ const requestId=randomUUID();
+ await expect(service.patchApplication(admin,app.id,{version:1,segmentId:target.id},requestId)).rejects.toMatchObject({status:409,code:"RELATED_RECORDS"});
+ expect(await db.application.findUniqueOrThrow({where:{id:app.id}})).toMatchObject({version:1,segmentId:insuranceId});
+ expect(await db.auditEvent.count({where:{requestId}})).toBe(0);
+});
+it("allows an unconnected application segment move",async()=>{
+ const admin=await actor(); const app=await service.createApplication(admin,record(),randomUUID());
+ const target=await db.segment.create({data:{name:randomUUID()}});
+ expect(await service.patchApplication(admin,app.id,{version:1,segmentId:target.id},randomUUID())).toMatchObject({version:2,segmentId:target.id});
+});
