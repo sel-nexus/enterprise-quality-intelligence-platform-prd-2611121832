@@ -1,4 +1,5 @@
 /** Compose the identity API with bounded input and safe errors. */
+import { testdataRoutes } from "./features/testdata/routes";
 import { environmentsRoutes } from "./features/environments/routes";
 import { schedulingRoutes } from "./features/scheduling/routes";
 import express from "express";
@@ -42,6 +43,7 @@ export function createApp() {
   app.use("/api/v1", executionRoutes());
   app.use("/api/v1", schedulingRoutes());
   app.use("/api/v1", environmentsRoutes());
+  app.use("/api/v1", testdataRoutes());
   app.use((_req, _res, next) => {
     next(
       new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),

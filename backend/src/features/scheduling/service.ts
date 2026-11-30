@@ -1,4 +1,5 @@
 /** Enforce scoped schedule lifecycle, calendar recurrence and data-defined automation metrics. */
+import * as testdata from "../testdata/service";
 import { planning } from "../environments/service";
 import { Actor } from "../../types/contracts";
 import { Schedule } from "@prisma/client";
@@ -132,6 +133,7 @@ async function validate(
     );
   authorize(actor, permission, suite.application);
   if(data.environmentId) await planning(tx,actor,data.environmentId,data.applicationId);
+  await testdata.planning(tx,actor,data.applicationId,data.environmentId,data.suiteId,data.datasetIds);
   const owner = await currentActor(tx, data.ownerId);
   authorize(owner, "Execute", suite.application);
   if (
@@ -297,7 +299,9 @@ async function queue(
   )
     throw new AppError(403, "FORBIDDEN", "Owner execution grant revoked.");
   if(row.environmentId) await planning(tx,owner,row.environmentId,row.applicationId);
+  await testdata.planning(tx,owner,row.applicationId,row.environmentId,row.suiteId,row.datasets.map(x => x.datasetId));
   const execution = await e.insertExecution(tx, {
+    datasetIds:row.datasets.map(x => x.datasetId),
     environmentId:row.environmentId,
     suiteId: row.suiteId,
     applicationId: row.applicationId,

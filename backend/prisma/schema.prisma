@@ -34,6 +34,8 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+  datasets DataSet[]
+  dataRequests DataRequest[]
   environments Environment[]
   id String @id @default(uuid()) @db.Uuid
   name String @unique
@@ -70,6 +72,8 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+  datasets DataSet[]
+  dataRequests DataRequest[]
   environmentMappings ApplicationEnvironment[]
   reservations Reservation[]
   schedules Schedule[]
@@ -154,6 +158,10 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  datasets DataSet[]
+  dataRequests DataRequest[] @relation("DataRequester")
+  dataOperations DataOperation[]
+  dataUsage UsageHistory[]
   environments Environment[]
   reservations Reservation[]
   readiness EnvironmentReadiness[]
@@ -423,6 +431,9 @@ model TestVersion {
   @@map("test_versions")
 }
 model TestSuite {
+  requests RequestSuite[]
+
+  datasets DataSetSuite[]
   schedules Schedule[]
   id String @id @default(uuid()) @db.Uuid
   code String @unique
@@ -597,6 +608,10 @@ model SprintSnapshot {
 
 // Retain simulated runner inputs and immutable test snapshots with durable job leases.
 model Execution {
+  datasets ExecutionDataSet[]
+
+  datasetIds String[] @default([]) @map("dataset_ids") @db.Uuid
+  dataUsage UsageHistory[]
   scheduleId String? @map("schedule_id") @db.Uuid
   scheduledFor DateTime? @map("scheduled_for") @db.Timestamptz(6)
   schedule Schedule? @relation(fields:[scheduleId],references:[id],onDelete:Restrict)
@@ -755,6 +770,9 @@ model ExecutionFavorite {
 }
 
 model Schedule {
+  datasets ScheduleDataSet[]
+
+  datasetIds String[] @default([]) @map("dataset_ids") @db.Uuid
   id String @id @default(uuid()) @db.Uuid
   name String
   applicationId String @map("application_id") @db.Uuid
@@ -792,6 +810,8 @@ model Schedule {
 }
 
 model Environment {
+  datasets DataSet[]
+  dataRequests DataRequest[]
   id String @id @default(uuid()) @db.Uuid
   code String @unique
   name String
@@ -880,4 +900,151 @@ model EnvironmentReadiness {
   @@index([environmentId,createdAt])
   @@index([actorId])
   @@map("environment_readiness")
+}
+
+model DataSet {
+  executions ExecutionDataSet[]
+  schedules ScheduleDataSet[]
+  requirementKeys String[] @default([]) @map("requirement_keys")
+
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  applicationId String @map("application_id") @db.Uuid
+  segmentId String @map("segment_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  dataType String @map("data_type")
+  sourceSystem String @map("source_system")
+  sensitivity String
+  maskingStatus String @default("Unmasked") @map("masking_status")
+  synthetic Boolean
+  refreshDate DateTime? @map("refresh_date") @db.Timestamptz(6)
+  expirationDate DateTime @map("expiration_date") @db.Timestamptz(6)
+  provisioningStatus String @default("Draft") @map("provisioning_status")
+  outcomeDigest String? @map("outcome_digest")
+  recordCount Int @default(0) @map("record_count")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+  segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+  environment Environment @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+  suites DataSetSuite[]
+  requests DataRequest[]
+  operations DataOperation[]
+  usageHistory UsageHistory[]
+  @@index([applicationId,environmentId])
+  @@index([segmentId])
+  @@index([ownerId])
+  @@index([expirationDate])
+  @@map("datasets")
+}
+model DataSetSuite {
+  datasetId String @map("dataset_id") @db.Uuid
+  suiteId String @map("suite_id") @db.Uuid
+  dataset DataSet @relation(fields:[datasetId],references:[id],onDelete:Restrict)
+  suite TestSuite @relation(fields:[suiteId],references:[id],onDelete:Restrict)
+  @@id([datasetId,suiteId])
+  @@index([suiteId])
+  @@map("dataset_suites")
+}
+model DataRequest {
+  suites RequestSuite[]
+  requirementKeys String[] @default([]) @map("requirement_keys")
+
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  applicationId String @map("application_id") @db.Uuid
+  segmentId String @map("segment_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  requesterId String @map("requester_id") @db.Uuid
+  datasetId String? @map("dataset_id") @db.Uuid
+  dataType String @map("data_type")
+  sourceSystem String @map("source_system")
+  sensitivity String
+  synthetic Boolean
+  expirationDate DateTime @map("expiration_date") @db.Timestamptz(6)
+  suiteIds String[] @map("suite_ids") @db.Uuid
+  status String @default("Pending")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+  segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+  environment Environment @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  requester User @relation("DataRequester",fields:[requesterId],references:[id],onDelete:Restrict)
+  dataset DataSet? @relation(fields:[datasetId],references:[id],onDelete:Restrict)
+  operations DataOperation[]
+  @@index([applicationId])
+  @@index([segmentId])
+  @@index([environmentId])
+  @@index([requesterId])
+  @@index([datasetId])
+  @@map("data_requests")
+}
+model DataOperation {
+  id String @id @default(uuid()) @db.Uuid
+  datasetId String? @map("dataset_id") @db.Uuid
+  requestId String? @map("request_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  action String
+  sourceVersion Int @map("source_version")
+  status String
+  simulated Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  dataset DataSet? @relation(fields:[datasetId],references:[id],onDelete:Restrict)
+  request DataRequest? @relation(fields:[requestId],references:[id],onDelete:Restrict)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  @@index([datasetId,createdAt])
+  @@index([requestId])
+  @@index([actorId])
+  @@map("data_operations")
+}
+model UsageHistory {
+  id String @id @default(uuid()) @db.Uuid
+  datasetId String @map("dataset_id") @db.Uuid
+  executionId String @map("execution_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  datasetVersion Int @map("dataset_version")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  dataset DataSet @relation(fields:[datasetId],references:[id],onDelete:Restrict)
+  execution Execution @relation(fields:[executionId],references:[id],onDelete:Restrict)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  @@unique([datasetId,executionId])
+  @@index([executionId])
+  @@index([actorId])
+  @@map("data_usage_history")
+}
+
+model ExecutionDataSet {
+  executionId String @map("execution_id") @db.Uuid
+  datasetId String @map("dataset_id") @db.Uuid
+  execution Execution @relation(fields:[executionId],references:[id],onDelete:Cascade)
+  dataset DataSet @relation(fields:[datasetId],references:[id],onDelete:Restrict)
+  @@id([executionId,datasetId])
+  @@index([datasetId])
+  @@map("execution_datasets")
+}
+
+model ScheduleDataSet {
+  scheduleId String @map("schedule_id") @db.Uuid
+  datasetId String @map("dataset_id") @db.Uuid
+  schedule Schedule @relation(fields:[scheduleId],references:[id],onDelete:Cascade)
+  dataset DataSet @relation(fields:[datasetId],references:[id],onDelete:Restrict)
+  @@id([scheduleId,datasetId])
+  @@index([datasetId])
+  @@map("schedule_datasets")
+}
+
+model RequestSuite {
+  requestId String @map("request_id") @db.Uuid
+  suiteId String @map("suite_id") @db.Uuid
+  request DataRequest @relation(fields:[requestId],references:[id],onDelete:Cascade)
+  suite TestSuite @relation(fields:[suiteId],references:[id],onDelete:Restrict)
+  @@id([requestId,suiteId])
+  @@index([suiteId])
+  @@map("request_suites")
 }

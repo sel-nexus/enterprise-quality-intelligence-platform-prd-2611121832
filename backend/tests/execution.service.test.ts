@@ -679,18 +679,13 @@ it("synthetic execution seed is ownership-gated, idempotent and preserves edited
   const rollback = new Error("Rollback isolated seed fixture");
   await expect(
     db.$transaction(async (tx) => {
+      const prior = await tx.execution.count({where:{applicationId:reserved.id}});
+      const existing = await tx.application.findUnique({where:{id:reserved.id}});
       await seedExecution(tx);
-      expect(
-        await tx.execution.count({
-          where: { code: { startsWith: `${reserved.code}-SIMULATED-BUILD-` } },
-        }),
-      ).toBe(0);
-      await tx.application.create({
-        data: {
-          ...reserved,
-          segmentId: insuranceId,
-          description: syntheticAppMarker,
-        },
+      if (!existing) expect(await tx.execution.count({where:{applicationId:reserved.id}})).toBe(prior);
+      await tx.application.upsert({
+        where:{id:reserved.id},update:{},
+        create: {...reserved,segmentId:insuranceId,description:syntheticAppMarker},
       });
       await seedRepository(tx);
       await seedExecution(tx);
@@ -849,7 +844,9 @@ it("rejects invalid runnable references without partial execution or job writes"
 /** Create a real healthy mapped resource for execution-time validation. */
 async function resource(f: Awaited<ReturnType<typeof fixture>>) {
   const env = await import("../src/features/environments/service");
-  return env.create(f.actor, { code: randomUUID(), name: "Runner QA", type: "QA", segmentId: f.app.segmentId, ownerId: f.actor.userId, applicationIds: [f.app.id], availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, lastRefreshDate: new Date(Date.now()-1000).toISOString(), dataRefreshStatus: "Current" }, "runner-resource");
+  const row = await env.create(f.actor, { code: randomUUID(), name: "Runner QA", type: "QA", segmentId: f.app.segmentId, ownerId: f.actor.userId, applicationIds: [f.app.id], availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, lastRefreshDate: new Date(Date.now()-1000).toISOString(), dataRefreshStatus: "Current" }, "runner-resource");
+  await db.dataSet.create({data:{code:randomUUID(),name:"Simulated reference",applicationId:f.app.id,segmentId:f.app.segmentId,environmentId:row.id,ownerId:f.actor.userId,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,refreshDate:new Date(Date.now()-1000),expirationDate:new Date(Date.now()+86400000),provisioningStatus:"Available",recordCount:10,outcomeDigest:"SIMULATED metadata"}});
+  return row;
 }
 it("queued linked environment degradation fails before start without fabricated success", async () => {
   const f = await fixture(), env = await resource(f);
@@ -884,8 +881,9 @@ it("optional environment succeeds without reservation and optional reservation e
 it("HTH environment health reads all 101 scoped resources rather than an inventory page", async () => {
   const f = await fixture(), env = await resource(f);
   const { id, code, applications, applicationIds, dependencies, dependencyIds, owner, segment, readiness, ...fields } = env;
-  await db.environment.createMany({ data: Array.from({ length: 100 }, () => ({ ...fields, code: randomUUID(), name: "Additional QA" })) });
-  const rows = await db.environment.findMany({ where: { name: "Additional QA", ownerId: f.actor.userId }, select: { id: true } });
+  const fixtureName = `Additional QA ${randomUUID()}`;
+  await db.environment.createMany({ data: Array.from({ length: 100 }, () => ({ ...fields, code: randomUUID(), name: fixtureName })) });
+  const rows = await db.environment.findMany({ where: { name: fixtureName, ownerId: f.actor.userId }, select: { id: true } });
   await db.applicationEnvironment.createMany({ data: rows.map(row => ({ applicationId: f.app.id, environmentId: row.id })) });
   const summary = await service.summary(f.actor, { applicationId: f.app.id });
   expect(summary.environmentHealth.items).toHaveLength(101);

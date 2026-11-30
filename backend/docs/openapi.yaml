@@ -7833,6 +7833,810 @@
           }
         }
       }
+    },
+    "/datasets": {
+      "get": {
+        "summary": "GET /datasets: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSetPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dataset ownerId; for requests, requesterId."
+          },
+          {
+            "name": "sensitivity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Public",
+                "Internal",
+                "PII",
+                "PHI",
+                "Restricted"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Draft",
+                "Available",
+                "Retired",
+                "Pending",
+                "Fulfilled",
+                "Rejected",
+                "Cancelled"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "createdAt",
+                "expirationDate"
+              ],
+              "default": "createdAt"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          }
+        ],
+        "description": "Strict filters: unknown parameters return 422. Authorization precedes count/filter/paging. Name search is case-insensitive. Arrays project authoritative relations."
+      },
+      "post": {
+        "summary": "POST /datasets: scoped metadata-only audited workflow",
+        "responses": {
+          "201": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSetInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{id}": {
+      "get": {
+        "summary": "GET /datasets/{id}: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "PATCH /datasets/{id}: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSetPatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{id}/provision": {
+      "post": {
+        "summary": "POST /datasets/{id}/provision: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{id}/refresh": {
+      "post": {
+        "summary": "POST /datasets/{id}/refresh: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{id}/mask": {
+      "post": {
+        "summary": "POST /datasets/{id}/mask: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/datasets/{id}/retire": {
+      "post": {
+        "summary": "POST /datasets/{id}/retire: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSet"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataAction"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data-requests": {
+      "get": {
+        "summary": "GET /data-requests: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequestPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dataset ownerId; for requests, requesterId."
+          },
+          {
+            "name": "sensitivity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Public",
+                "Internal",
+                "PII",
+                "PHI",
+                "Restricted"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Draft",
+                "Available",
+                "Retired",
+                "Pending",
+                "Fulfilled",
+                "Rejected",
+                "Cancelled"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "createdAt",
+                "expirationDate"
+              ],
+              "default": "createdAt"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          }
+        ],
+        "description": "Strict filters: unknown parameters return 422. Authorization precedes count/filter/paging. Name search is case-insensitive. Arrays project authoritative relations."
+      },
+      "post": {
+        "summary": "POST /data-requests: scoped metadata-only audited workflow",
+        "responses": {
+          "201": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataRequestInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data-requests/{id}": {
+      "get": {
+        "summary": "GET /data-requests/{id}: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/data-requests/{id}/action": {
+      "post": {
+        "summary": "POST /data-requests/{id}/action: scoped metadata-only audited workflow",
+        "responses": {
+          "200": {
+            "description": "Persisted metadata; no raw sensitive records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Exact action grant required"
+          },
+          "404": {
+            "description": "Missing or hidden record"
+          },
+          "409": {
+            "description": "Stale version, duplicate or invalid transition"
+          },
+          "422": {
+            "description": "Invalid metadata or mapping"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataRequestAction"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15562,6 +16366,873 @@
                 "type": "integer"
               }
             }
+          }
+        }
+      },
+      "DataSetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "applicationId",
+          "segmentId",
+          "environmentId",
+          "ownerId",
+          "dataType",
+          "sourceSystem",
+          "sensitivity",
+          "synthetic",
+          "expirationDate"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "Claims",
+              "Policy",
+              "Member",
+              "Reference",
+              "Other"
+            ]
+          },
+          "sourceSystem": {
+            "type": "string",
+            "description": "Non-sensitive catalog label only; restricted on sensitive DTOs",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "sensitivity": {
+            "type": "string",
+            "enum": [
+              "Public",
+              "Internal",
+              "PII",
+              "PHI",
+              "Restricted"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "requirementKeys": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "default": [],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+            },
+            "description": "Exact case-insensitive catalog requirement keys; no raw records. Duplicate keys ignoring case are rejected."
+          }
+        }
+      },
+      "DataSet": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "Claims",
+              "Policy",
+              "Member",
+              "Reference",
+              "Other"
+            ]
+          },
+          "sourceSystem": {
+            "type": "string",
+            "description": "Non-sensitive catalog label only; restricted on sensitive DTOs"
+          },
+          "sensitivity": {
+            "type": "string",
+            "enum": [
+              "Public",
+              "Internal",
+              "PII",
+              "PHI",
+              "Restricted"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maskingStatus": {
+            "type": "string",
+            "enum": [
+              "Unmasked",
+              "Masked"
+            ]
+          },
+          "provisioningStatus": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Available",
+              "Retired"
+            ]
+          },
+          "refreshDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recordCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Logical synthetic outcome count metadata only, not stored or returned raw rows. Digest remains internal and is never exposed."
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataOperation"
+            }
+          },
+          "usageHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataUsage"
+            }
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/DataReadiness"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requirementKeys": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "default": [],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+            },
+            "description": "Exact case-insensitive catalog requirement keys; no raw records. Duplicate keys ignoring case are rejected."
+          },
+          "simulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "applicationId",
+          "segmentId",
+          "environmentId",
+          "ownerId",
+          "dataType",
+          "sourceSystem",
+          "sensitivity",
+          "synthetic",
+          "expirationDate",
+          "suiteIds",
+          "id",
+          "version",
+          "maskingStatus",
+          "provisioningStatus",
+          "refreshDate",
+          "recordCount",
+          "operations",
+          "usageHistory",
+          "readiness",
+          "createdAt",
+          "updatedAt",
+          "requirementKeys",
+          "simulated"
+        ]
+      },
+      "DataRequestInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "applicationId",
+          "segmentId",
+          "environmentId",
+          "dataType",
+          "sourceSystem",
+          "sensitivity",
+          "synthetic",
+          "expirationDate"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "Claims",
+              "Policy",
+              "Member",
+              "Reference",
+              "Other"
+            ]
+          },
+          "sourceSystem": {
+            "type": "string",
+            "description": "Non-sensitive catalog label only; restricted on sensitive DTOs",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "sensitivity": {
+            "type": "string",
+            "enum": [
+              "Public",
+              "Internal",
+              "PII",
+              "PHI",
+              "Restricted"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "requirementKeys": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "default": [],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+            },
+            "description": "Exact case-insensitive catalog requirement keys; no raw records. Duplicate keys ignoring case are rejected."
+          }
+        }
+      },
+      "DataAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Refresh only"
+          }
+        }
+      },
+      "DataOperation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "datasetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "Created",
+              "Edited",
+              "Requested",
+              "provision",
+              "refresh",
+              "mask",
+              "retire",
+              "fulfill",
+              "reject",
+              "cancel"
+            ]
+          },
+          "sourceVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Pending",
+              "Completed",
+              "Retired",
+              "Fulfilled",
+              "Rejected",
+              "Cancelled"
+            ]
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "datasetId",
+          "requestId",
+          "actorId",
+          "action",
+          "sourceVersion",
+          "status",
+          "simulated",
+          "createdAt"
+        ]
+      },
+      "DataUsage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "datasetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "datasetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "datasetId",
+          "executionId",
+          "actorId",
+          "datasetVersion",
+          "createdAt"
+        ]
+      },
+      "DataReadiness": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "issues"
+        ],
+        "description": "Dataset metadata readiness only: Available, future expiration, refreshed, sensitive data Masked. Environment/planning/runner additionally recheck active owner/application, current scope/grants, suite mappings and every exact suite requirement. Synthetic classification never bypasses masking.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Ready",
+              "NotReady"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Dataset unavailable",
+                "Dataset expired",
+                "Dataset never refreshed",
+                "Sensitive dataset not masked"
+              ]
+            }
+          }
+        }
+      },
+      "DataRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "applicationId",
+          "segmentId",
+          "environmentId",
+          "dataType",
+          "sourceSystem",
+          "sensitivity",
+          "synthetic",
+          "expirationDate",
+          "suiteIds",
+          "requirementKeys",
+          "id",
+          "requesterId",
+          "datasetId",
+          "status",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "operations"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "Claims",
+              "Policy",
+              "Member",
+              "Reference",
+              "Other"
+            ]
+          },
+          "sourceSystem": {
+            "type": "string",
+            "description": "Non-sensitive catalog label only; restricted on sensitive DTOs",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "sensitivity": {
+            "type": "string",
+            "enum": [
+              "Public",
+              "Internal",
+              "PII",
+              "PHI",
+              "Restricted"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "requirementKeys": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "default": [],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+            },
+            "description": "Exact case-insensitive catalog requirement keys; no raw records. Duplicate keys ignoring case are rejected."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "datasetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Fulfilled",
+              "Rejected",
+              "Cancelled"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataOperation"
+            }
+          }
+        },
+        "description": "Redacted request metadata, authoritative suiteIds and descending complete operation history on every read/mutation response. Fulfillment returns the request id and newly created datasetId, never substitutes a dataset DTO."
+      },
+      "DataSetPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataSet"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "DataRequestPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataRequest"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "DataSetPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "Claims",
+              "Policy",
+              "Member",
+              "Reference",
+              "Other"
+            ]
+          },
+          "sourceSystem": {
+            "type": "string",
+            "description": "Non-sensitive catalog label only; restricted on sensitive DTOs",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+          },
+          "sensitivity": {
+            "type": "string",
+            "enum": [
+              "Public",
+              "Internal",
+              "PII",
+              "PHI",
+              "Restricted"
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "expirationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suiteIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 100
+          },
+          "requirementKeys": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "default": [],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[a-zA-Z0-9 _.,()/-]+$"
+            },
+            "description": "Exact case-insensitive catalog requirement keys; no raw records. Duplicate keys ignoring case are rejected."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "minProperties": 2
+      },
+      "DataRequestAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "action"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "fulfill",
+              "reject",
+              "cancel"
+            ]
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       }

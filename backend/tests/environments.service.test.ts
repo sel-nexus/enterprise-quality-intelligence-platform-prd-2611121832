@@ -48,6 +48,7 @@ async function fixture() {
     incidentHistory: [],
   };
   const row = await service.create(actor, input, randomUUID());
+  await db.dataSet.create({data:{code:randomUUID(),name:"Environment test reference",applicationId:app.id,segmentId:insuranceId,environmentId:row.id,ownerId:actor.userId,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,expirationDate:new Date(Date.now()+86400000),refreshDate:new Date(),provisioningStatus:"Available",outcomeDigest:"synthetic-fixture",recordCount:10}});
   return { actor, input, row, app };
 }
 /** Construct a future exclusive half-open booking. */
@@ -195,6 +196,7 @@ it("rejects dependency cycles and persists dependency readiness findings", async
     { ...f.input, code: randomUUID(), dependencyIds: [f.row.id] },
     randomUUID(),
   );
+  await db.dataSet.create({data:{code:randomUUID(),name:"Dependency reference",applicationId:f.app.id,segmentId:insuranceId,environmentId:second.id,ownerId:f.actor.userId,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,expirationDate:new Date(Date.now()+86400000),refreshDate:new Date(),provisioningStatus:"Available",outcomeDigest:"synthetic-fixture",recordCount:10}});
   await expect(
     service.patch(
       f.actor,
@@ -475,8 +477,9 @@ it("recursive readiness detects a grandchild incident and protects against direc
   const child = await service.create(f.actor, { ...f.input, code: randomUUID(), dependencyIds: [f.row.id] }, randomUUID());
   const root = await service.create(f.actor, { ...f.input, code: randomUUID(), dependencyIds: [child.id] }, randomUUID());
   await service.patch(f.actor, f.row.id, { version: 1, dataRefreshStatus: "Failed" }, randomUUID());
+  await db.dataSet.create({data:{code:randomUUID(),name:"Root reference",applicationId:f.app.id,segmentId:insuranceId,environmentId:root.id,ownerId:f.actor.userId,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,expirationDate:new Date(Date.now()+86400000),refreshDate:new Date(),provisioningStatus:"Available",outcomeDigest:"synthetic-fixture",recordCount:10}});
   const result = await service.readiness(f.actor, root.id, { version: 1 }, randomUUID());
-  expect(result).toMatchObject({ status: "NotReady", findings: { issues: ["Dependency not ready"], datasetStatus: "Unavailable pending test-data operations" } });
+  expect(result).toMatchObject({ status: "NotReady", findings: { issues: ["Dependency not ready"], datasetStatus: "Ready" } });
   await db.environment.update({ where: { id: f.row.id }, data: { dataRefreshStatus: "Current" } });
   await db.environmentDependency.create({ data: { environmentId: f.row.id, dependencyId: root.id } });
   expect((await service.readiness(f.actor, root.id, { version: 1 }, randomUUID())).status).toBe("NotReady");

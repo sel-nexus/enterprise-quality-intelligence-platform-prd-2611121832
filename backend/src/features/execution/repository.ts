@@ -7,6 +7,7 @@ import { AppError } from "../../middleware/errors";
 import * as schema from "./schema";
 export type Transaction = Prisma.TransactionClient;
 export const include = {
+  datasets: true,
   environment:{select:{id:true,name:true,healthStatus:true,availabilityStatus:true}},
   application: { select: { id: true, name: true, segmentId: true } },
   suite: { select: { id: true, name: true, code: true } },
@@ -85,6 +86,8 @@ export function completion(row: Row) {
 export function dto(row: Row, actor: Actor) {
   return {
     ...row,
+    datasets: undefined,
+    datasetIds: row.datasets.map(x => x.datasetId),
     favorites: undefined,
     favorite: row.favorites.some((f) => f.userId === actor.userId),
     job: row.job

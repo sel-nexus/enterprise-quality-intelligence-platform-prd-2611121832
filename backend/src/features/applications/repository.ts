@@ -2,6 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "../../db/client";
 export const applicationSelect = {
+  datasets: { include: { suites:true,operations:true,usageHistory:true } },
   id: true,
   code: true,
   name: true,

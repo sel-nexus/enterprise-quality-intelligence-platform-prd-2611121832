@@ -300,6 +300,7 @@ it("HTTP execution reservation input rejects missing environment and runner reje
   expect((await f.call("post", "/executions").send({ ...f.input, reservationId: "bad" })).status).toBe(422);
   const admin = await db.user.findUniqueOrThrow({ where: { email: "admin@eqip.example" } });
   const env = await db.environment.create({ data: { code: randomUUID(), name: "HTTP runner QA", type: "QA", segmentId: insuranceId, ownerId: admin.id, availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, lastRefreshDate: new Date(Date.now()-1000), dataRefreshStatus: "Current", applications: { create: { applicationId: f.input.applicationId } } } });
+  await db.dataSet.create({data:{code:randomUUID(),name:"Simulated reference",applicationId:f.input.applicationId,segmentId:insuranceId,environmentId:env.id,ownerId:admin.id,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,refreshDate:new Date(Date.now()-1000),expirationDate:new Date(Date.now()+86400000),provisioningStatus:"Available",recordCount:10,outcomeDigest:"SIMULATED metadata"}});
   const queued = await f.call("post", "/executions").send({ ...f.input, environmentId: env.id });
   expect(queued.status).toBe(202);
   await db.environment.update({ where: { id: env.id }, data: { healthStatus: "Degraded" } });

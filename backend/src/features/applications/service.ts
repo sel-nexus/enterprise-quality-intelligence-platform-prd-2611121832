@@ -1,4 +1,5 @@
 /** Enforce scoped inventory integrity and calculate grounded portfolio signals. */
+import { dto as datasetDto } from "../testdata/service";
 import { Prisma } from "@prisma/client";
 import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
@@ -56,6 +57,7 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
     .map(({ contact: { applications, ...contact } }) => ({ contact }));
   return {
     ...row,
+    datasets: can(actor,"testdata","View",row.segmentId,row.id) ? row.datasets.map(datasetDto) : [],
     suiteMappings: undefined,
     environmentMappings: undefined,
     environmentRefs: row.environmentMappings.filter(()=>can(actor,"environments","View",row.segmentId,row.id)).map(m=>m.environmentId),

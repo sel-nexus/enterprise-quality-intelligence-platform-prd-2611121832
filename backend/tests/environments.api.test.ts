@@ -68,6 +68,7 @@ it("creates, lists, reads, edits, validates, reserves, lists and cancels with pe
   const created = await call(f, "post", "/environments").send(f.input);
   expect(created.status).toBe(201);
   const id = created.body.id;
+  await db.dataSet.create({data:{code:randomUUID(),name:"API environment reference",applicationId:f.app.id,segmentId:insuranceId,environmentId:id,ownerId:f.actor.userId,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,expirationDate:new Date(Date.now()+86400000),refreshDate:new Date(),provisioningStatus:"Available",outcomeDigest:"synthetic-fixture",recordCount:10}});
   expect(
     (await call(f, "get", `/environments?applicationId=${f.app.id}`)).body
       .total,

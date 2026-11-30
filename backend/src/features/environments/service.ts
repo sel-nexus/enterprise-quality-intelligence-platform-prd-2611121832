@@ -1,4 +1,5 @@
 /** Enforce scoped resource policy, exclusive reservations and persisted readiness. */
+import { environmentIssues } from "../testdata/service";
 import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
 import { AppError } from "../../middleware/errors";
@@ -298,7 +299,7 @@ export function findings(row: Environment & { dependencies?: r.Row["dependencies
  * Notes: Hidden dependency details are never returned; unresolved graphs fail closed.
  */
 export async function recursiveFindings(tx: r.Transaction, row: r.Row, now = new Date()) {
-  const issues = findings(row, now);
+  const issues = [...findings(row, now), ...await environmentIssues(tx, row.id)];
   const visited = new Set<string>();
   const active = new Set<string>();
   const stack = [{ id: row.id, exit: false }];
@@ -313,7 +314,7 @@ export async function recursiveFindings(tx: r.Transaction, row: r.Row, now = new
     active.add(current.id);
     const target = await r.dependency(tx, current.id);
     if (!target || target.segmentId !== row.segmentId) { notReady = true; break; }
-    if (current.id !== row.id && findings({ ...target, dependencies: undefined }, now).length) notReady = true;
+    if (current.id !== row.id && (findings({ ...target, dependencies: undefined }, now).length || (await environmentIssues(tx, current.id)).length)) notReady = true;
     stack.push({ id: current.id, exit: true });
     for (const edge of target.dependencies) stack.push({ id: edge.dependencyId, exit: false });
   }
@@ -350,7 +351,7 @@ export async function readiness(
         issues,
         simulated: true,
         releaseStatus: "Unavailable pending releases",
-        datasetStatus: "Unavailable pending test-data operations",
+        datasetStatus: issues.some(x=>x.includes("data")) ? "NotReady" : "Ready",
       },
     });
     await audit(tx, "EnvironmentValidated", requestId, actor.userId, id);

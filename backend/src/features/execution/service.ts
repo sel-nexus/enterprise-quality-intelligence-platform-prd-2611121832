@@ -1,4 +1,5 @@
 /** Persist simulation submissions, scoped results and validated evidence with audit. */
+import * as testdata from "../testdata/service";
 import { planning, executionReady } from "../environments/service";
 import * as environments from "../environments/repository";
 import { completed, runnerAuthorized } from "../scheduling/service";
@@ -66,10 +67,12 @@ async function insert(
     );
   const { releaseId, environmentId, reservationId, ...fields } = data;
   if(environmentId) await planning(tx,actor,environmentId,data.applicationId);
+  const selectedData = await testdata.planning(tx,actor,data.applicationId,environmentId,data.suiteId,data.datasetIds);
   const execution = await r.insertExecution(tx, {
     environmentId,
     reservationId,
     ...fields,
+    datasetIds: selectedData.map(x => x.id),
     actorId: actor.userId,
     segmentId: suite.application.segmentId,
     rerunOfId,
@@ -513,6 +516,7 @@ export async function run(job: Job) {
       if(row.scheduleId) await runnerAuthorized(tx,row.scheduleId);
       await workerAuthorized(tx, job, row.application);
       await executionReady(tx, job.actorId, row.environmentId, row.applicationId, row.reservationId);
+      await testdata.runner(tx,job.actorId,row.applicationId,row.environmentId,row.suiteId,row.datasets.map(x => x.datasetId));
       s.scenario.parse(row.scenario);
       await r.startExecution(tx, row);
       await audit(tx, "ExecutionStarted", job.id, job.actorId, row.id);
@@ -530,6 +534,7 @@ export async function run(job: Job) {
       await executionReady(tx, job.actorId, row.environmentId, row.applicationId, row.reservationId);
       if (row.scenario === "runnerFailure")
         throw new Error("Simulated runner failure");
+      await testdata.runner(tx,job.actorId,row.applicationId,row.environmentId,row.suiteId,row.datasets.map(x => x.datasetId),row.id);
       const failed = ["failed", "flaky"].includes(row.scenario),
         blocked = row.scenario === "blocked";
       for (const [i, result] of row.results.entries()) {

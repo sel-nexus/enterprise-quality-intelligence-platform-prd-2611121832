@@ -43,6 +43,7 @@ export const scenario = z.enum([
 ]);
 export const createSchema = z
   .object({
+    datasetIds: z.array(uuid).max(100).default([]).refine(v=>new Set(v).size===v.length,"Duplicate dataset"),
     suiteId: uuid,
     applicationId: uuid,
     scenario: scenario.default("passed"),

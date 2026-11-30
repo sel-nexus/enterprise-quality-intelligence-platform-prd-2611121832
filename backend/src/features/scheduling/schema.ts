@@ -29,6 +29,7 @@ export const fields = z
   .object({
     name: text,
     applicationId: uuid,
+    datasetIds: z.array(uuid).max(100).default([]).refine(v=>new Set(v).size===v.length,"Duplicate dataset"),
     suiteId: uuid,
     ownerId: uuid,
     environment: text,

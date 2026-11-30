@@ -164,14 +164,14 @@ export async function seed(): Promise<void> {
           create: { roleId: role.id, resource: "identity", permission },
         });
       // Connected assets reuse exact application grants, never a competing grant.
-      for (const resource of ["applications", "segments", "repository", "execution", "scheduling", "environments"]) {
+      for (const resource of ["applications", "segments", "repository", "execution", "scheduling", "environments", "testdata", "data-requests"]) {
         const maintainers = [
           "Application Owner",
           "Product Owner",
           "Quality Engineering Manager",
           "Director Quality Engineering",
         ];
-        const grants = resource === "environments" ? ["Platform Administrator","Environment Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","Automation Engineer","SDET"].includes(name) ? ["View","Create","Execute"] : ["View"] : resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
+        const grants = resource === "testdata" ? ["Platform Administrator","Test Data Engineer"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "data-requests" ? ["Platform Administrator","Test Data Engineer"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","SDET","Automation Engineer"].includes(name) ? ["View","Create","Edit"] : ["View"] : resource === "environments" ? ["Platform Administrator","Environment Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","Automation Engineer","SDET"].includes(name) ? ["View","Create","Execute"] : ["View"] : resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
           ? name === "Platform Administrator" ? ["View", "Create", "Edit", "Approve"] : ["Quality Engineering Manager", "Director Quality Engineering", "Release Manager"].includes(name) ? ["View", "Approve"] : ["Quality Engineer", "Automation Engineer", "SDET"].includes(name) ? ["View", "Create", "Edit"] : ["View"]
           : name === "Platform Administrator"
             ? ["View", "Create", "Edit", "Delete"]
@@ -238,7 +238,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
-    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); }
+    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); await seedTestdata(tx); }
   });
 }
 if (require.main === module)
@@ -254,4 +254,14 @@ export async function seedEnvironments(tx:Prisma.TransactionClient){
  const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active",scopes:{some:{segmentId:insuranceId,applicationId:null}}}});if(!owner)return;
  for(const reserved of syntheticAssetApps){const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker,segmentId:insuranceId}});if(!app)continue;
  for(const type of ["Prod","Pre-Prod","QA","SIT","Dev"]){const code=`${app.code}-${type}-ENV`;if(await tx.environment.findUnique({where:{code}}))continue;await tx.environment.create({data:{code,name:`${app.name} ${type}`,type,segmentId:app.segmentId,ownerId:owner.id,availabilityStatus:"Available",healthStatus:"Healthy",activeUsers:0,capacity:10,lastRefreshDate:new Date("2026-01-01T00:00:00Z"),dataRefreshStatus:"Current",monitoringLink:"https://simulation.example/environments",monitoringSimulated:true,applications:{create:{applicationId:app.id}}}});}}
+}
+
+/** Seed only missing metadata for positively identified owned demo resources; never real PHI. */
+export async function seedTestdata(tx:Prisma.TransactionClient){
+ const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active"}});if(!owner)return;
+ for(const reserved of syntheticAssetApps){const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker,segmentId:insuranceId}});if(!app)continue;
+ const suite=await tx.testSuite.findFirst({where:{code:`${app.code}-SUITE`,applicationId:app.id,ownerId:owner.id,name:`${app.name} synthetic smoke`}});if(!suite)continue;
+ const envs=await tx.environment.findMany({where:{ownerId:owner.id,applications:{some:{applicationId:app.id}},OR:["Prod","Pre-Prod","QA","SIT","Dev"].map(type=>({code:`${app.code}-${type}-ENV`,name:`${app.name} ${type}`,type,segmentId:app.segmentId}))}});
+ for(const env of envs){const code=env.code+"-DATA";if(await tx.dataSet.findUnique({where:{code}}))continue;await tx.dataSet.create({data:{code,name:app.name+" synthetic reference",applicationId:app.id,segmentId:app.segmentId,environmentId:env.id,ownerId:owner.id,dataType:"Reference",sourceSystem:"Synthetic generator",sensitivity:"Internal",synthetic:true,requirementKeys:["Non-sensitive fixtures"],provisioningStatus:"Available",refreshDate:new Date("2026-01-01T00:00:00Z"),recordCount:10,outcomeDigest:"SIMULATED synthetic catalog metadata only",expirationDate:new Date("2030-01-01T00:00:00Z"),suites:{create:{suiteId:suite.id}},operations:{create:{actorId:owner.id,action:"Created",sourceVersion:1,status:"Available",simulated:true}}}});}
+ }
 }
