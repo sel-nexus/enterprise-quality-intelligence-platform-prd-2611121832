@@ -46,7 +46,7 @@ export const applicationSchema = z
     qtestProject: text.nullable(),
     jiraAlignMapping: text.nullable(),
     environmentRefs: unavailable,
-    testSuiteRefs: unavailable,
+    testSuiteRefs: z.array(uuid).max(50).refine(v => new Set(v).size === v.length, "Duplicate suite references"),
     automationCoverage: score,
     unitTestCoverage: score,
     securityScanStatus: z.enum(assessments),

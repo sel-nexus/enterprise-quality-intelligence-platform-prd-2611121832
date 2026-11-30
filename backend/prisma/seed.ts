@@ -67,8 +67,24 @@ export async function seedAssets(tx: Prisma.TransactionClient): Promise<void> {
     await tx.applicationDependency.create({ data: { id: edgeId, applicationId: source.id, dependencyId: target.id, type: "Data", criticality: "Medium", description: "Synthetic policy lookup dependency" } });
   }
 }
+/** Seed repository fixtures only for positively identified owned demo applications.
+ * Notes: Preserve all existing tests, suites and policy; never attach matching user records.
+ */
+export async function seedRepository(tx: Prisma.TransactionClient): Promise<void> {
+ const apps=await tx.application.findMany({where:{OR:syntheticAssetApps.map(({id,code})=>({id,code,description:syntheticAppMarker,segmentId:insuranceId}))}});
+ const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active",scopes:{some:{segmentId:insuranceId,applicationId:null}}}});
+ if(!owner)return;
+ for(const app of apps) {
+  const code=`${app.code}-TEST`;const suiteCode=`${app.code}-SUITE`;
+  if(await tx.testCase.findUnique({where:{code}}))continue;
+  if(await tx.testSuite.findUnique({where:{code:suiteCode}}))continue;
+  const test=await tx.testCase.create({data:{code,name:`${app.name} synthetic contract`,type:"ApiTest",testingType:"API",applicationId:app.id,ownerId:owner.id,createdById:owner.id,priority:"Medium",status:"Active",automationStatus:"Automated",framework:"Vitest",coverageArea:"Synthetic contract",portfolio:"Synthetic CTO",project:"Demo",tags:["Synthetic"],evidenceRequirements:["Contract response"]}});
+  await tx.testVersion.create({data:{testId:test.id,version:1,snapshot:JSON.parse(JSON.stringify(test)),actorId:owner.id,action:"Created",reason:"Synthetic development fixture"}});
+  await tx.testSuite.create({data:{code:suiteCode,name:`${app.name} synthetic smoke`,type:"SmokeSuite",applicationId:app.id,ownerId:owner.id,executionFrequency:"OnDemand",environmentRequirements:["Synthetic QA"],testDataRequirements:["Non-sensitive fixtures"],linkedReleaseIds:[],memberships:{create:{testId:test.id}},mappings:{create:{applicationId:app.id}}}});
+ }
+}
 export const insuranceId = "10000000-0000-4000-8000-000000000001";
-/** Populate missing references and two explicit synthetic accounts. */
+/** Populate missing references and three explicit synthetic accounts. */
 export async function seed(): Promise<void> {
   if (config.NODE_ENV === "production")
     throw new Error("Synthetic seed is forbidden in production");
@@ -108,15 +124,16 @@ export async function seed(): Promise<void> {
           create: { roleId: role.id, resource: "identity", permission },
         });
       // Connected assets reuse exact application grants, never a competing grant.
-      for (const resource of ["applications", "segments"]) {
+      for (const resource of ["applications", "segments", "repository"]) {
         const maintainers = [
           "Application Owner",
           "Product Owner",
           "Quality Engineering Manager",
           "Director Quality Engineering",
         ];
-        const grants =
-          name === "Platform Administrator"
+        const grants = resource === "repository"
+          ? name === "Platform Administrator" ? ["View", "Create", "Edit", "Approve"] : ["Quality Engineering Manager", "Director Quality Engineering", "Release Manager"].includes(name) ? ["View", "Approve"] : ["Quality Engineer", "Automation Engineer", "SDET"].includes(name) ? ["View", "Create", "Edit"] : ["View"]
+          : name === "Platform Administrator"
             ? ["View", "Create", "Edit", "Delete"]
             : resource === "applications" && maintainers.includes(name)
               ? ["View", "Create", "Edit"]
@@ -151,6 +168,7 @@ export async function seed(): Promise<void> {
     for (const [email, name, roleName] of [
       ["admin@eqip.example", "Alex Morgan", "Platform Administrator"],
       ["reader@eqip.example", "Jordan Lee", "Read Only User"],
+      ["reviewer@eqip.example", "Synthetic Repository Reviewer", "Release Manager"],
     ]) {
       const role = await tx.role.findUniqueOrThrow({
         where: { name: roleName },
@@ -180,7 +198,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
-    if (config.NODE_ENV === "development") await seedAssets(tx);
+    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); }
   });
 }
 if (require.main === module)

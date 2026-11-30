@@ -21,6 +21,7 @@ export const applicationSelect = {
   ownershipContacts: true,
   environmentRefs: true,
   testSuiteRefs: true,
+  suiteMappings: {select: {suite: {select: {id:true,code:true,name:true,applicationId:true}}}},
   repositoryLink: true,
   pipelineLink: true,
   azureDevOpsProject: true,

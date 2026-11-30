@@ -56,8 +56,11 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
     .map(({ contact: { applications, ...contact } }) => ({ contact }));
   return {
     ...row,
+    suiteMappings: undefined,
     technologies,
     contacts,
+    testSuiteRefs: row.suiteMappings.filter(m => can(actor,"repository","View",row.segmentId,m.suite.applicationId)).map(m => m.suite.id),
+    testSuites: row.suiteMappings.filter(m => can(actor,"repository","View",row.segmentId,m.suite.applicationId)).map(m => m.suite),
     technologyRefs: technologies.map((t) => t.technology.id),
     ownershipContacts: row.ownershipContacts.filter((id) => contacts.some((c) => c.contact.id === id)),
     apiServiceRefs: row.apiServiceRefs.filter((id) => row.apiServices.some((a) => a.id === id)),
@@ -327,6 +330,10 @@ async function relationships(
         "Contact must be mapped to this application.",
       );
   }
+  for (const suiteId of data.testSuiteRefs) {
+    const suite = await tx.testSuite.findUnique({where:{id:suiteId},select:{applicationId:true}});
+    if(!suite || suite.applicationId !== id || !can(actor,"repository","View",data.segmentId,suite.applicationId)) throw new AppError(422,"INVALID_REFERENCE","Suite must be accessible and belong to this application.");
+  }
   if (data.lifecycleStatus === "Retired" && data.lifecycleStage !== "Retiring")
     throw new AppError(
       422,
@@ -344,7 +351,7 @@ export async function createApplication(
   authorize(actor, "applications", "Create", data.segmentId);
   return repo.transaction(async (tx) => {
     await relationships(tx, actor, data);
-    const { dependencies, lifecycleStage, technologyRefs, ...fields } = data;
+    const { dependencies, lifecycleStage, technologyRefs, testSuiteRefs, ...fields } = data;
     const row = await tx.application.create({
       data: {
         ...fields,
@@ -402,6 +409,7 @@ export async function patchApplication(
       technologyRefs: old.technologies.map((t) => t.technology.id),
       ownershipContacts: old.ownershipContacts,
       apiServiceRefs: old.apiServiceRefs,
+      testSuiteRefs: old.suiteMappings.map(m => m.suite.id),
       dependencies: old.dependencies.map((d) => d.dependencyId),
       ...Object.fromEntries(
         Object.entries(patch).filter(([k]) => k !== "version"),
@@ -410,6 +418,8 @@ export async function patchApplication(
     if (merged.segmentId !== old.segmentId) {
       authorize(actor, "applications", "Create", merged.segmentId);
       if (
+        (await tx.testCase.count({where:{applicationId:id}})) ||
+        (await tx.testSuite.count({where:{applicationId:id}})) ||
         (await tx.userScope.count({ where: { applicationId: id } })) ||
         (await tx.apiService.count({ where: { applicationId: id } })) ||
         (await tx.applicationTechnology.count({
@@ -427,7 +437,9 @@ export async function patchApplication(
         );
     }
     await relationships(tx, actor, merged, id);
-    const { dependencies, lifecycleStage, technologyRefs, ...fields } = merged;
+    const { dependencies, lifecycleStage, technologyRefs, testSuiteRefs, ...fields } = merged;
+    await tx.applicationSuite.deleteMany({where:{applicationId:id}});
+    for(const suiteId of testSuiteRefs) await tx.applicationSuite.create({data:{applicationId:id,suiteId}});
     if (technologyRefs) {
       await tx.applicationTechnology.deleteMany({
         where: { applicationId: id, technologyId: { notIn: technologyRefs } },
@@ -487,7 +499,9 @@ export async function deleteApplication(
       );
     if (
       row.lifecycleStage === "Production" ||
-      (await tx.userScope.count({ where: { applicationId: id } })) ||
+      (await tx.testCase.count({where:{applicationId:id}})) ||
+        (await tx.testSuite.count({where:{applicationId:id}})) ||
+        (await tx.userScope.count({ where: { applicationId: id } })) ||
       (await tx.applicationDependency.count({
         where: { OR: [{ applicationId: id }, { dependencyId: id }] },
       })) ||

@@ -1,5 +1,6 @@
 /** Compose the identity API with bounded input and safe errors. */
 import express from "express";
+import { repositoryRoutes } from "./features/repository/routes";
 import { assetsRoutes } from "./features/assets/routes";
 import cors from "cors";
 import helmet from "helmet";
@@ -32,6 +33,7 @@ export function createApp() {
   app.use("/api/v1", identityRoutes());
   app.use("/api/v1", applicationsRoutes());
   app.use("/api/v1", assetsRoutes());
+  app.use("/api/v1", repositoryRoutes());
   app.use((_req, _res, next) => {
     next(
       new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),

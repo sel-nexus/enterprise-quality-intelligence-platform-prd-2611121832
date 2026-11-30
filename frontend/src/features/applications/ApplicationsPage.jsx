@@ -29,6 +29,7 @@ const textFields = {
   dependencies: "Dependency application IDs",
   apiServiceRefs: "API/service reference IDs",
   ownershipContacts: "Contact reference IDs",
+  testSuiteRefs: "Test suite reference IDs",
   repositoryLink: "Repository link",
   pipelineLink: "Pipeline link",
   azureDevOpsProject: "Azure DevOps project",
@@ -153,6 +154,7 @@ function ApplicationForm({
           "dependencies",
           "apiServiceRefs",
           "ownershipContacts",
+          "testSuiteRefs",
         ].includes(key)
       )
         body[key] =
@@ -278,9 +280,10 @@ function ApplicationForm({
           ))}
         </div>
         <p className="muted">
-          Environments and test suites: unavailable until their connected
-          workspaces are implemented. External reference links are stored
-          context, not evidence of a live integration.
+          Environments remain unavailable. Test suite IDs must identify
+          accessible suites owned by this application; create suites after
+          saving the application. External reference links are stored context,
+          not evidence of a live integration.
         </p>
         <div className="application-actions">
           <Button type="submit" busy={busy}>
@@ -628,6 +631,22 @@ function Inventory({ session }) {
               </Link>
             ))}
           </nav>
+          <h3>Connected test suites</h3>
+          <Link to={`/repository?tab=suites&applicationId=${detail.id}`}>
+            Manage application suites
+          </Link>
+          <ul>
+            {(detail.testSuites ?? []).map((suite) => (
+              <li key={suite.id}>
+                <Link to={`/repository?tab=suites&id=${suite.id}`}>
+                  {suite.code} · {suite.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {!(detail.testSuites ?? []).length && (
+            <p>No connected test suites.</p>
+          )}
           <ul>
             {(detail.apiServices ?? []).map((a) => (
               <li key={a.id}>
@@ -649,8 +668,9 @@ function Inventory({ session }) {
             Version {detail.version} · {updatedTime(detail.updatedAt)}
           </p>
           <p>
-            {detail.connectedAvailability}. Releases and test activity:
-            unavailable. No simulated reference is a live-system destination.
+            Connected assets and test suites persisted. Environments, releases
+            and execution activity: unavailable. No simulated reference is a
+            live-system destination.
           </p>
         </section>
       )}

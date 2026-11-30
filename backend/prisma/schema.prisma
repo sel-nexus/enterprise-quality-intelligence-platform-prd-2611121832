@@ -111,6 +111,9 @@ model Application {
   dependents ApplicationDependency[] @relation("Target")
   apiServices ApiService[]
   technologies ApplicationTechnology[]
+  tests TestCase[]
+  suites TestSuite[]
+  suiteMappings ApplicationSuite[]
   contacts ApplicationContact[]
   scopes UserScope[]
   @@index([segmentId])
@@ -162,6 +165,10 @@ model User {
   businessApplications Application[] @relation("BusinessOwner")
   technologyApplications Application[] @relation("TechnologyOwner")
   qeApplications Application[] @relation("QeOwner")
+  ownedTests TestCase[] @relation("TestOwner")
+  createdTests TestCase[] @relation("TestCreator")
+  approvedTests TestCase[] @relation("TestApprover")
+  ownedSuites TestSuite[]
   ownedApiServices ApiService[]
   contacts Contact[]
   @@index([roleId])
@@ -299,4 +306,130 @@ model ApplicationContact {
   @@id([applicationId, contactId])
   @@index([contactId])
   @@map("application_contacts")
+}
+
+enum TestAssetType {
+  ManualTestCase
+  AutomatedTestCase
+  RegressionSuite
+  SmokeSuite
+  SanitySuite
+  ApiTest
+  PerformanceTest
+  SecurityTest
+  AccessibilityTest
+  EndToEndTest
+  ComponentTest
+  SyntheticMonitoringTest
+  AiGeneratedTest
+}
+enum AutomationStatus {
+  Automated
+  Manual
+  NotRequired
+  NotFeasible
+}
+enum TestStatus {
+  Draft
+  Active
+  Retired
+}
+enum TestApproval {
+  Pending
+  Approved
+}
+model TestCase {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  type TestAssetType
+  testingType String @map("testing_type")
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  createdById String @map("created_by_id") @db.Uuid
+  approvedById String? @map("approved_by_id") @db.Uuid
+  approvedAt DateTime? @map("approved_at") @db.Timestamptz(6)
+  approvalReason String? @map("approval_reason")
+  priority Criticality
+  status TestStatus @default(Draft)
+  automationStatus AutomationStatus @map("automation_status")
+  framework String
+  coverageArea String @map("coverage_area")
+  portfolio String
+  project String
+  tags String[]
+  evidenceRequirements String[] @map("evidence_requirements")
+  linkedRequirementId String? @map("linked_requirement_id") @db.Uuid
+  linkedStoryId String? @map("linked_story_id") @db.Uuid
+  linkedReleaseId String? @map("linked_release_id") @db.Uuid
+  approvalStatus TestApproval @default(Pending) @map("approval_status")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation("TestOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  creator User @relation("TestCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approver User? @relation("TestApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  versions TestVersion[]
+  memberships SuiteMembership[]
+  @@index([applicationId])
+  @@index([ownerId])
+  @@index([createdById])
+  @@index([approvedById])
+  @@index([status, updatedAt])
+  @@map("test_cases")
+}
+model TestVersion {
+  id String @id @default(uuid()) @db.Uuid
+  testId String @map("test_id") @db.Uuid
+  version Int
+  snapshot Json @db.JsonB
+  action String
+  actorId String @map("actor_id") @db.Uuid
+  reason String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  test TestCase @relation(fields: [testId], references: [id], onDelete: Restrict)
+  @@unique([testId, version])
+  @@index([actorId])
+  @@map("test_versions")
+}
+model TestSuite {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  type TestAssetType
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  executionFrequency String @map("execution_frequency")
+  environmentRequirements String[] @map("environment_requirements")
+  testDataRequirements String[] @map("test_data_requirements")
+  linkedReleaseIds String[] @map("linked_release_ids") @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  memberships SuiteMembership[]
+  mappings ApplicationSuite[]
+  @@index([applicationId])
+  @@index([ownerId])
+  @@map("test_suites")
+}
+model SuiteMembership {
+  suiteId String @map("suite_id") @db.Uuid
+  testId String @map("test_id") @db.Uuid
+  suite TestSuite @relation(fields: [suiteId], references: [id], onDelete: Restrict)
+  test TestCase @relation(fields: [testId], references: [id], onDelete: Restrict)
+  @@id([suiteId, testId])
+  @@index([testId])
+  @@map("suite_memberships")
+}
+model ApplicationSuite {
+  applicationId String @map("application_id") @db.Uuid
+  suiteId String @map("suite_id") @db.Uuid
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  suite TestSuite @relation(fields: [suiteId], references: [id], onDelete: Restrict)
+  @@id([applicationId, suiteId])
+  @@index([suiteId])
+  @@map("application_suites")
 }

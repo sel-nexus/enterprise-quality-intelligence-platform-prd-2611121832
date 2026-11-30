@@ -14,7 +14,7 @@ Use Node 22+ and PostgreSQL 16+. Preserve existing databases. Each tier has a co
 
 Startup non-destructively provisions the env-named database if missing, deploys committed Prisma migrations, and invokes a separate idempotent synthetic seeder when enabled. Use `npm run bootstrap` for manual migration provisioning. Do not run raw Prisma migrations with the maintenance URL: bootstrap composes the target URL. Production provisioning and migration privileges should be separated.
 
-Synthetic identities: reader@eqip.example (Jordan Lee), admin@eqip.example (Alex Morgan); password EqipDemo!2026. Existing passwords are intentionally not overwritten by seed. Changing DEV_PASSWORD before the first seed requires changing local UI hints. Five segment references and all 25 roles are seeded; application inventory starts empty (no fabricated seeded records); asset catalogs start empty and are created through authorized workflows.
+Synthetic identities: reader@eqip.example (Jordan Lee), admin@eqip.example (Alex Morgan), reviewer@eqip.example (Synthetic Repository Reviewer, Release Manager assigned to Insurance with repository View/Approve and application/segment View); password EqipDemo!2026. Existing passwords are intentionally not overwritten by seed. Changing DEV_PASSWORD before the first seed requires changing local UI hints. Five segment references and all 25 roles are seeded; application inventory starts empty (no fabricated seeded records); asset catalogs start empty and are created through authorized workflows.
 
 ## API and UI
 
@@ -26,7 +26,7 @@ The single-router client provides entry, login, pending intake, and protected ac
 
 GET/POST /api/v1/segments; GET/PATCH /api/v1/segments/:id; GET/POST /api/v1/applications; GET/PATCH/DELETE /api/v1/applications/:id. PATCH and DELETE require version. Application creation includes all documented APP fields, with null unknown measurements and empty unavailable references. Owners are active scoped user IDs; dependency IDs are same-segment authorized application IDs. Production/assigned/connected records must be retired rather than deleted. Database changes are additive in 0002_applications; applied 0001_platform is unchanged.
 
-Environment/test-suite references, integration/environment KPI totals, historical change indicators and controlled export are explicitly unavailable rather than simulated links. The map shows persisted application ownership/dependency context.
+Environment references, integration/environment KPI totals, historical change indicators and controlled export are explicitly unavailable rather than simulated links. The map shows persisted application ownership/dependency context.
 
 ## Tests and builds
 
@@ -55,3 +55,13 @@ Open /application-assets from Application Master or an application detail's conn
 Backend verification: `sudo service postgresql start && node node_modules/vitest/vitest.mjs run tests/assets.service.test.ts tests/assets.api.test.ts` (backend directory).
 Frontend verification: `node node_modules/vitest/vitest.mjs run src/features/assets/assets.test.jsx` (frontend directory).
 The assets E2E spec is written against real clicks/backend responses and the shared console-error fixture; execution, independent critic review, integration checks and commit remain parent-owned.
+
+## Test repository
+
+Open `/repository` from workspace navigation. Tests and suites have scoped inventories/detail, full-field create/edit, expected versions, independent approval, clone, retirement, JSON atomic import and version history. Column selection, density and URL search/filter controls are available. Active inventory includes all four disposition counts/percentages, manual/automation and smoke/regression comparison toggles, type counts by application, ranked manual percentages and application shares with bars and complete text/table alternatives. Toggles change visual comparisons only; filters constrain all backend metrics before pagination. Export is explicitly deferred to controlled reporting. Requirement/story/release links and execution outputs are unavailable until their workspaces exist, not fake IDs or healthy metrics. Suite memberships and application suite mappings are real PostgreSQL FKs; application detail renders connected suite links and the application form accepts real suite reference IDs (same application only). Suite approval is derived: Approved requires at least one non-retired included test and all non-retired included tests approved; it is not a separate suite approval snapshot.
+
+Migration `0004_repository` is additive. Development seed adds synthetic repository pairs only to positively identified existing seed-owned applications, never creates applications or overwrites fixtures.
+
+Backend feature check (backend directory): `sudo service postgresql start; trap 'sudo service postgresql stop' EXIT; TEST_DB_NAME=eqip_repo_completion_test node node_modules/vitest/vitest.mjs run tests/repository.service.test.ts tests/repository.api.test.ts`
+Frontend feature check: `node node_modules/vitest/vitest.mjs run src/features/repository/repository.test.jsx`.
+Repository E2E is delivered but not executed by the worker; the parent must provision a real Insurance application; the independent reviewer is seeded as reviewer@eqip.example using the same DEV_PASSWORD, run the critic/browser/integration checks and commit.

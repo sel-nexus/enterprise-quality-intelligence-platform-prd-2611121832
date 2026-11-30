@@ -54,6 +54,7 @@ export function Shell({ children }) {
           >
             Connected application assets
           </Link>
+          <Link to="/repository" aria-current={location.pathname === "/repository" ? "page" : undefined}>Test repository</Link>
         </nav>
       </aside>
       <div>

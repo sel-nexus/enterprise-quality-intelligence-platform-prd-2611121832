@@ -2437,6 +2437,1527 @@
         },
         "description": "All mappings must be visible. Partly hidden catalogs return 403 with no asset fields; missing records return 404. Same exclusion policy applies to nested application catalogs and reference arrays."
       }
+    },
+    "/tests": {
+      "get": {
+        "summary": "List scoped tests",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "portfolio",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ManualTestCase",
+                "AutomatedTestCase",
+                "RegressionSuite",
+                "SmokeSuite",
+                "SanitySuite",
+                "ApiTest",
+                "PerformanceTest",
+                "SecurityTest",
+                "AccessibilityTest",
+                "EndToEndTest",
+                "ComponentTest",
+                "SyntheticMonitoringTest",
+                "AiGeneratedTest"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "testingType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Functional",
+                "EndToEnd",
+                "Negative",
+                "Performance",
+                "Regression",
+                "Security",
+                "Smoke",
+                "Other",
+                "NotTagged",
+                "Accessibility",
+                "API",
+                "Component",
+                "Sanity"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Draft",
+                "Active",
+                "Retired"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "automationStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Automated",
+                "Manual",
+                "NotRequired",
+                "NotFeasible"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "code",
+                "updatedAt"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Test",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Test"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestInput"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally."
+      }
+    },
+    "/tests/{id}": {
+      "get": {
+        "summary": "Read scoped detail",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Test"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Edit with expected version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Test"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestPatch"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/suites": {
+      "get": {
+        "summary": "List scoped suites",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuitePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "portfolio",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ManualTestCase",
+                "AutomatedTestCase",
+                "RegressionSuite",
+                "SmokeSuite",
+                "SanitySuite",
+                "ApiTest",
+                "PerformanceTest",
+                "SecurityTest",
+                "AccessibilityTest",
+                "EndToEndTest",
+                "ComponentTest",
+                "SyntheticMonitoringTest",
+                "AiGeneratedTest"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "testingType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Functional",
+                "EndToEnd",
+                "Negative",
+                "Performance",
+                "Regression",
+                "Security",
+                "Smoke",
+                "Other",
+                "NotTagged",
+                "Accessibility",
+                "API",
+                "Component",
+                "Sanity"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Draft",
+                "Active",
+                "Retired"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "automationStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Automated",
+                "Manual",
+                "NotRequired",
+                "NotFeasible"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "code",
+                "updatedAt"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Dates filter creation timestamps; scope precedes counts."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Suite",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuiteInput"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally."
+      }
+    },
+    "/suites/{id}": {
+      "get": {
+        "summary": "Read scoped detail",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Edit with expected version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuitePatch"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/tests/{id}/clone": {
+      "post": {
+        "summary": "clone test with expected version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Test"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestClone"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/tests/{id}/approve": {
+      "post": {
+        "summary": "approve test with expected version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Test"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestAction"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/tests/{id}/retire": {
+      "post": {
+        "summary": "retire test with expected version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Test"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestAction"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/tests/import": {
+      "post": {
+        "summary": "Validate all rows and import atomically",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Test"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Import exceeds the shared 16kb body limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestImport"
+              }
+            }
+          }
+        },
+        "description": "Requires trusted Origin and X-CSRF-Token on writes. Permissions are repository:Create/Edit/Approve distinct; creator, owner and latest editor cannot approve. All writes audit transactionally."
+      }
+    },
+    "/tests/{id}/versions": {
+      "get": {
+        "summary": "Read preserved snapshots after scope check",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TestVersion"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope, role, self approval or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent or inaccessible resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, stale version or invalid transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or reference failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2975,7 +4496,9 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "uniqueItems": true,
+            "description": "Real suite IDs mapped to this application; repository View required."
           },
           "criticality": {
             "type": "string",
@@ -3205,7 +4728,9 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "uniqueItems": true,
+            "description": "Real suite IDs mapped to this application; repository View required."
           },
           "criticality": {
             "type": "string",
@@ -3472,7 +4997,9 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "maxItems": 50,
+            "uniqueItems": true,
+            "description": "Real suite IDs mapped to this application; repository View required."
           },
           "criticality": {
             "type": "string",
@@ -4706,6 +6233,1123 @@
           },
           "pageSize": {
             "type": "integer"
+          }
+        }
+      },
+      "TestInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "coverageArea",
+          "portfolio",
+          "project",
+          "applicationId",
+          "ownerId",
+          "type",
+          "testingType",
+          "priority",
+          "status",
+          "automationStatus",
+          "framework",
+          "tags",
+          "evidenceRequirements",
+          "linkedRequirementId",
+          "linkedStoryId",
+          "linkedReleaseId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "coverageArea": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "portfolio": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ManualTestCase",
+              "AutomatedTestCase",
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite",
+              "ApiTest",
+              "PerformanceTest",
+              "SecurityTest",
+              "AccessibilityTest",
+              "EndToEndTest",
+              "ComponentTest",
+              "SyntheticMonitoringTest",
+              "AiGeneratedTest"
+            ]
+          },
+          "testingType": {
+            "type": "string",
+            "enum": [
+              "Functional",
+              "EndToEnd",
+              "Negative",
+              "Performance",
+              "Regression",
+              "Security",
+              "Smoke",
+              "Other",
+              "NotTagged",
+              "Accessibility",
+              "API",
+              "Component",
+              "Sanity"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Active"
+            ]
+          },
+          "automationStatus": {
+            "type": "string",
+            "enum": [
+              "Automated",
+              "Manual",
+              "NotRequired",
+              "NotFeasible"
+            ]
+          },
+          "framework": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "evidenceRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "linkedRequirementId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "linkedStoryId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "linkedReleaseId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          }
+        }
+      },
+      "SuiteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "applicationId",
+          "ownerId",
+          "type",
+          "testIds",
+          "executionFrequency",
+          "environmentRequirements",
+          "testDataRequirements",
+          "linkedReleaseIds"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite"
+            ]
+          },
+          "testIds": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "executionFrequency": {
+            "type": "string",
+            "enum": [
+              "OnDemand",
+              "Daily",
+              "Weekly",
+              "PerBuild",
+              "PerRelease"
+            ]
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "linkedReleaseIds": {
+            "type": "array",
+            "maxItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unavailable until releases workspace exists"
+          }
+        }
+      },
+      "TestPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 2,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "coverageArea": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "portfolio": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ManualTestCase",
+              "AutomatedTestCase",
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite",
+              "ApiTest",
+              "PerformanceTest",
+              "SecurityTest",
+              "AccessibilityTest",
+              "EndToEndTest",
+              "ComponentTest",
+              "SyntheticMonitoringTest",
+              "AiGeneratedTest"
+            ]
+          },
+          "testingType": {
+            "type": "string",
+            "enum": [
+              "Functional",
+              "EndToEnd",
+              "Negative",
+              "Performance",
+              "Regression",
+              "Security",
+              "Smoke",
+              "Other",
+              "NotTagged",
+              "Accessibility",
+              "API",
+              "Component",
+              "Sanity"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Active"
+            ]
+          },
+          "automationStatus": {
+            "type": "string",
+            "enum": [
+              "Automated",
+              "Manual",
+              "NotRequired",
+              "NotFeasible"
+            ]
+          },
+          "framework": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "evidenceRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "linkedRequirementId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "linkedStoryId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "linkedReleaseId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "SuitePatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 2,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite"
+            ]
+          },
+          "testIds": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "executionFrequency": {
+            "type": "string",
+            "enum": [
+              "OnDemand",
+              "Daily",
+              "Weekly",
+              "PerBuild",
+              "PerRelease"
+            ]
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "linkedReleaseIds": {
+            "type": "array",
+            "maxItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unavailable until releases workspace exists"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "TestAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Review or retirement justification"
+          }
+        }
+      },
+      "TestClone": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Review or retirement justification"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          }
+        }
+      },
+      "TestImport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/TestInput"
+            }
+          }
+        }
+      },
+      "Test": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "coverageArea": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "portfolio": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ManualTestCase",
+              "AutomatedTestCase",
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite",
+              "ApiTest",
+              "PerformanceTest",
+              "SecurityTest",
+              "AccessibilityTest",
+              "EndToEndTest",
+              "ComponentTest",
+              "SyntheticMonitoringTest",
+              "AiGeneratedTest"
+            ]
+          },
+          "testingType": {
+            "type": "string",
+            "enum": [
+              "Functional",
+              "EndToEnd",
+              "Negative",
+              "Performance",
+              "Regression",
+              "Security",
+              "Smoke",
+              "Other",
+              "NotTagged",
+              "Accessibility",
+              "API",
+              "Component",
+              "Sanity"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Active",
+              "Retired"
+            ]
+          },
+          "automationStatus": {
+            "type": "string",
+            "enum": [
+              "Automated",
+              "Manual",
+              "NotRequired",
+              "NotFeasible"
+            ]
+          },
+          "framework": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "evidenceRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "linkedRequirementId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "linkedStoryId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "linkedReleaseId": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Must be null until the linked entity workspace is implemented; fabricated IDs rejected."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Approved"
+            ]
+          },
+          "application": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Repository text"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Repository text"
+              }
+            }
+          },
+          "executionAvailability": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Unavailable until execution workspace"
+          },
+          "lastExecutionDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastExecutionResult": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvalReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdById": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "description": "Scoped persisted asset with unavailable execution fields. Suite approval derives from all non-retired included tests; automation coverage uses non-retired tests."
+      },
+      "TestPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Test"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "metrics": {
+            "type": "object",
+            "description": "Filtered active tests: dispositions counts/percentages, testBedAutomation=automated/active, eligibleAutomation=automated/(manual+automated), byApplication count/share/type counts, topManualApplications and testingTypes. Null denominator unavailable."
+          }
+        }
+      },
+      "Suite": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RegressionSuite",
+              "SmokeSuite",
+              "SanitySuite"
+            ]
+          },
+          "testIds": {
+            "type": "array",
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "executionFrequency": {
+            "type": "string",
+            "enum": [
+              "OnDemand",
+              "Daily",
+              "Weekly",
+              "PerBuild",
+              "PerRelease"
+            ]
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Repository text"
+            }
+          },
+          "linkedReleaseIds": {
+            "type": "array",
+            "maxItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unavailable until releases workspace exists"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Approved"
+            ]
+          },
+          "application": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Repository text"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Repository text"
+              }
+            }
+          },
+          "executionAvailability": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Unavailable until execution workspace"
+          },
+          "lastExecutionResult": {
+            "type": "string",
+            "nullable": true
+          },
+          "passRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "failureRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "averageDuration": {
+            "type": "number",
+            "nullable": true
+          },
+          "automationCoverage": {
+            "type": "number",
+            "nullable": true
+          },
+          "includedTests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Test"
+            }
+          },
+          "executionHistory": {
+            "type": "array",
+            "maxItems": 0,
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "description": "Scoped persisted asset with unavailable execution fields. Suite approval derives from all non-retired included tests; automation coverage uses non-retired tests."
+      },
+      "SuitePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suite"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "TestVersion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "snapshot": {
+            "type": "object"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Repository text"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

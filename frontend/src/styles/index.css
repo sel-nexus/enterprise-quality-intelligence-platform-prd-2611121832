@@ -327,3 +327,13 @@
 .application-tabs a[aria-current="page"] {
   color: var(--primary);
 }
+
+/* Extend inherited token-based repository density and responsive field layout. */
+.repository-fields, .repository-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.repository-table { overflow-x: auto; }
+.repository-table table { width: 100%; border-collapse: collapse; }
+.repository-table th, .repository-table td { padding: 16px; text-align: left; border-bottom: 1px solid var(--border); }
+.repository-table.compact th, .repository-table.compact td { padding: 8px; }
+.repository-page pre { overflow: auto; max-height: 320px; }
+.repository-page fieldset label { display: inline-flex; align-items: center; gap: 8px; margin-right: 16px; }
+.repository-page input[type=checkbox] { width: auto; }
