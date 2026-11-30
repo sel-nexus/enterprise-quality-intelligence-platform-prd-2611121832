@@ -34,6 +34,7 @@ export function Shell({ children }) {
         <BrandLogo />
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
+          <Link to="/intelligence" aria-current={location.pathname === "/intelligence" ? "page" : undefined}>Quality intelligence</Link>
           <Link to="/production" aria-current={location.pathname === "/production" ? "page" : undefined}>Production quality</Link>
           <Link to="/integrations" aria-current={location.pathname === "/integrations" ? "page" : undefined}>Integrations and notifications</Link>
           <Link to="/governance" aria-current={location.pathname === "/governance" ? "page" : undefined}>Governance</Link>
@@ -83,7 +84,7 @@ export function Shell({ children }) {
               location.pathname === "/overview" ? "page" : undefined
             }
           >
-            My access overview
+            My quality dashboard
           </Link>
           <Link
             to="/applications"

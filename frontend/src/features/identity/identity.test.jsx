@@ -155,12 +155,21 @@ describe("identity browser components", () => {
     ).toBeVisible();
   });
   it("redirects expired authenticated requests to login but keeps logout failure visible", async () => {
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(json(identity))
-      .mockResolvedValueOnce(
-        json({ error: { message: "Temporary failure" } }, 500),
-      )
-      .mockResolvedValue(json({ error: { message: "Expired" } }, 401));
+    let logoutAttempts = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+      const path = new URL(url, window.location.origin).pathname;
+      if (options.method === "GET" && path.endsWith("/auth/me"))
+        return json(identity);
+      if (options.method === "GET" && path.endsWith("/notifications"))
+        return json({ items: [], unreadCount: 0 });
+      if (options.method === "POST" && path.endsWith("/auth/logout")) {
+        logoutAttempts += 1;
+        return logoutAttempts === 1
+          ? json({ error: { message: "Temporary failure" } }, 500)
+          : json({ error: { message: "Expired" } }, 401);
+      }
+      throw new Error(`Unexpected request: ${options.method} ${url}`);
+    });
     mount("/overview");
     const user = userEvent.setup();
     await screen.findByRole("heading", { name: "Welcome, Jordan Lee" });

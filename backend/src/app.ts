@@ -1,3 +1,5 @@
+import { intelligenceRoutes } from "./features/intelligence/routes";
+import { captureUsage } from "./features/intelligence/service";
 import { productionRoutes } from "./features/production/routes";
 import { integrationsRoutes } from "./features/integrations/routes";
 import { governanceRoutes } from "./features/governance/routes";
@@ -39,6 +41,8 @@ export function createApp() {
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+  app.use(captureUsage);
+  app.use("/api/v1", intelligenceRoutes());
   app.use("/api/v1", identityRoutes());
   app.use("/api/v1", applicationsRoutes());
   app.use("/api/v1", assetsRoutes());

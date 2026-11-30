@@ -15888,6 +15888,268 @@
           }
         ]
       }
+    },
+    "/intelligence/{view}": {
+      "get": {
+        "summary": "Read scoped evidence metrics for one role view",
+        "description": "Intelligence View checked before counts; Configure required for writes. Cookie/origin/CSRF protection. Half-open UTC windows. No executable expressions. Heterogeneous scope values are NotPooled; inspect scopePartitions. Both effective windows retain partitions. Mutable/live providers cannot claim historical trends. Provenance contains actual calculation inputs and source limitations.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntelligenceDashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Missing scoped record"
+          },
+          "409": {
+            "description": "Duplicate or stale configuration"
+          },
+          "422": {
+            "description": "Invalid units, denominator, formula, weights or dates"
+          },
+          "500": {
+            "description": "Safe internal failure; read-intent persistence failure prevents success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "executive",
+                "segment",
+                "application",
+                "quality",
+                "adoption",
+                "automation"
+              ]
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productArea",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "riskLevel",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "qualityStatus",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/metrics/definitions": {
+      "get": {
+        "summary": "Read metric registry and immutable history",
+        "description": "Intelligence View checked before counts; Configure required for writes. Cookie/origin/CSRF protection. Half-open UTC windows. No executable expressions.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricDefinitions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Missing scoped record"
+          },
+          "409": {
+            "description": "Duplicate or stale configuration"
+          },
+          "422": {
+            "description": "Invalid units, denominator, formula, weights or dates"
+          },
+          "500": {
+            "description": "Safe internal failure; read-intent persistence failure prevents success"
+          }
+        }
+      }
+    },
+    "/metrics/definitions/{id}": {
+      "patch": {
+        "summary": "Configure an effective version-fenced definition",
+        "description": "Intelligence View checked before counts; Configure required for writes. Cookie/origin/CSRF protection. Half-open UTC windows. No executable expressions. Optional segmentId/applicationId selects or creates a scoped variant with independent scoped Configure authority; global definition is not modified.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricDefinition"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Missing scoped record"
+          },
+          "409": {
+            "description": "Duplicate or stale configuration"
+          },
+          "422": {
+            "description": "Invalid units, denominator, formula, weights or dates"
+          },
+          "500": {
+            "description": "Safe internal failure; read-intent persistence failure prevents success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricConfiguration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics/observations": {
+      "post": {
+        "summary": "Persist attributable measured input",
+        "description": "Intelligence View checked before counts; Configure required for writes. Cookie/origin/CSRF protection. Half-open UTC windows. No executable expressions.",
+        "responses": {
+          "201": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricObservation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Missing scoped record"
+          },
+          "409": {
+            "description": "Duplicate or stale configuration"
+          },
+          "422": {
+            "description": "Invalid units, denominator, formula, weights or dates"
+          },
+          "500": {
+            "description": "Safe internal failure; read-intent persistence failure prevents success"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricObservationInput"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -33320,6 +33582,1268 @@
             "$ref": "#/components/schemas/ProductionMetrics"
           }
         }
+      },
+      "IntelligenceFilters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productArea": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical",
+              "Unavailable"
+            ]
+          },
+          "qualityStatus": {
+            "type": "string",
+            "enum": [
+              "Pass",
+              "Warning",
+              "Fail",
+              "Waived",
+              "Unavailable"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MetricConfiguration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "effectiveFrom",
+          "sourcePrecedence",
+          "freshnessHours",
+          "threshold",
+          "weights",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourcePrecedence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "measured"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "freshnessHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$",
+            "nullable": true
+          },
+          "weights": {
+            "$ref": "#/components/schemas/MetricWeights"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Variant scope; requires scoped View+Configure."
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact application variant; segmentId required."
+          }
+        }
+      },
+      "MetricObservationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "definitionId",
+          "version",
+          "applicationId",
+          "observedAt",
+          "source",
+          "sourceReference",
+          "provenance",
+          "unit",
+          "inputUnit",
+          "numerator"
+        ],
+        "properties": {
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "measured"
+            ]
+          },
+          "sourceReference": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          },
+          "provenance": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "inputUnit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "numerator": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$"
+          },
+          "denominator": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "IntelligenceDashboard": {
+        "type": "object",
+        "required": [
+          "view",
+          "scope",
+          "startDate",
+          "endDate",
+          "applications",
+          "releases",
+          "metrics",
+          "recommendations",
+          "futureCapabilities"
+        ],
+        "properties": {
+          "view": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/IntelligenceFilters"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceApplication"
+            }
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceRelease"
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceMetric"
+            }
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceRecommendation"
+            }
+          },
+          "futureCapabilities": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "agents": {
+                "type": "string"
+              },
+              "demand": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "agents",
+              "demand"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MetricProvenance": {
+        "type": "object",
+        "required": [
+          "source",
+          "configVersion",
+          "numerator",
+          "denominator",
+          "unit",
+          "inputUnit"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "configVersion": {
+            "type": "integer"
+          },
+          "numerator": {
+            "type": "string",
+            "nullable": true
+          },
+          "denominator": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "inputUnit": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/IntelligenceJsonValue"
+          },
+          "unsupportedFilterReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "context": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IntelligencePartition": {
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate",
+          "value",
+          "source",
+          "configVersion",
+          "freshness",
+          "provenance"
+        ],
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "configVersion": {
+            "type": "integer",
+            "nullable": true
+          },
+          "freshness": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricProvenance"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "IntelligenceMetric": {
+        "type": "object",
+        "required": [
+          "id",
+          "baseKey",
+          "scopeKey",
+          "segmentId",
+          "applicationId",
+          "key",
+          "name",
+          "category",
+          "unit",
+          "inputUnit",
+          "description",
+          "formulaId",
+          "sourcePrecedence",
+          "weights",
+          "threshold",
+          "freshnessHours",
+          "effectiveFrom",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "value",
+          "source",
+          "status",
+          "reason",
+          "configVersion",
+          "provenance",
+          "pooling",
+          "partitions",
+          "scopePartitions",
+          "trend",
+          "thresholdRisk",
+          "drilldown",
+          "histories",
+          "freshness"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopeKey": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Executive",
+              "Context",
+              "Testing",
+              "Automation",
+              "Release",
+              "Governance",
+              "Production",
+              "Adoption"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "inputUnit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "formulaId": {
+            "type": "string"
+          },
+          "sourcePrecedence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "measured"
+              ]
+            }
+          },
+          "weights": {
+            "$ref": "#/components/schemas/MetricWeights"
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$",
+            "nullable": true
+          },
+          "freshnessHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "configVersion": {
+            "type": "integer",
+            "nullable": true
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricProvenance"
+            }
+          },
+          "pooling": {
+            "type": "string",
+            "enum": [
+              "NotPooled",
+              "SingleDefinition"
+            ]
+          },
+          "partitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligencePartition"
+            }
+          },
+          "scopePartitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "applicationId",
+                "segmentId"
+              ],
+              "properties": {
+                "applicationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "segmentId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "metric": {
+                  "$ref": "#/components/schemas/IntelligenceMetric"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "trend": {
+            "type": "object",
+            "required": [
+              "previous",
+              "delta",
+              "previousConfigVersion",
+              "partitions",
+              "reason"
+            ],
+            "properties": {
+              "previous": {
+                "type": "string",
+                "nullable": true
+              },
+              "delta": {
+                "type": "string",
+                "nullable": true
+              },
+              "previousConfigVersion": {
+                "type": "integer",
+                "nullable": true
+              },
+              "partitions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IntelligencePartition"
+                }
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "thresholdRisk": {
+            "type": "string",
+            "enum": [
+              "Unavailable",
+              "NotApplicable",
+              "Review",
+              "WithinThreshold"
+            ]
+          },
+          "drilldown": {
+            "type": "string"
+          },
+          "histories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceHistorySummary"
+            }
+          },
+          "freshness": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MetricWeights": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "test_execution_pass_rate": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$"
+          },
+          "quality_gate_pass_rate": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$"
+          },
+          "deployment_success_rate": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$"
+          }
+        },
+        "required": []
+      },
+      "MetricDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopeKey": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Executive",
+              "Context",
+              "Testing",
+              "Automation",
+              "Release",
+              "Governance",
+              "Production",
+              "Adoption"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "inputUnit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "formulaId": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "ratio",
+              "weighted"
+            ]
+          },
+          "sourcePrecedence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "measured"
+              ]
+            }
+          },
+          "weights": {
+            "$ref": "#/components/schemas/MetricWeights"
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$",
+            "nullable": true
+          },
+          "freshnessHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "baseKey",
+          "scopeKey",
+          "segmentId",
+          "applicationId",
+          "key",
+          "name",
+          "category",
+          "unit",
+          "inputUnit",
+          "description",
+          "formulaId",
+          "sourcePrecedence",
+          "weights",
+          "threshold",
+          "freshnessHours",
+          "effectiveFrom",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "MetricConfigHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/MetricDefinition"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "definitionId",
+          "version",
+          "snapshot",
+          "effectiveFrom",
+          "actorId",
+          "reason",
+          "createdAt"
+        ]
+      },
+      "MetricDefinitionWithHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopeKey": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Executive",
+              "Context",
+              "Testing",
+              "Automation",
+              "Release",
+              "Governance",
+              "Production",
+              "Adoption"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "inputUnit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "formulaId": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "ratio",
+              "weighted"
+            ]
+          },
+          "sourcePrecedence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "internal",
+                "measured"
+              ]
+            }
+          },
+          "weights": {
+            "$ref": "#/components/schemas/MetricWeights"
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$",
+            "nullable": true
+          },
+          "freshnessHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "histories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricConfigHistory"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "baseKey",
+          "scopeKey",
+          "segmentId",
+          "applicationId",
+          "key",
+          "name",
+          "category",
+          "unit",
+          "inputUnit",
+          "description",
+          "formulaId",
+          "sourcePrecedence",
+          "weights",
+          "threshold",
+          "freshnessHours",
+          "effectiveFrom",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "histories"
+        ]
+      },
+      "MetricDefinitions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricDefinitionWithHistory"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MetricObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "configVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "measured"
+            ]
+          },
+          "sourceReference": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "inputUnit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "count",
+              "minutes",
+              "seconds",
+              "USD",
+              "score",
+              "hours"
+            ]
+          },
+          "numerator": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$"
+          },
+          "denominator": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,11})(\\.\\d{1,6})?$",
+            "nullable": true
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "definitionId",
+          "configVersion",
+          "applicationId",
+          "actorId",
+          "observedAt",
+          "source",
+          "sourceReference",
+          "provenance",
+          "unit",
+          "inputUnit",
+          "numerator",
+          "denominator",
+          "synthetic",
+          "createdAt"
+        ]
+      },
+      "IntelligenceApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "productArea": {
+            "type": "string",
+            "nullable": true
+          },
+          "segment": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "segmentId",
+          "name",
+          "productArea",
+          "segment"
+        ]
+      },
+      "IntelligenceRelease": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "riskRating": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "riskRating",
+          "applicationId"
+        ]
+      },
+      "IntelligenceRecommendation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metricKey": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "metricKey",
+          "message",
+          "type",
+          "href"
+        ]
+      },
+      "IntelligenceHistorySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "effectiveFrom",
+          "reason"
+        ]
+      },
+      "IntelligenceJsonValue": {
+        "nullable": true,
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntelligenceJsonValue"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/IntelligenceJsonValue"
+            }
+          }
+        ]
       }
     }
   }

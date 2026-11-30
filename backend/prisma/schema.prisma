@@ -83,6 +83,8 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ metricObservations MetricObservation[]
+ usageEvents UsageEvent[]
  deployments Deployment[]
   integrations Integration[]
   notificationEvents NotificationEvent[]
@@ -180,6 +182,9 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+ metricHistory MetricConfigHistory[]
+ metricObservations MetricObservation[]
+ usageEvents UsageEvent[]
   integrations Integration[]
   integrationJobs IntegrationJob[]
   notifications Notification[]
@@ -1733,4 +1738,117 @@ model Lesson {
  @@index([deploymentId])
  @@index([eventId])
  @@map("lessons")
+}
+
+model MetricDefinition {
+ id String @id @default(uuid()) @db.Uuid
+ baseKey String? @map("base_key")
+ scopeKey String @default("global") @map("scope_key")
+ segmentId String? @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ key String @unique
+ name String
+ category String
+ unit String
+ inputUnit String @map("input_unit")
+ description String
+ formulaId String @map("formula_id")
+ sourcePrecedence String[] @map("source_precedence")
+ weights Json @db.JsonB
+ threshold Decimal? @db.Decimal(18,6)
+ freshnessHours Int @map("freshness_hours")
+ effectiveFrom DateTime @map("effective_from") @db.Timestamptz(6)
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ histories MetricConfigHistory[]
+ observations MetricObservation[]
+ @@unique([baseKey,scopeKey])
+ @@map("metric_definitions")
+}
+model MetricConfigHistory {
+ id String @id @default(uuid()) @db.Uuid
+ definitionId String @map("definition_id") @db.Uuid
+ version Int
+ snapshot Json @db.JsonB
+ effectiveFrom DateTime @map("effective_from") @db.Timestamptz(6)
+ actorId String? @map("actor_id") @db.Uuid
+ reason String
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ definition MetricDefinition @relation(fields:[definitionId],references:[id],onDelete:Restrict)
+ actor User? @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ observations MetricObservation[]
+ @@unique([definitionId,version])
+ @@index([actorId])
+ @@map("metric_config_history")
+}
+model MetricObservation {
+ id String @id @default(uuid()) @db.Uuid
+ definitionId String @map("definition_id") @db.Uuid
+ configVersion Int @map("config_version")
+ applicationId String @map("application_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ observedAt DateTime @map("observed_at") @db.Timestamptz(6)
+ source String
+ sourceReference String @map("source_reference")
+ provenance String
+ unit String
+ inputUnit String @map("input_unit")
+ numerator Decimal @db.Decimal(18,6)
+ denominator Decimal? @db.Decimal(18,6)
+ synthetic Boolean @default(false)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ definition MetricDefinition @relation(fields:[definitionId],references:[id],onDelete:Restrict)
+ configuration MetricConfigHistory @relation(fields:[definitionId,configVersion],references:[definitionId,version],onDelete:Restrict)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ @@unique([definitionId,applicationId,source,sourceReference,observedAt])
+ @@index([applicationId,observedAt])
+ @@index([actorId])
+ @@map("metric_observations")
+}
+model UsageEvent {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ applicationId String @map("application_id") @db.Uuid
+ resource String
+ resourceId String? @map("resource_id") @db.Uuid
+ action String
+ requestId String @unique @map("request_id")
+ occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ @@index([applicationId,occurredAt])
+ @@index([userId,occurredAt])
+ @@map("usage_events")
+}
+
+// Preserve one bounded list access intent, not per-item viewed counts.
+model UsageReadIntent {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ resource String
+ requestId String @unique @map("request_id")
+ applicationIds String[] @map("application_ids") @db.Uuid
+ returnedItemCount Int @map("returned_item_count")
+ semantics String
+ occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+ @@index([userId,occurredAt])
+ @@map("usage_read_intents")
+}
+// Transactional source evidence; no worker delivery or item views are implied.
+model IntelligenceUsageOutbox {
+ id String @id @default(uuid()) @db.Uuid
+ transactionId BigInt @map("transaction_id")
+ sourceTable String @map("source_table")
+ sourceId String @map("source_id") @db.Uuid
+ applicationId String @map("application_id") @db.Uuid
+ operation String
+ actorId String? @map("actor_id") @db.Uuid
+ auditId String? @map("audit_id") @db.Uuid
+ requestId String? @map("request_id")
+ occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+ @@index([applicationId,occurredAt])
+ @@index([transactionId,sourceId])
+ @@map("intelligence_usage_outbox")
 }

@@ -509,276 +509,280 @@ async function filtered(
 /** Calculate measured compliance and leave absent measurement providers unavailable. */
 export function summary(actor: Actor, raw: unknown) {
   const q = s.filters.parse(raw);
-  return r.transaction(async (tx) => {
-    const current = await r.sessionActor(tx, actor);
-    const records = await Promise.all(
-      s.kinds.map((kind) =>
-        filtered(
-          tx,
-          current,
-          kind,
-          kind === "procedures"
-            ? { ...q, applicationId: undefined, releaseId: undefined }
-            : q,
-        ),
+  return r.transaction((tx) => intelligenceSummary(tx, actor, q), actor);
+}
+/** Read the existing compliance provider in the caller transaction without mutation. */
+export async function intelligenceSummary(
+  tx: r.Transaction,
+  actor: Actor,
+  raw: unknown,
+) {
+  const q = s.filters.parse(raw);
+  const current = await r.sessionActor(tx, actor);
+  const records = await Promise.all(
+    s.kinds.map((kind) =>
+      filtered(
+        tx,
+        current,
+        kind,
+        kind === "procedures"
+          ? { ...q, applicationId: undefined, releaseId: undefined }
+          : q,
       ),
-    );
-    const [procedures, approvals, waivers, risks, exceptions] = records;
-    const ratio = (n: number, d: number, source: string) => ({
-      value: d ? (100 * n) / d : null,
-      numerator: d ? n : null,
-      denominator: d || null,
-      availability: d ? "Measured" : "Unavailable",
-      source,
-    });
-    const pending = records
-      .flat()
-      .filter((row) => effective(row) === "Pending");
-    const now = new Date();
-    const validApprovals = await Promise.all(
-      approvals.map((a) => r.currentReview(tx, a, now)),
-    );
-    const approvalCompliance = ratio(
-      validApprovals.filter(Boolean).length,
-      approvals.length,
-      "Current authorized unexpired routed approvals bound to procedure configVersion",
-    );
-    const checks = await Promise.all(
-      procedures.map(async (p) => {
-        if (
-          !("requiredEvidence" in p) ||
-          p.status !== "Active" ||
-          !p.requiredApplicability
-        )
-          return [];
-        const cohort = await r.cohorts(tx, current, p, q);
-        const policy = s.policy(p.complianceRule, p.requiredApproval);
-        const links = await r.find(tx, "procedures", { id: p.id });
-        return Promise.all(
-          cohort.map(async (target) => {
-            const inputs = await r.policyInputs(tx, target);
-            if (
-              p.applicableTestTypes.length &&
-              !inputs.tests.some((x) =>
-                p.applicableTestTypes.includes(x.testingType),
-              ) &&
-              !inputs.executions.some((x) =>
-                p.applicableTestTypes.includes(x.testingType),
-              )
+    ),
+  );
+  const [procedures, approvals, waivers, risks, exceptions] = records;
+  const ratio = (n: number, d: number, source: string) => ({
+    value: d ? (100 * n) / d : null,
+    numerator: d ? n : null,
+    denominator: d || null,
+    availability: d ? "Measured" : "Unavailable",
+    source,
+  });
+  const pending = records.flat().filter((row) => effective(row) === "Pending");
+  const now = new Date();
+  const validApprovals = await Promise.all(
+    approvals.map((a) => r.currentReview(tx, a, now)),
+  );
+  const approvalCompliance = ratio(
+    validApprovals.filter(Boolean).length,
+    approvals.length,
+    "Current authorized unexpired routed approvals bound to procedure configVersion",
+  );
+  const checks = await Promise.all(
+    procedures.map(async (p) => {
+      if (
+        !("requiredEvidence" in p) ||
+        p.status !== "Active" ||
+        !p.requiredApplicability
+      )
+        return [];
+      const cohort = await r.cohorts(tx, current, p, q);
+      const policy = s.policy(p.complianceRule, p.requiredApproval);
+      const links = await r.find(tx, "procedures", { id: p.id });
+      return Promise.all(
+        cohort.map(async (target) => {
+          const inputs = await r.policyInputs(tx, target);
+          if (
+            p.applicableTestTypes.length &&
+            !inputs.tests.some((x) =>
+              p.applicableTestTypes.includes(x.testingType),
+            ) &&
+            !inputs.executions.some((x) =>
+              p.applicableTestTypes.includes(x.testingType),
             )
-              return null;
-            const artifacts: NonNullable<typeof links>["evidence"] = [];
-            for (const link of links?.evidence ?? []) {
-              const e = await r.artifact(tx, link.evidenceId);
-              if (
-                e?.validated &&
-                e.execution.applicationId === target.applicationId &&
-                (!target.releaseId ||
-                  e.execution.releaseId === target.releaseId)
-              )
-                artifacts.push(link);
-            }
-            const required = policy.evidence ? p.requiredEvidence.length : 0;
-            const attached = policy.evidence
-              ? p.requiredEvidence.filter((key) =>
-                  artifacts.some((x) => x.evidence.requirement === key),
-                ).length
-              : 0;
-            const matchedApprovals = approvals.filter(
-              (a, i) =>
-                "procedureId" in a &&
-                a.procedureId === p.id &&
-                a.applicationId === target.applicationId &&
-                a.releaseId === target.releaseId &&
-                validApprovals[i],
-            );
-            const approved = !policy.approval || matchedApprovals.length > 0;
-            const tests = inputs.tests.filter(
-              (x) =>
-                !p.applicableTestTypes.length ||
-                p.applicableTestTypes.includes(x.testingType),
-            );
-            const frameworkRequired = policy.framework ? tests.length : 0;
-            const frameworkPassed = policy.framework
-              ? tests.filter((x) => p.frameworks.includes(x.framework)).length
-              : 0;
-            const components = [
-              ...(policy.evidence && required
-                ? [
-                    {
-                      component: "evidence",
-                      value: (100 * attached) / required,
-                    },
-                  ]
-                : []),
-              ...(policy.approval
-                ? [{ component: "approval", value: approved ? 100 : 0 }]
-                : []),
-              ...(policy.framework
-                ? [
-                    {
-                      component: "framework",
-                      value: frameworkRequired
-                        ? (100 * frameworkPassed) / frameworkRequired
-                        : null,
-                    },
-                  ]
-                : []),
-              ...(policy.tool ? [{ component: "tool", value: null }] : []),
-            ];
-            return {
-              id: p.id,
-              name: p.name,
-              ...target,
-              ownerId: p.ownerId,
-              configVersion: p.configVersion,
-              weight: p.weight,
-              component: p.component,
-              compliant:
-                attached === required &&
-                approved &&
-                (!policy.framework ||
-                  (frameworkRequired > 0 &&
-                    frameworkPassed === frameworkRequired)) &&
-                !policy.tool,
-              required,
-              attached,
-              frameworkRequired,
-              frameworkPassed,
-              toolUnavailable: policy.tool,
-              updatedAt: p.updatedAt,
-              score: components.length
-                ? components.some((c) => c.value === null)
-                  ? null
-                  : components.reduce((n, c) => n + c.value!, 0) /
-                    components.length
-                : 100,
-              provenance: {
-                policy: p.complianceRule,
-                configuredWeight: p.weight,
-                configuredComponent: p.component,
-                policySource: p.provenance,
-                components,
-                evidenceIds: artifacts.map((x) => x.evidenceId),
-                testIds: tests.map((x) => x.id),
-                approvalIds: matchedApprovals.map((a) => a.id),
-              },
-            };
-          }),
-        );
-      }),
-    );
-    const procedureChecks = checks
-      .flat()
-      .filter((x): x is NonNullable<typeof x> => !!x);
-    const totalWeight = procedureChecks.reduce((n, x) => n + x.weight, 0);
-    const eqe = {
-      value:
-        totalWeight && procedureChecks.every((x) => x.score !== null)
-          ? procedureChecks.reduce((n, x) => n + x.weight * x.score!, 0) /
-            totalWeight
-          : null,
-      availability:
-        totalWeight && procedureChecks.every((x) => x.score !== null)
-          ? "Measured"
-          : "Unavailable",
-      numerator:
-        totalWeight && procedureChecks.every((x) => x.score !== null)
-          ? procedureChecks.reduce((n, x) => n + x.weight * x.score!, 0)
-          : null,
-      denominator: totalWeight || null,
-      source:
-        "Configured procedure weight per applicability obligation; equal mean of enabled policy components; unavailable component propagates null",
-      provenance: procedureChecks.map((x) => ({
-        procedureId: x.id,
-        applicationId: x.applicationId,
-        releaseId: x.releaseId,
-        configVersion: x.configVersion,
-        ...x.provenance,
-      })),
-    };
-    const adherence = ratio(
-      procedureChecks.filter((x) => x.compliant).length,
-      procedureChecks.length,
-      "Required active procedure × authorized active application, or matching release when release-targeted/type-filtered; test-type matches persisted scoped tests/executions",
-    );
-    const artifact = ratio(
-      procedureChecks.reduce((n, x) => n + (x.attached ?? 0), 0),
-      procedureChecks.reduce((n, x) => n + (x.required ?? 0), 0),
-      "Exact validated procedure evidence requirements",
-    );
-    const missing = {
-      value: null,
-      availability: "Unavailable",
-      numerator: null,
-      denominator: null,
-      source:
-        "No authoritative persisted tool identifier or governance team assignment; execution squad is not procedure ownership",
-    };
-    const releases = await r.complianceReleases(tx, current, q);
-    const gateResults = (
-      await Promise.all(releases.map((row) => r.liveGateChecks(tx, row, now)))
-    ).flat();
-    const gateCompliance = ratio(
-      gateResults.filter((g) => ["Pass", "Waived"].includes(g.status)).length,
-      gateResults.length,
-      "Hybrid: approval and waiver authority live; other gate inputs explicitly persisted snapshots, never live certification",
-    );
-    const noncompliant = procedureChecks.filter((x) => !x.compliant);
-    const gateFailures = gateResults.filter((g) =>
-      ["Fail", "Warning", "Unavailable"].includes(g.status),
-    );
+          )
+            return null;
+          const artifacts: NonNullable<typeof links>["evidence"] = [];
+          for (const link of links?.evidence ?? []) {
+            const e = await r.artifact(tx, link.evidenceId);
+            if (
+              e?.validated &&
+              e.execution.applicationId === target.applicationId &&
+              (!target.releaseId || e.execution.releaseId === target.releaseId)
+            )
+              artifacts.push(link);
+          }
+          const required = policy.evidence ? p.requiredEvidence.length : 0;
+          const attached = policy.evidence
+            ? p.requiredEvidence.filter((key) =>
+                artifacts.some((x) => x.evidence.requirement === key),
+              ).length
+            : 0;
+          const matchedApprovals = approvals.filter(
+            (a, i) =>
+              "procedureId" in a &&
+              a.procedureId === p.id &&
+              a.applicationId === target.applicationId &&
+              a.releaseId === target.releaseId &&
+              validApprovals[i],
+          );
+          const approved = !policy.approval || matchedApprovals.length > 0;
+          const tests = inputs.tests.filter(
+            (x) =>
+              !p.applicableTestTypes.length ||
+              p.applicableTestTypes.includes(x.testingType),
+          );
+          const frameworkRequired = policy.framework ? tests.length : 0;
+          const frameworkPassed = policy.framework
+            ? tests.filter((x) => p.frameworks.includes(x.framework)).length
+            : 0;
+          const components = [
+            ...(policy.evidence && required
+              ? [
+                  {
+                    component: "evidence",
+                    value: (100 * attached) / required,
+                  },
+                ]
+              : []),
+            ...(policy.approval
+              ? [{ component: "approval", value: approved ? 100 : 0 }]
+              : []),
+            ...(policy.framework
+              ? [
+                  {
+                    component: "framework",
+                    value: frameworkRequired
+                      ? (100 * frameworkPassed) / frameworkRequired
+                      : null,
+                  },
+                ]
+              : []),
+            ...(policy.tool ? [{ component: "tool", value: null }] : []),
+          ];
+          return {
+            id: p.id,
+            name: p.name,
+            ...target,
+            ownerId: p.ownerId,
+            configVersion: p.configVersion,
+            weight: p.weight,
+            component: p.component,
+            compliant:
+              attached === required &&
+              approved &&
+              (!policy.framework ||
+                (frameworkRequired > 0 &&
+                  frameworkPassed === frameworkRequired)) &&
+              !policy.tool,
+            required,
+            attached,
+            frameworkRequired,
+            frameworkPassed,
+            toolUnavailable: policy.tool,
+            updatedAt: p.updatedAt,
+            score: components.length
+              ? components.some((c) => c.value === null)
+                ? null
+                : components.reduce((n, c) => n + c.value!, 0) /
+                  components.length
+              : 100,
+            provenance: {
+              policy: p.complianceRule,
+              configuredWeight: p.weight,
+              configuredComponent: p.component,
+              policySource: p.provenance,
+              components,
+              evidenceIds: artifacts.map((x) => x.evidenceId),
+              testIds: tests.map((x) => x.id),
+              approvalIds: matchedApprovals.map((a) => a.id),
+            },
+          };
+        }),
+      );
+    }),
+  );
+  const procedureChecks = checks
+    .flat()
+    .filter((x): x is NonNullable<typeof x> => !!x);
+  const totalWeight = procedureChecks.reduce((n, x) => n + x.weight, 0);
+  const eqe = {
+    value:
+      totalWeight && procedureChecks.every((x) => x.score !== null)
+        ? procedureChecks.reduce((n, x) => n + x.weight * x.score!, 0) /
+          totalWeight
+        : null,
+    availability:
+      totalWeight && procedureChecks.every((x) => x.score !== null)
+        ? "Measured"
+        : "Unavailable",
+    numerator:
+      totalWeight && procedureChecks.every((x) => x.score !== null)
+        ? procedureChecks.reduce((n, x) => n + x.weight * x.score!, 0)
+        : null,
+    denominator: totalWeight || null,
+    source:
+      "Configured procedure weight per applicability obligation; equal mean of enabled policy components; unavailable component propagates null",
+    provenance: procedureChecks.map((x) => ({
+      procedureId: x.id,
+      applicationId: x.applicationId,
+      releaseId: x.releaseId,
+      configVersion: x.configVersion,
+      ...x.provenance,
+    })),
+  };
+  const adherence = ratio(
+    procedureChecks.filter((x) => x.compliant).length,
+    procedureChecks.length,
+    "Required active procedure × authorized active application, or matching release when release-targeted/type-filtered; test-type matches persisted scoped tests/executions",
+  );
+  const artifact = ratio(
+    procedureChecks.reduce((n, x) => n + (x.attached ?? 0), 0),
+    procedureChecks.reduce((n, x) => n + (x.required ?? 0), 0),
+    "Exact validated procedure evidence requirements",
+  );
+  const missing = {
+    value: null,
+    availability: "Unavailable",
+    numerator: null,
+    denominator: null,
+    source:
+      "No authoritative persisted tool identifier or governance team assignment; execution squad is not procedure ownership",
+  };
+  const releases = await r.complianceReleases(tx, current, q);
+  const gateResults = (
+    await Promise.all(releases.map((row) => r.liveGateChecks(tx, row, now)))
+  ).flat();
+  const gateCompliance = ratio(
+    gateResults.filter((g) => ["Pass", "Waived"].includes(g.status)).length,
+    gateResults.length,
+    "Hybrid: approval and waiver authority live; other gate inputs explicitly persisted snapshots, never live certification",
+  );
+  const noncompliant = procedureChecks.filter((x) => !x.compliant);
+  const gateFailures = gateResults.filter((g) =>
+    ["Fail", "Warning", "Unavailable"].includes(g.status),
+  );
 
-    return {
-      eqeComplianceScore: eqe,
-      procedureAdherence: adherence,
-      requiredArtifactCompletion: artifact,
-      auditEvidenceCompletion: artifact,
-      approvalCompliance,
-      qualityGateCompliance: gateCompliance,
-      frameworkCompliance: ratio(
-        procedureChecks.reduce((n, x) => n + x.frameworkPassed, 0),
-        procedureChecks.reduce((n, x) => n + x.frameworkRequired, 0),
-        "Non-retired scoped test framework exact membership in procedure frameworks; test IDs in nonCompliance provenance",
-      ),
-      toolCompliance: missing,
-      waiverCount: waivers.length,
-      riskAcceptanceCount: risks.length,
-      policyExceptionCount: exceptions.length,
-      agingGovernanceItems: [
-        ...pending.map((row) => ({
-          id: row.id,
-          name: row.name,
-          createdAt: row.createdAt,
-        })),
-        ...noncompliant.map((row) => ({
-          id: row.id,
-          name: row.name,
-          createdAt: row.updatedAt,
-        })),
-      ].map((row) => ({
+  return {
+    eqeComplianceScore: eqe,
+    procedureAdherence: adherence,
+    requiredArtifactCompletion: artifact,
+    auditEvidenceCompletion: artifact,
+    approvalCompliance,
+    qualityGateCompliance: gateCompliance,
+    frameworkCompliance: ratio(
+      procedureChecks.reduce((n, x) => n + x.frameworkPassed, 0),
+      procedureChecks.reduce((n, x) => n + x.frameworkRequired, 0),
+      "Non-retired scoped test framework exact membership in procedure frameworks; test IDs in nonCompliance provenance",
+    ),
+    toolCompliance: missing,
+    waiverCount: waivers.length,
+    riskAcceptanceCount: risks.length,
+    policyExceptionCount: exceptions.length,
+    agingGovernanceItems: [
+      ...pending.map((row) => ({
         id: row.id,
         name: row.name,
-        ageDays: Math.floor((Date.now() - row.createdAt.getTime()) / 86400000),
+        createdAt: row.createdAt,
       })),
-      nonCompliantApplications: new Set([
-        ...noncompliant.map((x) => x.applicationId).filter(Boolean),
-        ...gateFailures.map((x) => x.applicationId),
-      ]).size,
-      nonCompliantReleases: new Set([
-        ...noncompliant.map((x) => x.releaseId).filter(Boolean),
-        ...gateFailures.map((x) => x.releaseId),
-      ]).size,
-      nonCompliantTeams: missing,
-      nonCompliance: noncompliant,
-      gateNonCompliance: gateFailures,
-      gateMeasurements: gateResults,
-      applicabilityCohort: procedureChecks,
-      records: records.map((items, i) => ({
-        kind: s.kinds[i],
-        count: items.length,
+      ...noncompliant.map((row) => ({
+        id: row.id,
+        name: row.name,
+        createdAt: row.updatedAt,
       })),
-      asOf: new Date(),
-    };
-  }, actor);
+    ].map((row) => ({
+      id: row.id,
+      name: row.name,
+      ageDays: Math.floor((Date.now() - row.createdAt.getTime()) / 86400000),
+    })),
+    nonCompliantApplications: new Set([
+      ...noncompliant.map((x) => x.applicationId).filter(Boolean),
+      ...gateFailures.map((x) => x.applicationId),
+    ]).size,
+    nonCompliantReleases: new Set([
+      ...noncompliant.map((x) => x.releaseId).filter(Boolean),
+      ...gateFailures.map((x) => x.releaseId),
+    ]).size,
+    nonCompliantTeams: missing,
+    nonCompliance: noncompliant,
+    gateNonCompliance: gateFailures,
+    gateMeasurements: gateResults,
+    applicabilityCohort: procedureChecks,
+    records: records.map((items, i) => ({
+      kind: s.kinds[i],
+      count: items.length,
+    })),
+    asOf: new Date(),
+  };
 }

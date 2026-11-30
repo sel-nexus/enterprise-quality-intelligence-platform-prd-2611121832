@@ -1,3 +1,4 @@
+import { baseline as metricBaseline } from "../src/features/intelligence/service";
 import { catalog, triggers } from "../src/features/integrations/schema";
 import { baseline } from "../src/features/releases/service";
 /** Seed synthetic identity references idempotently without overwriting existing policy. */
@@ -249,6 +250,7 @@ export async function seed(): Promise<void> {
     await seedIntegrations(tx);
     if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); await seedTestdata(tx); await seedReleases(tx); }
     await seedProduction(tx);
+    await seedIntelligence(tx);
   });
 }
 if (require.main === module)
@@ -290,4 +292,10 @@ export async function seedProduction(tx:Prisma.TransactionClient){
  const code=app.code+"-DEPLOYMENT";if(await tx.deployment.findUnique({where:{code}}))continue;
  await tx.deployment.create({data:{code,applicationId:app.id,releaseId:release.id,deployedAt:new Date("2026-01-01T00:00:00Z"),status:"Succeeded",productionHealth:"Unknown",customerImpact:"Synthetic fixture only; no live monitoring",monitoringSimulated:true}});
  }
+}
+
+/** Seed definitions and missing grants, never financial observations or usage events. */
+export async function seedIntelligence(tx:Prisma.TransactionClient){
+ for(const data of metricBaseline()) {const def=await tx.metricDefinition.upsert({where:{key:data.key},update:{},create:data});await tx.metricConfigHistory.upsert({where:{definitionId_version:{definitionId:def.id,version:1}},update:{},create:{definitionId:def.id,version:1,effectiveFrom:def.effectiveFrom,snapshot:JSON.parse(JSON.stringify(def)),reason:"Configurable development baseline, not authoritative enterprise formula"}});}
+ for(const role of await tx.role.findMany())for(const permission of role.name==="Platform Administrator"?["View","Configure"]:["View"])await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"intelligence",permission}},update:{},create:{roleId:role.id,resource:"intelligence",permission}});
 }
