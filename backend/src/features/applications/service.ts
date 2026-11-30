@@ -1,3 +1,5 @@
+import * as production from "../production/service";
+import * as productionRepository from "../production/repository";
 /** Enforce scoped inventory integrity and calculate grounded portfolio signals. */
 import { dto as datasetDto } from "../testdata/service";
 import { Prisma } from "@prisma/client";
@@ -193,7 +195,7 @@ export async function getApplication(actor: Actor, id: string) {
   });
   if (!row) throw new AppError(404, "NOT_FOUND", "Application not found.");
   authorize(actor, "applications", "View", row.segmentId, id);
-  return dto(row, actor);
+  return { ...dto(row, actor), production: await productionRepository.transaction(tx => production.summary(tx, actor, {applicationId:id})) };
 }
 /** Validate owners, dependency scope, duplicates and cycles inside the write transaction. */
 async function relationships(

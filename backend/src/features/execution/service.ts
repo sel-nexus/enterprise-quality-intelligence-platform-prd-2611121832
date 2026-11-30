@@ -1,3 +1,4 @@
+import * as production from "../production/service";
 /** Persist simulation submissions, scoped results and validated evidence with audit. */
 import * as testdata from "../testdata/service";
 import { planning, executionReady } from "../environments/service";
@@ -453,10 +454,7 @@ export async function summary(actor: Actor, raw: unknown) {
           area: x.application.name,
           updatedAt: x.updatedAt,
         })),
-      deployments: {
-        status: "Unavailable",
-        reason: "Deployment slice has no persisted source yet",
-      },
+      deployments: await production.summary(tx, actor, {applicationId:q.applicationId,segmentId:q.segmentId,startDate:q.startDate,endDate:q.endDate}),
       environmentHealth: {
         status: "Available", reason: "All scoped current resource observations; monitoring simulated",
         items: (await environments.healthInputs(tx, actor, q)).map(x => ({

@@ -525,6 +525,19 @@ export default function ReleasesPage() {
             inputs block readiness.
           </p>
         </header>
+        {id && data?.production && (
+          <section className="card">
+            <h2>Production outcomes</h2>
+            <p>{data.production.status} · simulated observations</p>
+            {data.production.items.map((x) => (
+              <p key={x.id}>
+                <Link to={`/production?detail=${x.id}`}>{x.code}</Link> ·{" "}
+                {x.status} · {x.productionHealth} · validation{" "}
+                {x.validationStatus}
+              </p>
+            ))}
+          </section>
+        )}
         <div className="actions">
           <Link to="/releases">Inventory</Link>
           <Link to="/releases?tab=gate-inventory">Gate inventory</Link>

@@ -486,7 +486,7 @@ it("blocks reevaluation during current-version refresh and recovers a failed rer
   await userEvent.click(
     screen.getByRole("button", { name: `Save ${gate.name}` }),
   );
-  await screen.findByRole("status", { name: "" });
+  await screen.findByText("Loading release evidence…");
   expect(
     screen.queryByRole("button", { name: "Evaluate release" }),
   ).not.toBeInTheDocument();

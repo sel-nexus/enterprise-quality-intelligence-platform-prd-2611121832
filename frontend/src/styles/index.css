@@ -382,3 +382,9 @@
 .integrations-page pre { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface-raised); padding:16px; }
 .integrations-page li { margin-block:16px; }
 .integrations-page form { margin-block:24px; }
+
+/* Extend inherited observation forms without replacing Public Sans or semantic tokens. */
+.production-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; }
+.production-detail { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }
+.production-detail dt { font-weight:600; }
+.production-detail dd { margin:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }

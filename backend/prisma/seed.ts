@@ -166,14 +166,14 @@ export async function seed(): Promise<void> {
           create: { roleId: role.id, resource: "identity", permission },
         });
       // Connected assets reuse exact application grants, never a competing grant.
-      for (const resource of ["applications", "segments", "repository", "execution", "scheduling", "environments", "testdata", "data-requests", "releases"]) {
+      for (const resource of ["applications", "segments", "repository", "execution", "scheduling", "environments", "testdata", "data-requests", "releases", "production"]) {
         const maintainers = [
           "Application Owner",
           "Product Owner",
           "Quality Engineering Manager",
           "Director Quality Engineering",
         ];
-        const grants = resource === "releases" ? ["Platform Administrator","Release Manager","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Configure","Execute"] : ["View"] : resource === "testdata" ? ["Platform Administrator","Test Data Engineer"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "data-requests" ? ["Platform Administrator","Test Data Engineer"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","SDET","Automation Engineer"].includes(name) ? ["View","Create","Edit"] : ["View"] : resource === "environments" ? ["Platform Administrator","Environment Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","Automation Engineer","SDET"].includes(name) ? ["View","Create","Execute"] : ["View"] : resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
+        const grants = resource === "production" ? ["Platform Administrator","Production Support","Quality Engineer","Release Manager"].includes(name) ? ["View","Create","Edit"] : ["View"] : resource === "releases" ? ["Platform Administrator","Release Manager","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Configure","Execute"] : ["View"] : resource === "testdata" ? ["Platform Administrator","Test Data Engineer"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "data-requests" ? ["Platform Administrator","Test Data Engineer"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","SDET","Automation Engineer"].includes(name) ? ["View","Create","Edit"] : ["View"] : resource === "environments" ? ["Platform Administrator","Environment Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","Automation Engineer","SDET"].includes(name) ? ["View","Create","Execute"] : ["View"] : resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
           ? name === "Platform Administrator" ? ["View", "Create", "Edit", "Approve"] : ["Quality Engineering Manager", "Director Quality Engineering", "Release Manager"].includes(name) ? ["View", "Approve"] : ["Quality Engineer", "Automation Engineer", "SDET"].includes(name) ? ["View", "Create", "Edit"] : ["View"]
           : name === "Platform Administrator"
             ? ["View", "Create", "Edit", "Delete"]
@@ -248,6 +248,7 @@ export async function seed(): Promise<void> {
     }
     await seedIntegrations(tx);
     if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); await seedTestdata(tx); await seedReleases(tx); }
+    await seedProduction(tx);
   });
 }
 if (require.main === module)
@@ -280,3 +281,13 @@ export async function seedReleases(tx:Prisma.TransactionClient){const owner=awai
 
 /** Seed all named simulated catalog entries while preserving existing records and preferences. */
 export async function seedIntegrations(tx:Prisma.TransactionClient){const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active"}});if(!owner)return;for(const [name,systemType,object] of catalog){await tx.integration.upsert({where:{name},update:{},create:{name,systemType,segmentId:insuranceId,ownerId:owner.id,dataObjects:[object],authenticationMethod:systemType==="Identity"?"Simulated SAML":systemType==="Notification"?"None":"Simulated OAuth2"}});}for(const user of await tx.user.findMany({select:{id:true}}))await tx.notificationPreference.upsert({where:{userId:user.id},update:{},create:{userId:user.id,triggers:[...triggers],channels:["InApp"]}});}
+
+/** Add missing production fixtures only to positively identified owned contexts; preserve edits. */
+export async function seedProduction(tx:Prisma.TransactionClient){
+ for(const reserved of syntheticAssetApps){
+ const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker,segmentId:insuranceId}});if(!app)continue;
+ const release=await tx.release.findFirst({where:{applicationId:app.id,code:app.code+"-RELEASE",name:app.name+" readiness"}});if(!release)continue;
+ const code=app.code+"-DEPLOYMENT";if(await tx.deployment.findUnique({where:{code}}))continue;
+ await tx.deployment.create({data:{code,applicationId:app.id,releaseId:release.id,deployedAt:new Date("2026-01-01T00:00:00Z"),status:"Succeeded",productionHealth:"Unknown",customerImpact:"Synthetic fixture only; no live monitoring",monitoringSimulated:true}});
+ }
+}

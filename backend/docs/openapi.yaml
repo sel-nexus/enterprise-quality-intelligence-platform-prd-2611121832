@@ -14829,6 +14829,1065 @@
           }
         }
       }
+    },
+    "/deployments": {
+      "get": {
+        "summary": "List scoped deployments and complete deployment-cohort metrics before pagination",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deploymentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Incident",
+                "EscapedDefect",
+                "Validation",
+                "Signal"
+              ]
+            }
+          },
+          {
+            "name": "productionHealth",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Unknown",
+                "Healthy",
+                "Degraded",
+                "Unhealthy"
+              ]
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped database-paginated inventory and full cohort recorded aggregates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionDeploymentList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "422": {
+            "description": "Invalid filters"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record simulated deployments",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionDeploymentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionDeployment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
+    },
+    "/deployments/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Full scoped deployments detail",
+        "responses": {
+          "200": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionDeploymentDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Version-fenced deployments edit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionDeploymentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionDeployment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
+    },
+    "/production-events": {
+      "get": {
+        "summary": "List scoped production-events and complete deployment-cohort metrics before pagination",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deploymentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Incident",
+                "EscapedDefect",
+                "Validation",
+                "Signal"
+              ]
+            }
+          },
+          {
+            "name": "productionHealth",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Unknown",
+                "Healthy",
+                "Degraded",
+                "Unhealthy"
+              ]
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped database-paginated inventory and full cohort recorded aggregates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionEventList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "422": {
+            "description": "Invalid filters"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record simulated production-events",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionEventCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionEvent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
+    },
+    "/production-events/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Full scoped production-events detail",
+        "responses": {
+          "200": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionEvent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Version-fenced production-events edit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionEventPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionEvent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
+    },
+    "/lessons": {
+      "get": {
+        "summary": "List scoped lessons and complete deployment-cohort metrics before pagination",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deploymentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Incident",
+                "EscapedDefect",
+                "Validation",
+                "Signal"
+              ]
+            }
+          },
+          {
+            "name": "productionHealth",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Unknown",
+                "Healthy",
+                "Degraded",
+                "Unhealthy"
+              ]
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped database-paginated inventory and full cohort recorded aggregates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionLessonList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "422": {
+            "description": "Invalid filters"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record simulated lessons",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionLessonCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionLesson"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
+    },
+    "/lessons/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Full scoped lessons detail",
+        "responses": {
+          "200": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionLesson"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Version-fenced lessons edit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductionLessonPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted scoped record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionLesson"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Scope or CSRF denied"
+          },
+          "404": {
+            "description": "Missing or hidden"
+          },
+          "409": {
+            "description": "Duplicate stale transition or feedback conflict"
+          },
+          "422": {
+            "description": "Invalid input reference or chronology"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
+    },
+    "/lessons/{id}/create-test": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Create one actual Draft repository test with provenance; identical key/code/name replays",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "idempotencyKey",
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Actual feedback test and safe lesson; identical replay performs no write.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionFeedback"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Production Edit or repository Create/View denied"
+          },
+          "404": {
+            "description": "Missing or hidden lesson"
+          },
+          "409": {
+            "description": "Stale duplicate feedback mismatched replay or test code"
+          },
+          "422": {
+            "description": "Invalid payload"
+          },
+          "401": {
+            "description": "Session required"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session proof; trusted Origin also required."
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -30766,6 +31825,1501 @@
           "page",
           "pageSize"
         ]
+      },
+      "ProductionDeploymentCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "applicationId",
+          "releaseId",
+          "deployedAt",
+          "status"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Succeeded",
+              "Failed",
+              "RolledBack"
+            ]
+          },
+          "productionHealth": {
+            "type": "string",
+            "enum": [
+              "Unknown",
+              "Healthy",
+              "Degraded",
+              "Unhealthy"
+            ]
+          },
+          "changeFailure": {
+            "type": "boolean"
+          },
+          "rollback": {
+            "type": "boolean"
+          },
+          "rollbackAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "monitoringSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "availability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "errorRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "performanceDegradation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "syntheticMonitoringResults": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "status",
+                "observedAt"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Passed",
+                    "Failed",
+                    "Unknown"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "testId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "observabilityAlerts": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "summary",
+                "severity",
+                "observedAt"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ProductionDeploymentPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Succeeded",
+              "Failed",
+              "RolledBack"
+            ]
+          },
+          "productionHealth": {
+            "type": "string",
+            "enum": [
+              "Unknown",
+              "Healthy",
+              "Degraded",
+              "Unhealthy"
+            ]
+          },
+          "changeFailure": {
+            "type": "boolean"
+          },
+          "rollback": {
+            "type": "boolean"
+          },
+          "rollbackAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "monitoringSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "availability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "errorRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "performanceDegradation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "syntheticMonitoringResults": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "status",
+                "observedAt"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Passed",
+                    "Failed",
+                    "Unknown"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "testId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "observabilityAlerts": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "summary",
+                "severity",
+                "observedAt"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "Expected version plus at least one change; merged record revalidated; immutable scope/provenance."
+      },
+      "ProductionDeployment": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Succeeded",
+              "Failed",
+              "RolledBack"
+            ]
+          },
+          "productionHealth": {
+            "type": "string",
+            "enum": [
+              "Unknown",
+              "Healthy",
+              "Degraded",
+              "Unhealthy"
+            ]
+          },
+          "changeFailure": {
+            "type": "boolean"
+          },
+          "rollback": {
+            "type": "boolean"
+          },
+          "rollbackAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "monitoringSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "availability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "errorRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "performanceDegradation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "syntheticMonitoringResults": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "status",
+                "observedAt"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Passed",
+                    "Failed",
+                    "Unknown"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "testId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "observabilityAlerts": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "summary",
+                "severity",
+                "observedAt"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "applicationId",
+          "releaseId",
+          "deployedAt",
+          "status",
+          "productionHealth",
+          "changeFailure",
+          "rollback",
+          "rollbackAt",
+          "customerImpact",
+          "validationStatus",
+          "monitoringSimulated",
+          "availability",
+          "errorRate",
+          "performanceDegradation",
+          "syntheticMonitoringResults",
+          "observabilityAlerts",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ProductionEventCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "deploymentId",
+          "kind",
+          "summary",
+          "severity",
+          "occurredAt",
+          "detectedAt"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "deploymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Incident",
+              "EscapedDefect",
+              "Validation",
+              "Signal"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Open",
+              "Investigating",
+              "Resolved"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "ProductionEventPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Open",
+              "Investigating",
+              "Resolved"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "Expected version plus at least one change; merged record revalidated; immutable scope/provenance."
+      },
+      "ProductionEvent": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "deploymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Incident",
+              "EscapedDefect",
+              "Validation",
+              "Signal"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Open",
+              "Investigating",
+              "Resolved"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "incidentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "deploymentId",
+          "kind",
+          "summary",
+          "status",
+          "severity",
+          "occurredAt",
+          "detectedAt",
+          "resolvedAt",
+          "customerImpact",
+          "validationStatus",
+          "testId",
+          "executionId",
+          "incidentId",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "applicationId",
+          "releaseId"
+        ]
+      },
+      "ProductionLessonCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "deploymentId",
+          "summary",
+          "rootCause",
+          "correctiveAction",
+          "learnedAt"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "deploymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "rootCause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "correctiveAction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "learnedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductionLessonPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "rootCause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "correctiveAction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "learnedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "description": "Expected version plus at least one change; merged record revalidated; immutable scope/provenance."
+      },
+      "ProductionLesson": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "deploymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "rootCause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "correctiveAction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "learnedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "feedbackTestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "feedbackKey": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Replay proof is never disclosed."
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "deploymentId",
+          "eventId",
+          "summary",
+          "rootCause",
+          "correctiveAction",
+          "learnedAt",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "feedbackTestId",
+          "feedbackKey",
+          "applicationId",
+          "releaseId"
+        ]
+      },
+      "ProductionMetrics": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deployments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incidents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "escapedDefects": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rollbacks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changeFailureRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "mttdMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "mttrMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "availability": {
+            "type": "number",
+            "nullable": true
+          },
+          "errorRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "validationSuccessRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "context": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployments",
+          "incidents",
+          "escapedDefects",
+          "rollbacks",
+          "changeFailureRate",
+          "mttdMinutes",
+          "mttrMinutes",
+          "availability",
+          "errorRate",
+          "validationSuccessRate",
+          "context"
+        ]
+      },
+      "ProductionDeploymentDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Succeeded",
+              "Failed",
+              "RolledBack"
+            ]
+          },
+          "productionHealth": {
+            "type": "string",
+            "enum": [
+              "Unknown",
+              "Healthy",
+              "Degraded",
+              "Unhealthy"
+            ]
+          },
+          "changeFailure": {
+            "type": "boolean"
+          },
+          "rollback": {
+            "type": "boolean"
+          },
+          "rollbackAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customerImpact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Passed",
+              "Failed",
+              "NotApplicable"
+            ]
+          },
+          "monitoringSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "availability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "errorRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "performanceDegradation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "syntheticMonitoringResults": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "status",
+                "observedAt"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Passed",
+                    "Failed",
+                    "Unknown"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "testId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "observabilityAlerts": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "summary",
+                "severity",
+                "observedAt"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ]
+                },
+                "observedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "application": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "segmentId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "nullable": true
+          },
+          "release": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ProductionEvent"
+            }
+          },
+          "lessons": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ProductionLesson"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "applicationId",
+          "releaseId",
+          "deployedAt",
+          "status",
+          "productionHealth",
+          "changeFailure",
+          "rollback",
+          "rollbackAt",
+          "customerImpact",
+          "validationStatus",
+          "monitoringSimulated",
+          "availability",
+          "errorRate",
+          "performanceDegradation",
+          "syntheticMonitoringResults",
+          "observabilityAlerts",
+          "id",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "application",
+          "release",
+          "events",
+          "lessons"
+        ]
+      },
+      "ProductionFeedbackTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "linkedReleaseId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "linkedReleaseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "ProductionFeedback": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lesson",
+          "test",
+          "replayed"
+        ],
+        "properties": {
+          "lesson": {
+            "$ref": "#/components/schemas/ProductionLesson"
+          },
+          "test": {
+            "$ref": "#/components/schemas/ProductionFeedbackTest"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProductionDeploymentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "metrics"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ProductionDeployment"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ProductionMetrics"
+          }
+        }
+      },
+      "ProductionEventList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "metrics"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ProductionEvent"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ProductionMetrics"
+          }
+        }
+      },
+      "ProductionLessonList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "metrics"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ProductionLesson"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ProductionMetrics"
+          }
+        }
       }
     }
   }

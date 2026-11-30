@@ -593,6 +593,18 @@ function Inventory({ session }) {
         <section className="card stack">
           <div className="application-actions">
             <h2>{detail.name}</h2>
+            {detail.production && (
+              <section>
+                <h3>Production observations</h3>
+                <p>{detail.production.status} · simulated monitoring</p>
+                {detail.production.items.map((x) => (
+                  <p key={x.id}>
+                    <Link to={`/production?detail=${x.id}`}>{x.code}</Link> ·{" "}
+                    {x.status} · {x.productionHealth}
+                  </p>
+                ))}
+              </section>
+            )}
             {allowed(session, "Edit", detail.segmentId, detail.id) && (
               <Button busy={busy} variant="secondary" onClick={edit}>
                 Edit application

@@ -1,3 +1,4 @@
+import { productionRoutes } from "./features/production/routes";
 import { integrationsRoutes } from "./features/integrations/routes";
 import { governanceRoutes } from "./features/governance/routes";
 import { releasesRoutes } from "./features/releases/routes";
@@ -50,6 +51,7 @@ export function createApp() {
   app.use("/api/v1", releasesRoutes());
   app.use("/api/v1", governanceRoutes());
   app.use("/api/v1", integrationsRoutes());
+  app.use("/api/v1", productionRoutes());
   app.use((_req, _res, next) => {
     next(
       new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),

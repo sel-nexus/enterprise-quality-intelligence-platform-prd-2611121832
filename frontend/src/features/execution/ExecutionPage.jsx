@@ -1006,10 +1006,19 @@ export default function ExecutionPage() {
                       {k}: {v} ·{" "}
                     </span>
                   ))}
-                  <h3>Upcoming production deployments</h3>
+                  <h3>Recorded production deployments</h3>
                   <p>
                     {summary.deployments.status}: {summary.deployments.reason}
                   </p>
+                  {(summary.deployments.items ?? []).map((deployment) => (
+                    <p key={deployment.id}>
+                      <Link to={`/production?detail=${deployment.id}`}>
+                        {deployment.code}
+                      </Link>{" "}
+                      · {deployment.status} · {deployment.productionHealth} ·{" "}
+                      {deployment.deployedAt}
+                    </p>
+                  ))}
                   <h3>Environment health</h3>
                   {(summary.environmentHealth.items ?? []).map((env) => (
                     <p key={env.id}>

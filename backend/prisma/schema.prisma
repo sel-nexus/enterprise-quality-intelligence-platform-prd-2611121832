@@ -83,6 +83,7 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ deployments Deployment[]
   integrations Integration[]
   notificationEvents NotificationEvent[]
   notifications Notification[]
@@ -410,6 +411,8 @@ enum TestApproval {
   Approved
 }
 model TestCase {
+ productionEvents PostDeploymentEvent[]
+ feedbackLessons Lesson[] @relation("LessonFeedback")
  release Release? @relation(fields:[linkedReleaseId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
   id String @id @default(uuid()) @db.Uuid
   code String @unique
@@ -651,6 +654,7 @@ model SprintSnapshot {
 
 // Retain simulated runner inputs and immutable test snapshots with durable job leases.
 model Execution {
+ productionEvents PostDeploymentEvent[]
   scheduleNotifications ScheduleNotification[]
 
  release Release? @relation(fields:[releaseId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
@@ -1102,6 +1106,7 @@ model RequestSuite {
 }
 
 model Release {
+ deployments Deployment[]
  procedures Procedure[]
  approvals Approval[]
  waivers Waiver[]
@@ -1639,4 +1644,93 @@ model IntegrationNotificationOutbox {
  payload Json @db.JsonB
  processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
  @@map("integration_notification_outbox")
+}
+
+model Deployment {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ applicationId String @map("application_id") @db.Uuid
+ releaseId String @map("release_id") @db.Uuid
+ deployedAt DateTime @map("deployed_at") @db.Timestamptz(6)
+ status String
+ productionHealth String @default("Unknown") @map("production_health")
+ changeFailure Boolean @default(false) @map("change_failure")
+ rollback Boolean @default(false)
+ rollbackAt DateTime? @map("rollback_at") @db.Timestamptz(6)
+ customerImpact String @default("") @map("customer_impact")
+ errorRate Float? @map("error_rate")
+ availability Float?
+ performanceDegradation Float? @map("performance_degradation")
+ syntheticMonitoringResults Json @default("[]") @map("synthetic_monitoring_results") @db.JsonB
+ observabilityAlerts Json @default("[]") @map("observability_alerts") @db.JsonB
+ validationStatus String @default("Pending") @map("validation_status")
+ monitoringSimulated Boolean @default(true) @map("monitoring_simulated")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ release Release @relation(fields:[releaseId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
+ events PostDeploymentEvent[]
+ lessons Lesson[]
+ @@unique([id,applicationId,releaseId])
+ @@index([applicationId,deployedAt])
+ @@index([releaseId])
+ @@map("deployments")
+}
+model PostDeploymentEvent {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ deploymentId String @map("deployment_id") @db.Uuid
+ applicationId String @map("application_id") @db.Uuid
+ releaseId String @map("release_id") @db.Uuid
+ kind String
+ summary String
+ status String @default("Open")
+ severity String
+ occurredAt DateTime @map("occurred_at") @db.Timestamptz(6)
+ detectedAt DateTime @map("detected_at") @db.Timestamptz(6)
+ resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+ customerImpact String @default("") @map("customer_impact")
+ validationStatus String @default("Pending") @map("validation_status")
+ testId String? @map("test_id") @db.Uuid
+ executionId String? @map("execution_id") @db.Uuid
+ incidentId String? @map("incident_id") @db.Uuid
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ deployment Deployment @relation(fields:[deploymentId,applicationId,releaseId],references:[id,applicationId,releaseId],onDelete:Restrict,onUpdate:Restrict)
+ test TestCase? @relation(fields:[testId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
+ execution Execution? @relation(fields:[executionId],references:[id],onDelete:Restrict)
+ incident PostDeploymentEvent? @relation("IncidentEvents",fields:[incidentId,deploymentId],references:[id,deploymentId],onDelete:Restrict,onUpdate:Restrict)
+ outcomes PostDeploymentEvent[] @relation("IncidentEvents")
+ lessons Lesson[]
+ @@unique([id,deploymentId])
+ @@index([deploymentId,occurredAt])
+ @@index([testId])
+ @@index([executionId])
+ @@index([incidentId])
+ @@map("post_deployment_events")
+}
+model Lesson {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ deploymentId String @map("deployment_id") @db.Uuid
+ applicationId String @map("application_id") @db.Uuid
+ releaseId String @map("release_id") @db.Uuid
+ eventId String? @map("event_id") @db.Uuid
+ summary String
+ rootCause String @map("root_cause")
+ correctiveAction String @map("corrective_action")
+ learnedAt DateTime @map("learned_at") @db.Timestamptz(6)
+ feedbackTestId String? @unique @map("feedback_test_id") @db.Uuid
+ feedbackKey String? @unique @map("feedback_key")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ deployment Deployment @relation(fields:[deploymentId,applicationId,releaseId],references:[id,applicationId,releaseId],onDelete:Restrict,onUpdate:Restrict)
+ event PostDeploymentEvent? @relation(fields:[eventId,deploymentId],references:[id,deploymentId],onDelete:Restrict,onUpdate:Restrict)
+ feedbackTest TestCase? @relation("LessonFeedback",fields:[feedbackTestId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
+ @@index([deploymentId])
+ @@index([eventId])
+ @@map("lessons")
 }

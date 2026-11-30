@@ -1,3 +1,4 @@
+import * as production from "../production/service";
 import { validReview } from "../governance/repository";
 /** Evaluate measured readiness without inventing approvals or accepting expressions. */
 import { Prisma, GateDefinition } from "@prisma/client";
@@ -120,7 +121,7 @@ export function list(actor: Actor, raw: unknown) {
 }
 /** Read current release and immutable history. */
 export function detail(actor: Actor, id: string) {
-  return r.transaction((tx) => find(tx, actor, id));
+  return r.transaction(async (tx) => {const row=await find(tx, actor, id);return {...row,production:await production.summary(tx,actor,{releaseId:id})};});
 }
 /** Preserve historical scope while editing configuration. */
 export async function patch(
@@ -557,7 +558,7 @@ export async function evaluate(
             status: x.status,
             pipelineReference: x.pipelineReference,
           })),
-          deployment: "Unavailable",
+          deployment: await production.summary(tx, actor, { releaseId: row.id }),
           aiRiskSummary: "Unavailable; no AI analysis requested",
         },
       }),
