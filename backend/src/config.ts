@@ -15,6 +15,11 @@ const env = z
     SESSION_TTL_SECONDS: z.coerce.number().int().min(60).max(86400),
     DEV_PASSWORD: z.string().min(12),
     SEED_ON_STARTUP: z.enum(["true", "false"]),
+    WORKER_POLL_MS: z.coerce.number().int().min(100).max(60000).default(1000),
+    JOB_LEASE_MS: z.coerce.number().int().min(10000).max(300000).default(60000),
+    JOB_RETRY_MS: z.coerce.number().int().min(1).max(60000).default(1000),
+    JOB_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+    EVIDENCE_HOSTS: z.string().default("simulation.example"),
     AUTH_RATE_LIMIT: z.coerce.number().int().positive(),
   })
   .parse(process.env);

@@ -16,6 +16,8 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   // Audits are append-only; tests delete only their sessions and intake fixtures.
+  // Retain history, but prevent abandoned execution jobs leaking into later fixture claims.
+  await db.job.updateMany({ where: { status: { in: ["Queued", "Running"] } }, data: { status: "Failed", endedAt: new Date(), lastError: "Test fixture teardown" } });
   await db.session.deleteMany();
   await db.accessRequest.deleteMany();
   await db.user.updateMany({ data: { status: "Active" } });

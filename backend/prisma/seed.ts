@@ -101,6 +101,28 @@ export async function seedSprint(tx: Prisma.TransactionClient): Promise<void> {
  }
  }
 }
+/** Add immutable synthetic builds only to positively identified demo suite/test pairs.
+ * Notes: No queued jobs, live artifacts, user records or existing builds are changed.
+ */
+export async function seedExecution(tx: Prisma.TransactionClient): Promise<void> {
+ const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active",scopes:{some:{segmentId:insuranceId,applicationId:null}}}});
+ if(!owner)return;
+ for(const reserved of syntheticAssetApps){
+ const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker,segmentId:insuranceId}});
+ if(!app)continue;
+ const suite=await tx.testSuite.findFirst({where:{code:`${app.code}-SUITE`,applicationId:app.id,name:`${app.name} synthetic smoke`,ownerId:owner.id},include:{memberships:{include:{test:true}}}});
+ if(!suite||suite.memberships.length!==1)continue;
+ const test=suite.memberships[0].test;
+ if(test.code!==`${app.code}-TEST`||test.applicationId!==app.id||test.createdById!==owner.id||!test.tags.includes("Synthetic"))continue;
+ for(let i=0;i<14;i++){
+ const code=`${app.code}-SIMULATED-BUILD-${i+1}`;
+ if(await tx.execution.findUnique({where:{code}}))continue;
+ const createdAt=new Date(Date.UTC(2026,0,1+i,12));
+ const failed=i%3===0;
+ await tx.execution.create({data:{code,suiteId:suite.id,applicationId:app.id,segmentId:app.segmentId,actorId:owner.id,triggerType:"Manual",browser:"None",testingType:"API",businessUnit:"Synthetic",vp:"Synthetic",squad:"Synthetic squad",buildNumber:String(i+1),commitId:"",description:"SIMULATED seed build; no external runner or artifact",scenario:failed?"failed":"passed",status:failed?"Failed":"Passed",simulated:true,createdAt,startTime:createdAt,endTime:new Date(createdAt.getTime()+1000),duration:1000,results:{create:{testId:test.id,testVersion:test.version,testKey:test.code,testSummary:test.name,automationStatus:test.automationStatus,requiredArtifacts:test.evidenceRequirements,status:failed?"FAILED":"PASSED",duration:1000,errorDescription:failed?"SIMULATED seed assertion":null}}}});
+ }
+ }
+}
 export const insuranceId = "10000000-0000-4000-8000-000000000001";
 /** Populate missing references and three explicit synthetic accounts. */
 export async function seed(): Promise<void> {
@@ -142,14 +164,14 @@ export async function seed(): Promise<void> {
           create: { roleId: role.id, resource: "identity", permission },
         });
       // Connected assets reuse exact application grants, never a competing grant.
-      for (const resource of ["applications", "segments", "repository"]) {
+      for (const resource of ["applications", "segments", "repository", "execution"]) {
         const maintainers = [
           "Application Owner",
           "Product Owner",
           "Quality Engineering Manager",
           "Director Quality Engineering",
         ];
-        const grants = resource === "repository"
+        const grants = resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
           ? name === "Platform Administrator" ? ["View", "Create", "Edit", "Approve"] : ["Quality Engineering Manager", "Director Quality Engineering", "Release Manager"].includes(name) ? ["View", "Approve"] : ["Quality Engineer", "Automation Engineer", "SDET"].includes(name) ? ["View", "Create", "Edit"] : ["View"]
           : name === "Platform Administrator"
             ? ["View", "Create", "Edit", "Delete"]
@@ -216,7 +238,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
-    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); }
+    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); }
   });
 }
 if (require.main === module)

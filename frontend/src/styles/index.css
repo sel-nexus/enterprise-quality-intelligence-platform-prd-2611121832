@@ -348,3 +348,16 @@
 .sprint-trend-line { fill:none; stroke-width:2; }
 
 .sprint-legend { display:inline-block; width:12px; height:12px; margin-right:8px; }
+
+/* Preserve Public Sans and Vital Integrity for execution build outcomes. */
+.execution-page { max-width:1280px; }
+.execution-builds { display:flex; gap:12px; align-items:end; overflow:auto; min-height:100px; padding:16px 0; }
+.execution-builds > div { display:flex; flex-direction:column; min-width:24px; }
+.build-passed { background:var(--primary); }
+.build-failed { background:var(--error); }
+.build-other { background:var(--muted); }
+.execution-page table { border-collapse:collapse; width:100%; }
+.execution-page td,.execution-page th { padding:12px; text-align:left; border-bottom:1px solid var(--border); }
+.execution-page form { display:grid; gap:16px; }
+.execution-page dl { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.execution-page dt { font-weight:600; }

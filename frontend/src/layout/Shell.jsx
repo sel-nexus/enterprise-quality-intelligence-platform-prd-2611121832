@@ -31,6 +31,14 @@ export function Shell({ children }) {
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
           <Link
+            to="/executions"
+            aria-current={
+              location.pathname === "/executions" ? "page" : undefined
+            }
+          >
+            HTH executions
+          </Link>
+          <Link
             to="/overview"
             aria-current={
               location.pathname === "/overview" ? "page" : undefined
@@ -54,8 +62,20 @@ export function Shell({ children }) {
           >
             Connected application assets
           </Link>
-          <Link to="/repository" aria-current={location.pathname === "/repository" ? "page" : undefined}>Test repository</Link>
-          <Link to="/sprint" aria-current={location.pathname === "/sprint" ? "page" : undefined}>In-sprint quality</Link>
+          <Link
+            to="/repository"
+            aria-current={
+              location.pathname === "/repository" ? "page" : undefined
+            }
+          >
+            Test repository
+          </Link>
+          <Link
+            to="/sprint"
+            aria-current={location.pathname === "/sprint" ? "page" : undefined}
+          >
+            In-sprint quality
+          </Link>
         </nav>
       </aside>
       <div>

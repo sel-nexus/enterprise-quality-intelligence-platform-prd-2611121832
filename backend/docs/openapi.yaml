@@ -4957,6 +4957,1104 @@
           }
         }
       }
+    },
+    "/executions": {
+      "get": {
+        "summary": "List scoped persisted executions",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "applicationId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "segmentId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "suiteId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "businessUnit",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "vp",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "squad",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Queued",
+                "In Progress",
+                "Passed",
+                "Failed",
+                "Blocked"
+              ]
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "UTC submission date; startDate <= endDate. Summary ignores pagination/sort."
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "UTC submission date; startDate <= endDate. Summary ignores pagination/sort."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "buildNumber",
+                "status"
+              ],
+              "default": "createdAt"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "description": "Filter authorized persisted records."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Queue deterministic simulated execution",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "202": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionQueued"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionSubmission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/executions/{id}": {
+      "get": {
+        "summary": "Read results, evidence and last 25 builds",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/executions/{id}/rerun": {
+      "post": {
+        "summary": "Queue a terminal rerun with expected version",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "202": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionQueued"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionRerunInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/executions/{id}/results/{resultId}": {
+      "patch": {
+        "summary": "Progress failed result analysis with expected version",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "resultId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionAnalysisInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/evidence": {
+      "get": {
+        "summary": "Read evidence using required executionId query",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionEvidenceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "executionId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Attach safe inert reference with expected execution version",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "201": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionEvidence"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionEvidenceInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/executions/{id}/favorite": {
+      "post": {
+        "summary": "Persist current user favorite",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionFavorite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionFavorite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hth/summary": {
+      "get": {
+        "summary": "Calculate scoped HTH metrics from persisted data",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "responses": {
+          "200": {
+            "description": "Persisted response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HthSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Scope or operation permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scoped parent not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version, duplicate or transition conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "applicationId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "segmentId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "suiteId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "businessUnit",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "vp",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "squad",
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Queued",
+                "In Progress",
+                "Passed",
+                "Failed",
+                "Blocked"
+              ]
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "UTC submission date; startDate <= endDate. Summary ignores pagination/sort."
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "UTC submission date; startDate <= endDate. Summary ignores pagination/sort."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "buildNumber",
+                "status"
+              ],
+              "default": "createdAt"
+            },
+            "description": "Filter authorized persisted records."
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "description": "Filter authorized persisted records."
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -9289,6 +10387,1920 @@
             "type": "boolean"
           }
         }
+      },
+      "ExecutionSubmission": {
+        "type": "object",
+        "required": [
+          "suiteId",
+          "applicationId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "suiteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "triggerType": {
+            "type": "string",
+            "enum": [
+              "Manual",
+              "Automated",
+              "Pipeline"
+            ],
+            "default": "Manual"
+          },
+          "browser": {
+            "type": "string",
+            "enum": [
+              "Chromium",
+              "Firefox",
+              "WebKit",
+              "None"
+            ],
+            "default": "Chromium"
+          },
+          "testingType": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "Functional",
+            "description": "Trimmed plain text; markup and control characters rejected."
+          },
+          "businessUnit": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "",
+            "description": "Trimmed plain text; markup and control characters rejected."
+          },
+          "vp": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "",
+            "description": "Trimmed plain text; markup and control characters rejected."
+          },
+          "squad": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "",
+            "description": "Trimmed plain text; markup and control characters rejected."
+          },
+          "buildNumber": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "1",
+            "description": "Trimmed plain text; markup and control characters rejected.",
+            "minLength": 1
+          },
+          "commitId": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "",
+            "description": "Trimmed plain text; markup and control characters rejected."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "default": "",
+            "description": "Trimmed plain text; markup and control characters rejected."
+          },
+          "pipelineReference": {
+            "type": "string",
+            "nullable": true,
+            "default": null,
+            "maxLength": 1000,
+            "description": "SIMULATED approved HTTPS host reference; no query, fragment, credentials, port, encoding or traversal. Never fetched."
+          },
+          "buildSummaryReport": {
+            "type": "string",
+            "nullable": true,
+            "default": null,
+            "maxLength": 1000,
+            "description": "SIMULATED approved HTTPS host reference; no query, fragment, credentials, port, encoding or traversal. Never fetched."
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "blocked",
+              "flaky",
+              "retryOnce",
+              "runnerFailure"
+            ],
+            "default": "passed"
+          },
+          "releaseId": {
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Unavailable owning slice; null only."
+          },
+          "environmentId": {
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Unavailable owning slice; null only."
+          }
+        }
+      },
+      "ExecutionAnalysisInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "analysis": {
+            "type": "string",
+            "enum": [
+              "Not Started",
+              "In Progress",
+              "Root-caused"
+            ]
+          },
+          "analysisNotes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "defectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version",
+          "analysis",
+          "analysisNotes"
+        ]
+      },
+      "ExecutionRerunInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "blocked",
+              "flaky",
+              "retryOnce",
+              "runnerFailure"
+            ]
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ExecutionFavorite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "favorite": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "favorite"
+        ]
+      },
+      "ExecutionQueued": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued"
+            ]
+          },
+          "simulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "executionId",
+          "jobId",
+          "status",
+          "simulated"
+        ]
+      },
+      "ExecutionEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "gateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "governanceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "validated": {
+            "type": "boolean"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "executionId",
+          "actorId",
+          "resultId",
+          "releaseId",
+          "gateId",
+          "governanceId",
+          "kind",
+          "reference",
+          "title",
+          "mediaType",
+          "checksum",
+          "requirement",
+          "sizeBytes",
+          "validated",
+          "simulated",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "description": "SIMULATED inert metadata. validated means format/scope validation only, never upload or external artifact verification."
+      },
+      "ExecutionEvidenceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "releaseId": {
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "gateId": {
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "governanceId": {
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Logs",
+              "Screenshot",
+              "Video",
+              "Report",
+              "Other"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "HTTPS configured EVIDENCE_HOSTS; no query/fragment/credentials/port/encoding/traversal; never fetched."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "text/plain",
+              "image/png",
+              "video/mp4",
+              "application/pdf",
+              "application/json"
+            ]
+          },
+          "checksum": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "requirement": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "executionId",
+          "version",
+          "kind",
+          "reference",
+          "title",
+          "mediaType",
+          "checksum",
+          "sizeBytes"
+        ]
+      },
+      "ExecutionEvidenceList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ExecutionResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testVersion": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "testKey": {
+            "type": "string"
+          },
+          "testSummary": {
+            "type": "string"
+          },
+          "automationStatus": {
+            "type": "string"
+          },
+          "analysisNotes": {
+            "type": "string"
+          },
+          "requiredArtifacts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_EXECUTED",
+              "PASSED",
+              "FAILED",
+              "ERROR"
+            ]
+          },
+          "analysis": {
+            "type": "string",
+            "enum": [
+              "Not Started",
+              "In Progress",
+              "Root-caused"
+            ]
+          },
+          "flaky": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "integer",
+            "nullable": true
+          },
+          "defectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "report": {
+            "type": "string",
+            "nullable": true
+          },
+          "testLink": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "executionId",
+          "applicationId",
+          "testId",
+          "testVersion",
+          "version",
+          "testKey",
+          "testSummary",
+          "automationStatus",
+          "analysisNotes",
+          "requiredArtifacts",
+          "status",
+          "analysis",
+          "flaky",
+          "duration",
+          "defectId",
+          "createdAt",
+          "updatedAt",
+          "errorDescription",
+          "report",
+          "testLink"
+        ]
+      },
+      "ExecutionResultDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testVersion": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "testKey": {
+            "type": "string"
+          },
+          "testSummary": {
+            "type": "string"
+          },
+          "automationStatus": {
+            "type": "string"
+          },
+          "analysisNotes": {
+            "type": "string"
+          },
+          "requiredArtifacts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_EXECUTED",
+              "PASSED",
+              "FAILED",
+              "ERROR"
+            ]
+          },
+          "analysis": {
+            "type": "string",
+            "enum": [
+              "Not Started",
+              "In Progress",
+              "Root-caused"
+            ]
+          },
+          "flaky": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "integer",
+            "nullable": true
+          },
+          "defectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "report": {
+            "type": "string",
+            "nullable": true
+          },
+          "testLink": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "executionId",
+          "applicationId",
+          "testId",
+          "testVersion",
+          "version",
+          "testKey",
+          "testSummary",
+          "automationStatus",
+          "analysisNotes",
+          "requiredArtifacts",
+          "status",
+          "analysis",
+          "flaky",
+          "duration",
+          "defectId",
+          "createdAt",
+          "updatedAt",
+          "errorDescription",
+          "report",
+          "testLink",
+          "evidence"
+        ]
+      },
+      "ExecutionCompletion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "required": {
+            "type": "integer"
+          },
+          "attached": {
+            "type": "integer"
+          },
+          "percentage": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "required",
+          "attached",
+          "percentage"
+        ]
+      },
+      "Execution": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suiteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "rerunOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "code": {
+            "type": "string"
+          },
+          "triggerType": {
+            "type": "string"
+          },
+          "browser": {
+            "type": "string"
+          },
+          "testingType": {
+            "type": "string"
+          },
+          "businessUnit": {
+            "type": "string"
+          },
+          "vp": {
+            "type": "string"
+          },
+          "squad": {
+            "type": "string"
+          },
+          "buildNumber": {
+            "type": "string"
+          },
+          "commitId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "pipelineReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "buildSummaryReport": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "aiFailureAnalysis": {
+            "type": "string",
+            "nullable": true
+          },
+          "recommendedRemediation": {
+            "type": "string",
+            "nullable": true
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued",
+              "In Progress",
+              "Passed",
+              "Failed",
+              "Blocked"
+            ]
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "integer",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "application": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "segmentId"
+            ]
+          },
+          "suite": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "code"
+            ]
+          },
+          "actor": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "job": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Queued",
+                  "Running",
+                  "Completed",
+                  "Failed"
+                ]
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "lastError": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "attempts",
+              "lastError"
+            ],
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionResultDetail"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "defectsCreated": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "evidenceCompletion": {
+            "$ref": "#/components/schemas/ExecutionCompletion"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "videoEvidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "suiteId",
+          "applicationId",
+          "segmentId",
+          "actorId",
+          "releaseId",
+          "environmentId",
+          "rerunOfId",
+          "code",
+          "triggerType",
+          "browser",
+          "testingType",
+          "businessUnit",
+          "vp",
+          "squad",
+          "buildNumber",
+          "commitId",
+          "description",
+          "scenario",
+          "pipelineReference",
+          "buildSummaryReport",
+          "failureReason",
+          "aiFailureAnalysis",
+          "recommendedRemediation",
+          "startTime",
+          "endTime",
+          "status",
+          "simulated",
+          "duration",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "application",
+          "suite",
+          "actor",
+          "favorite",
+          "job",
+          "results",
+          "evidence",
+          "defectsCreated",
+          "evidenceCompletion",
+          "logs",
+          "screenshots",
+          "videoEvidence"
+        ]
+      },
+      "ExecutionBuild": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buildNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued",
+              "In Progress",
+              "Passed",
+              "Failed",
+              "Blocked"
+            ]
+          },
+          "passed": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "other": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "buildNumber",
+          "status",
+          "passed",
+          "failed",
+          "other"
+        ]
+      },
+      "ExecutionResultHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_EXECUTED",
+              "PASSED",
+              "FAILED",
+              "ERROR"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "testId",
+          "executionId",
+          "status",
+          "createdAt"
+        ]
+      },
+      "ExecutionDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "suiteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "rerunOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "code": {
+            "type": "string"
+          },
+          "triggerType": {
+            "type": "string"
+          },
+          "browser": {
+            "type": "string"
+          },
+          "testingType": {
+            "type": "string"
+          },
+          "businessUnit": {
+            "type": "string"
+          },
+          "vp": {
+            "type": "string"
+          },
+          "squad": {
+            "type": "string"
+          },
+          "buildNumber": {
+            "type": "string"
+          },
+          "commitId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "pipelineReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "buildSummaryReport": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "aiFailureAnalysis": {
+            "type": "string",
+            "nullable": true
+          },
+          "recommendedRemediation": {
+            "type": "string",
+            "nullable": true
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued",
+              "In Progress",
+              "Passed",
+              "Failed",
+              "Blocked"
+            ]
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "integer",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "application": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "segmentId"
+            ]
+          },
+          "suite": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "code"
+            ]
+          },
+          "actor": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "job": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Queued",
+                  "Running",
+                  "Completed",
+                  "Failed"
+                ]
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "lastError": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "attempts",
+              "lastError"
+            ],
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionResultDetail"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "defectsCreated": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "evidenceCompletion": {
+            "$ref": "#/components/schemas/ExecutionCompletion"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "videoEvidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionEvidence"
+            }
+          },
+          "buildHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionBuild"
+            }
+          },
+          "resultHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionResultHistory"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "suiteId",
+          "applicationId",
+          "segmentId",
+          "actorId",
+          "releaseId",
+          "environmentId",
+          "rerunOfId",
+          "code",
+          "triggerType",
+          "browser",
+          "testingType",
+          "businessUnit",
+          "vp",
+          "squad",
+          "buildNumber",
+          "commitId",
+          "description",
+          "scenario",
+          "pipelineReference",
+          "buildSummaryReport",
+          "failureReason",
+          "aiFailureAnalysis",
+          "recommendedRemediation",
+          "startTime",
+          "endTime",
+          "status",
+          "simulated",
+          "duration",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "application",
+          "suite",
+          "actor",
+          "favorite",
+          "job",
+          "results",
+          "evidence",
+          "defectsCreated",
+          "evidenceCompletion",
+          "logs",
+          "screenshots",
+          "videoEvidence",
+          "buildHistory",
+          "resultHistory"
+        ]
+      },
+      "ExecutionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Execution"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "ExecutionTrend": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "type": "number",
+            "nullable": true
+          },
+          "prior": {
+            "type": "number",
+            "nullable": true
+          },
+          "delta": {
+            "type": "number",
+            "nullable": true
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "current",
+          "prior",
+          "delta",
+          "series"
+        ]
+      },
+      "ExecutionDaily": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "passRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "failureRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "averageDuration": {
+            "type": "number",
+            "nullable": true
+          },
+          "defectsFound": {
+            "type": "integer"
+          },
+          "testCoverage": {
+            "type": "number",
+            "nullable": true
+          },
+          "rerunCount": {
+            "type": "integer"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "flaky": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "passRate",
+          "failureRate",
+          "averageDuration",
+          "defectsFound",
+          "testCoverage",
+          "rerunCount",
+          "day",
+          "failed",
+          "flaky"
+        ]
+      },
+      "ExecutionUnavailable": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Unavailable"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      },
+      "ExecutionAudit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "action": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "action",
+          "entityId",
+          "requestId",
+          "createdAt"
+        ]
+      },
+      "HthSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "passRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "failureRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "averageDuration": {
+            "type": "number",
+            "nullable": true
+          },
+          "defectsFound": {
+            "type": "integer"
+          },
+          "testCoverage": {
+            "type": "number",
+            "nullable": true
+          },
+          "rerunCount": {
+            "type": "integer"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "Queued": {
+                "type": "integer"
+              },
+              "In Progress": {
+                "type": "integer"
+              },
+              "Passed": {
+                "type": "integer"
+              },
+              "Failed": {
+                "type": "integer"
+              },
+              "Blocked": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "Queued",
+              "In Progress",
+              "Passed",
+              "Failed",
+              "Blocked"
+            ]
+          },
+          "evidenceCompletion": {
+            "$ref": "#/components/schemas/ExecutionCompletion"
+          },
+          "repository": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "manual": {
+                "type": "integer"
+              },
+              "automated": {
+                "type": "integer"
+              },
+              "types": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "Functional": {
+                    "type": "integer"
+                  },
+                  "API": {
+                    "type": "integer"
+                  },
+                  "UI": {
+                    "type": "integer"
+                  },
+                  "Integration": {
+                    "type": "integer"
+                  },
+                  "Performance": {
+                    "type": "integer"
+                  },
+                  "Security": {
+                    "type": "integer"
+                  },
+                  "Other": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "Functional",
+                  "API",
+                  "UI",
+                  "Integration",
+                  "Performance",
+                  "Security",
+                  "Other"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "manual",
+              "automated",
+              "types"
+            ]
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionDaily"
+            }
+          },
+          "trends": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "total": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              },
+              "passRate": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              },
+              "failureRate": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              },
+              "averageDuration": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              },
+              "defectsFound": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              },
+              "testCoverage": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              },
+              "rerunCount": {
+                "$ref": "#/components/schemas/ExecutionTrend"
+              }
+            },
+            "required": [
+              "total",
+              "passRate",
+              "failureRate",
+              "averageDuration",
+              "defectsFound",
+              "testCoverage",
+              "rerunCount"
+            ]
+          },
+          "trendWindow": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "priorStart": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "priorStart"
+            ]
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Execution"
+            }
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Execution"
+            }
+          },
+          "calendar": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Queued",
+                    "In Progress",
+                    "Passed",
+                    "Failed",
+                    "Blocked"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "date",
+                "name",
+                "status"
+              ]
+            }
+          },
+          "health": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "application": {
+                  "type": "string"
+                },
+                "segmentId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Queued",
+                    "In Progress",
+                    "Passed",
+                    "Failed",
+                    "Blocked"
+                  ]
+                }
+              },
+              "required": [
+                "application",
+                "segmentId",
+                "status"
+              ]
+            }
+          },
+          "topRisks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "risk": {
+                  "type": "string"
+                },
+                "impact": {
+                  "type": "string",
+                  "enum": [
+                    "Queued",
+                    "In Progress",
+                    "Passed",
+                    "Failed",
+                    "Blocked"
+                  ]
+                },
+                "area": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "risk",
+                "impact",
+                "area",
+                "updatedAt"
+              ]
+            }
+          },
+          "deployments": {
+            "$ref": "#/components/schemas/ExecutionUnavailable"
+          },
+          "environmentHealth": {
+            "$ref": "#/components/schemas/ExecutionUnavailable"
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionAudit"
+            }
+          },
+          "context": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "total",
+          "passRate",
+          "failureRate",
+          "averageDuration",
+          "defectsFound",
+          "testCoverage",
+          "rerunCount",
+          "counts",
+          "evidenceCompletion",
+          "repository",
+          "daily",
+          "trends",
+          "trendWindow",
+          "recent",
+          "queue",
+          "calendar",
+          "health",
+          "topRisks",
+          "deployments",
+          "environmentHealth",
+          "log",
+          "context"
+        ]
       }
     }
   }

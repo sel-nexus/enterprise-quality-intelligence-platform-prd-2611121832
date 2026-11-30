@@ -89,9 +89,9 @@ export function testDto(row: r.TestRow) {
   return {
     ...row,
     segmentId: row.application.segmentId,
-    lastExecutionDate: null,
-    lastExecutionResult: null,
-    executionAvailability: "Unavailable until execution workspace",
+    lastExecutionDate: row.results[0]?.execution.startTime?.toISOString() ?? null,
+    lastExecutionResult: row.results[0]?.status ?? null,
+    executionAvailability: row.results.length ? "Persisted simulated execution" : "Unavailable: no execution history",
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -115,12 +115,12 @@ export function suiteDto(row: r.SuiteRow) {
       active.length && active.every((t) => t.approvalStatus === "Approved")
         ? "Approved"
         : "Pending",
-    lastExecutionResult: null,
-    passRate: null,
-    failureRate: null,
-    averageDuration: null,
-    executionHistory: [],
-    executionAvailability: "Unavailable until execution workspace",
+    lastExecutionResult: row.executions[0]?.status ?? null,
+    passRate: row.executions.length ? 100 * row.executions.filter(x => x.status === "Passed").length / row.executions.length : null,
+    failureRate: row.executions.length ? 100 * row.executions.filter(x => x.status === "Failed").length / row.executions.length : null,
+    averageDuration: row.executions.filter(x => x.duration != null).length ? row.executions.reduce((n,x)=>n+(x.duration??0),0)/row.executions.filter(x=>x.duration!=null).length : null,
+    executionHistory: row.executions,
+    executionAvailability: row.executions.length ? "Persisted simulated execution" : "Unavailable: no execution history",
   };
 }
 /** Read a scoped detail before exposing history or related projections. */

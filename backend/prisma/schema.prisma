@@ -39,6 +39,7 @@ model Segment {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   version Int @default(1)
+  executions Execution[]
   applications Application[]
   scopes UserScope[]
   requests AccessRequest[]
@@ -111,6 +112,7 @@ model Application {
   dependents ApplicationDependency[] @relation("Target")
   apiServices ApiService[]
   technologies ApplicationTechnology[]
+  executions Execution[]
   tests TestCase[]
   requirements Requirement[]
   stories Story[]
@@ -176,6 +178,10 @@ model User {
   ownedTests TestCase[] @relation("TestOwner")
   createdTests TestCase[] @relation("TestCreator")
   approvedTests TestCase[] @relation("TestApprover")
+  executions Execution[]
+  jobs Job[]
+  evidence Evidence[]
+  executionFavorites ExecutionFavorite[]
   ownedSuites TestSuite[]
   ownedApiServices ApiService[]
   contacts Contact[]
@@ -383,6 +389,7 @@ model TestCase {
   @@index([linkedRequirementId])
   @@index([linkedStoryId])
   defects Defect[]
+  results ExecutionResult[]
   versions TestVersion[]
   memberships SuiteMembership[]
   @@index([applicationId])
@@ -390,6 +397,7 @@ model TestCase {
   @@index([createdById])
   @@index([approvedById])
   @@index([status, updatedAt])
+  @@unique([id, applicationId], map: "tests_execution_scope")
   @@map("test_cases")
 }
 model TestVersion {
@@ -422,6 +430,7 @@ model TestSuite {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  executions Execution[]
   memberships SuiteMembership[]
   mappings ApplicationSuite[]
   @@index([applicationId])
@@ -544,6 +553,8 @@ model Defect {
   @@index([storyId])
   @@index([requirementId])
   @@index([testId])
+  results ExecutionResult[]
+  @@unique([id, applicationId], map: "defects_execution_scope")
   @@map("defects")
 }
 
@@ -573,4 +584,152 @@ model SprintSnapshot {
   source String
   inputs Json @db.JsonB
   @@map("sprint_snapshots")
+}
+
+// Retain simulated runner inputs and immutable test snapshots with durable job leases.
+model Execution {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique @default(uuid())
+  suiteId String @map("suite_id") @db.Uuid
+  applicationId String @map("application_id") @db.Uuid
+  segmentId String @map("segment_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  releaseId String? @map("release_id") @db.Uuid
+  environmentId String? @map("environment_id") @db.Uuid
+  triggerType String @map("trigger_type")
+  browser String
+  testingType String @map("testing_type")
+  businessUnit String @map("business_unit")
+  vp String
+  squad String
+  pipelineReference String? @map("pipeline_reference")
+  buildNumber String @map("build_number")
+  commitId String @map("commit_id")
+  description String
+  buildSummaryReport String? @map("build_summary_report")
+  status String @default("Queued")
+  scenario String
+  simulated Boolean @default(true)
+  startTime DateTime? @map("start_time") @db.Timestamptz(6)
+  endTime DateTime? @map("end_time") @db.Timestamptz(6)
+  duration Int? 
+  failureReason String? @map("failure_reason")
+  aiFailureAnalysis String? @map("ai_failure_analysis")
+  recommendedRemediation String? @map("recommended_remediation")
+  rerunOfId String? @map("rerun_of_id") @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  suite TestSuite @relation(fields:[suiteId],references:[id],onDelete:Restrict)
+  application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+  segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  rerunOf Execution? @relation("Reruns",fields:[rerunOfId],references:[id],onDelete:Restrict)
+  reruns Execution[] @relation("Reruns")
+  results ExecutionResult[]
+  evidence Evidence[]
+  job Job?
+  favorites ExecutionFavorite[]
+  @@index([applicationId,createdAt])
+  @@index([segmentId])
+  @@index([suiteId,createdAt])
+  @@index([actorId])
+  @@index([rerunOfId])
+  @@index([status,createdAt])
+  @@unique([id, applicationId], map: "executions_result_scope")
+  @@map("executions")
+}
+model ExecutionResult {
+  applicationId String @map("application_id") @db.Uuid
+  id String @id @default(uuid()) @db.Uuid
+  executionId String @map("execution_id") @db.Uuid
+  testId String @map("test_id") @db.Uuid
+  testVersion Int @map("test_version")
+  testKey String @map("test_key")
+  testSummary String @map("test_summary")
+  automationStatus String @map("automation_status")
+  requiredArtifacts String[] @map("required_artifacts")
+  status String @default("NOT_EXECUTED")
+  analysis String @default("Not Started")
+  errorDescription String? @map("error_description")
+  report String?
+  testLink String? @map("test_link")
+  duration Int?
+  flaky Boolean @default(false)
+  defectId String? @map("defect_id") @db.Uuid
+  analysisNotes String @default("") @map("analysis_notes")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  execution Execution @relation(fields:[executionId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
+  test TestCase @relation(fields:[testId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
+  defect Defect? @relation(fields:[defectId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
+  evidence Evidence[]
+  @@unique([executionId,testId])
+  @@index([testId,createdAt])
+  @@map("execution_results")
+}
+model Evidence {
+  id String @id @default(uuid()) @db.Uuid
+  executionId String @map("execution_id") @db.Uuid
+  resultId String? @map("result_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  kind String
+  requirement String?
+  reference String
+  title String
+  mediaType String @map("media_type")
+  checksum String
+  sizeBytes Int @map("size_bytes")
+  validated Boolean @default(true)
+  simulated Boolean @default(true)
+  releaseId String? @map("release_id") @db.Uuid
+  gateId String? @map("gate_id") @db.Uuid
+  governanceId String? @map("governance_id") @db.Uuid
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  execution Execution @relation(fields:[executionId],references:[id],onDelete:Restrict)
+  result ExecutionResult? @relation(fields:[resultId],references:[id],onDelete:Restrict)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  @@unique([executionId,reference])
+  @@index([resultId])
+  @@index([actorId])
+  @@map("evidence")
+}
+model Job {
+  id String @id @default(uuid()) @db.Uuid
+  executionId String @unique @map("execution_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  status String @default("Queued")
+  attempts Int @default(0)
+  maxAttempts Int @default(3) @map("max_attempts")
+  availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(6)
+  leaseUntil DateTime? @map("lease_until") @db.Timestamptz(6)
+  workerId String? @map("worker_id")
+  lastError String? @map("last_error")
+  startedAt DateTime? @map("started_at") @db.Timestamptz(6)
+  endedAt DateTime? @map("ended_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  execution Execution @relation(fields:[executionId],references:[id],onDelete:Restrict)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  @@index([status,availableAt])
+  @@index([actorId])
+  @@map("jobs")
+}
+model WorkerHeartbeat {
+  id String @id
+  seenAt DateTime @map("seen_at") @db.Timestamptz(6)
+  status String
+  @@map("worker_heartbeats")
+}
+model ExecutionFavorite {
+  executionId String @map("execution_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  execution Execution @relation(fields:[executionId],references:[id],onDelete:Restrict)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  @@id([executionId,userId])
+  @@index([userId])
+  @@map("execution_favorites")
 }

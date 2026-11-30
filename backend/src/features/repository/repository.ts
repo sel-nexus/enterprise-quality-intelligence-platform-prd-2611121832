@@ -13,9 +13,12 @@ export const context = {
     },
   },
   owner: { select: { id: true, name: true } },
+  results: { orderBy: { createdAt: "desc" }, take: 1, include: { execution: true } },
 } satisfies Prisma.TestCaseInclude;
 export const suiteContext = {
-  ...context,
+  application: context.application,
+  owner: context.owner,
+  executions: { orderBy: { createdAt: "desc" }, take: 25 },
   memberships: { include: { test: { include: context } } },
 } satisfies Prisma.TestSuiteInclude;
 export type TestRow = Prisma.TestCaseGetPayload<{ include: typeof context }>;

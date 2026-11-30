@@ -1,0 +1,295 @@
+/** Exercise actual session/CSRF HTTP boundary and PostgreSQL execution records. */
+import { it, expect } from "vitest";
+import request from "supertest";
+import { randomUUID } from "node:crypto";
+import { createApp } from "../src/app";
+import { config } from "../src/config";
+import { db } from "../src/db/client";
+import { insuranceId } from "../prisma/seed";
+import { claim } from "../src/platform/jobs";
+import { run } from "../src/features/execution/service";
+/** Authenticate over HTTP and create a real runnable suite. */
+async function fixture(email = "admin@eqip.example") {
+  const app = createApp();
+  const login = await request(app)
+    .post("/api/v1/auth/login")
+    .set("Origin", config.origins[0])
+    .send({ email, password: config.DEV_PASSWORD });
+  expect(login.status).toBe(200);
+  const admin = await db.user.findUniqueOrThrow({
+    where: { email: "admin@eqip.example" },
+  });
+  const application = await db.application.create({
+    data: {
+      name: "HTTP execution",
+      code: randomUUID(),
+      segmentId: insuranceId,
+    },
+  });
+  const test = await db.testCase.create({
+    data: {
+      code: randomUUID(),
+      name: "HTTP contract",
+      type: "ApiTest",
+      testingType: "API",
+      applicationId: application.id,
+      ownerId: admin.id,
+      createdById: admin.id,
+      priority: "Medium",
+      status: "Active",
+      automationStatus: "Manual",
+      framework: "Synthetic",
+      coverageArea: "Contract",
+      portfolio: "CTO",
+      project: "Demo",
+      tags: [],
+      evidenceRequirements: ["Report"],
+    },
+  });
+  const suite = await db.testSuite.create({
+    data: {
+      code: randomUUID(),
+      name: "HTTP suite",
+      type: "SmokeSuite",
+      applicationId: application.id,
+      ownerId: admin.id,
+      executionFrequency: "OnDemand",
+      environmentRequirements: [],
+      testDataRequirements: [],
+      linkedReleaseIds: [],
+      memberships: { create: { testId: test.id } },
+    },
+  });
+  const call = (method: "get" | "post" | "patch", path: string) =>
+    request(app)
+      [method]("/api/v1" + path)
+      .set("Cookie", login.headers["set-cookie"][0])
+      .set("Origin", config.origins[0])
+      .set("X-CSRF-Token", login.body.csrfToken);
+  return {
+    app,
+    call,
+    input: { suiteId: suite.id, applicationId: application.id },
+    login,
+  };
+}
+it("returns 202 persisted queue then actual detail/list/summary/results and evidence", async () => {
+  const f = await fixture();
+  const queued = await f
+    .call("post", "/executions")
+    .send({ ...f.input, scenario: "failed" });
+  expect(queued.status).toBe(202);
+  const id = queued.body.executionId;
+  expect(
+    (await db.job.findUniqueOrThrow({ where: { id: queued.body.jobId } }))
+      .status,
+  ).toBe("Queued");
+  await run((await claim("http"))!);
+  const d = (await f.call("get", `/executions/${id}`)).body;
+  expect(d.status).toBe("Failed");
+  expect(d.buildHistory).toHaveLength(1);
+  expect(
+    (await f.call("get", `/executions?applicationId=${f.input.applicationId}`))
+      .body.total,
+  ).toBe(1);
+  expect(
+    (await f.call("get", `/hth/summary?applicationId=${f.input.applicationId}`))
+      .body.failureRate,
+  ).toBe(100);
+  expect(
+    (await f.call("get", `/evidence?executionId=${id}`)).body.items,
+  ).toHaveLength(1);
+  const result = d.results[0];
+  expect(
+    (
+      await f.call("patch", `/executions/${id}/results/${result.id}`).send({
+        version: result.version,
+        analysis: "In Progress",
+        analysisNotes: "Checking",
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await f.call("patch", `/executions/${id}/results/${result.id}`).send({
+        version: result.version,
+        analysis: "Root-caused",
+        analysisNotes: "Stale",
+      })
+    ).status,
+  ).toBe(409);
+  const evidence = {
+    executionId: id,
+    resultId: result.id,
+    version: d.version,
+    kind: "Report",
+    requirement: "Report",
+    title: "Saved report",
+    reference: "https://simulation.example/artifacts/http.pdf",
+    mediaType: "application/pdf",
+    checksum: "b".repeat(64),
+    sizeBytes: 100,
+  };
+  expect((await f.call("post", "/evidence").send(evidence)).status).toBe(201);
+  expect(await db.evidence.count({ where: { executionId: id } })).toBe(2);
+  expect(
+    (
+      await f
+        .call("post", `/executions/${id}/favorite`)
+        .send({ favorite: true })
+    ).status,
+  ).toBe(200);
+  expect((await f.call("get", `/executions/${id}`)).body.favorite).toBe(true);
+  expect(
+    (await f.call("get", `/suites/${f.input.suiteId}`)).body
+      .lastExecutionResult,
+  ).toBe("Failed");
+});
+it("rejects unsafe inputs, missing parents and evidence before side effects", async () => {
+  const f = await fixture();
+  for (const body of [
+    {},
+    { ...f.input, scenario: "exec" },
+    { ...f.input, description: "<script>" },
+    { ...f.input, environmentId: randomUUID() },
+    { ...f.input, pipelineReference: "https://evil.example/path" },
+  ])
+    expect((await f.call("post", "/executions").send(body)).status).toBe(422);
+  expect((await f.call("get", "/executions?pageSize=101")).status).toBe(422);
+  expect((await f.call("get", `/executions/${randomUUID()}`)).status).toBe(404);
+  const q = await f.call("post", "/executions").send(f.input);
+  const id = q.body.executionId;
+  expect(
+    (await f.call("post", `/executions/${id}/rerun`).send({ version: 1 }))
+      .status,
+  ).toBe(409);
+  for (const reference of [
+    "javascript:alert(1)",
+    "https://simulation.example/../secret",
+    "https://simulation.example/%2e%2e/secret",
+    "https://127.0.0.1/private",
+    "https://user:pass@simulation.example/report",
+    "https://simulation.example/report?token=secret",
+  ]) {
+    expect(
+      (
+        await f.call("post", "/evidence").send({
+          executionId: id,
+          version: 1,
+          kind: "Logs",
+          title: "Bad",
+          reference,
+          mediaType: "text/plain",
+          checksum: "a".repeat(64),
+          sizeBytes: 1,
+        })
+      ).status,
+    ).toBe(422);
+  }
+  expect(await db.evidence.count({ where: { executionId: id } })).toBe(0);
+  await run((await claim("http"))!);
+});
+it("separates View/Execute/Edit and rejects missing CSRF", async () => {
+  const admin = await fixture();
+  const reader = await fixture("reader@eqip.example");
+  expect((await request(admin.app).get("/api/v1/executions")).status).toBe(401);
+  expect(
+    (await reader.call("post", "/executions").send(admin.input)).status,
+  ).toBe(403);
+  expect(
+    (
+      await request(admin.app)
+        .post("/api/v1/executions")
+        .set("Origin", config.origins[0])
+        .set("Cookie", admin.login.headers["set-cookie"][0])
+        .send(admin.input)
+    ).status,
+  ).toBe(403);
+  const q = await admin.call("post", "/executions").send(admin.input);
+  await run((await claim("http"))!);
+  const d = (await admin.call("get", `/executions/${q.body.executionId}`)).body;
+  expect((await reader.call("get", `/executions/${d.id}`)).status).toBe(200);
+  expect(
+    (
+      await reader.call("post", "/evidence").send({
+        executionId: d.id,
+        version: d.version,
+        kind: "Logs",
+        title: "Report",
+        reference: "https://simulation.example/reader.log",
+        mediaType: "text/plain",
+        checksum: "a".repeat(64),
+        sizeBytes: 1,
+      })
+    ).status,
+  ).toBe(403);
+});
+it("hides genuinely persisted other-segment detail/evidence/summary from reader", async () => {
+  const f = await fixture();
+  const other = await db.segment.create({ data: { name: randomUUID() } });
+  await db.application.update({
+    where: { id: f.input.applicationId },
+    data: { segmentId: other.id },
+  });
+  const q = await f.call("post", "/executions").send(f.input);
+  expect(q.status).toBe(202);
+  await run((await claim("http"))!);
+  const reader = await fixture("reader@eqip.example");
+  const id = q.body.executionId;
+  expect((await reader.call("get", `/executions/${id}`)).status).toBe(404);
+  expect((await reader.call("get", `/evidence?executionId=${id}`)).status).toBe(
+    404,
+  );
+  expect(
+    (await reader.call("get", `/executions?segmentId=${other.id}`)).body.total,
+  ).toBe(0);
+  expect(
+    (await reader.call("get", `/hth/summary?segmentId=${other.id}`)).body.total,
+  ).toBe(0);
+  expect(
+    (await reader.call("post", `/executions/${id}/rerun`).send({ version: 3 }))
+      .status,
+  ).toBe(404);
+});
+
+it("accepts every inventory filter, rejects unknown filters and returns typed trend/results", async () => {
+  const f = await fixture();
+  const q = await f
+    .call("post", "/executions")
+    .send({
+      ...f.input,
+      businessUnit: "Synthetic",
+      vp: "VP",
+      squad: "Squad",
+      buildNumber: "scope-42",
+    });
+  expect(q.status).toBe(202);
+  await run((await claim("filters"))!);
+  const query = new URLSearchParams({
+    ...f.input,
+    segmentId: insuranceId,
+    q: "scope-42",
+    businessUnit: "Synthetic",
+    vp: "VP",
+    squad: "Squad",
+    status: "Passed",
+    startDate: "2020-01-01T00:00:00Z",
+    endDate: "2099-01-01T00:00:00Z",
+    page: "1",
+    pageSize: "1",
+    sort: "buildNumber",
+    direction: "asc",
+  });
+  const list = await f.call("get", `/executions?${query}`);
+  expect(list.status).toBe(200);
+  expect(list.body.total).toBe(1);
+  expect(list.body.items[0].results[0].applicationId).toBe(
+    f.input.applicationId,
+  );
+  const summary = await f.call("get", `/hth/summary?${query}`);
+  expect(summary.status).toBe(200);
+  expect(summary.body.daily).toHaveLength(7);
+  expect(summary.body.trends.total.series).toHaveLength(7);
+  expect((await f.call("get", "/hth/summary?unknown=1")).status).toBe(422);
+  expect((await f.call("get", "/evidence")).status).toBe(422);
+});
