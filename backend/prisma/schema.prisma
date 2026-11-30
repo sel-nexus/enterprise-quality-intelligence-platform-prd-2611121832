@@ -69,6 +69,7 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+  schedules Schedule[]
   id String @id @default(uuid()) @db.Uuid
   code String @unique @default(uuid())
   name String
@@ -150,6 +151,7 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  schedules Schedule[]
   id String @id @default(uuid()) @db.Uuid
   name String
   email String @unique
@@ -415,6 +417,7 @@ model TestVersion {
   @@map("test_versions")
 }
 model TestSuite {
+  schedules Schedule[]
   id String @id @default(uuid()) @db.Uuid
   code String @unique
   name String
@@ -588,6 +591,10 @@ model SprintSnapshot {
 
 // Retain simulated runner inputs and immutable test snapshots with durable job leases.
 model Execution {
+  scheduleId String? @map("schedule_id") @db.Uuid
+  scheduledFor DateTime? @map("scheduled_for") @db.Timestamptz(6)
+  schedule Schedule? @relation(fields:[scheduleId],references:[id],onDelete:Restrict)
+  @@unique([scheduleId, scheduledFor])
   id String @id @default(uuid()) @db.Uuid
   code String @unique @default(uuid())
   suiteId String @map("suite_id") @db.Uuid
@@ -698,6 +705,7 @@ model Evidence {
   @@map("evidence")
 }
 model Job {
+  retryDelayMs Int? @map("retry_delay_ms")
   id String @id @default(uuid()) @db.Uuid
   executionId String @unique @map("execution_id") @db.Uuid
   actorId String @map("actor_id") @db.Uuid
@@ -732,4 +740,38 @@ model ExecutionFavorite {
   @@id([executionId,userId])
   @@index([userId])
   @@map("execution_favorites")
+}
+
+model Schedule {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  applicationId String @map("application_id") @db.Uuid
+  suiteId String @map("suite_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  environment String
+  frequency String
+  timezone String
+  startTime DateTime @map("start_time") @db.Timestamptz(6)
+  endTime DateTime? @map("end_time") @db.Timestamptz(6)
+  triggerType String @map("trigger_type")
+  status String @default("Active")
+  lastRun DateTime? @map("last_run") @db.Timestamptz(6)
+  nextRun DateTime? @map("next_run") @db.Timestamptz(6)
+  notificationRules String[] @map("notification_rules")
+  failureHandling String @map("failure_handling")
+  retryLimit Int @map("retry_limit")
+  retryDelayMs Int @map("retry_delay_ms")
+  scenario String @default("passed")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+  suite TestSuite @relation(fields:[suiteId],references:[id],onDelete:Restrict)
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+  executions Execution[]
+  @@index([status,nextRun])
+  @@index([applicationId])
+  @@index([suiteId])
+  @@index([ownerId])
+  @@map("schedules")
 }

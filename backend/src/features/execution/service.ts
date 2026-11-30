@@ -1,4 +1,5 @@
 /** Persist simulation submissions, scoped results and validated evidence with audit. */
+import { completed, runnerAuthorized } from "../scheduling/service";
 import { Job } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { Actor } from "../../types/contracts";
@@ -491,6 +492,7 @@ export async function run(job: Job) {
     await r.unitOfWork(async (tx) => {
       await fence(tx, job);
       const row = await r.runnerExecution(tx, job.executionId);
+      if(row.scheduleId) await runnerAuthorized(tx,row.scheduleId);
       await workerAuthorized(tx, job, row.application);
       s.scenario.parse(row.scenario);
       await r.startExecution(tx, row);
@@ -504,6 +506,7 @@ export async function run(job: Job) {
     await r.unitOfWork(async (tx) => {
       await fence(tx, job);
       const row = await r.runnerExecution(tx, job.executionId);
+      if(row.scheduleId) await runnerAuthorized(tx,row.scheduleId);
       await workerAuthorized(tx, job, row.application);
       if (row.scenario === "runnerFailure")
         throw new Error("Simulated runner failure");
@@ -556,6 +559,7 @@ export async function run(job: Job) {
           : null,
         version: { increment: 1 },
       });
+      await completed(tx,row.id,blocked ? "Blocked" : failed ? "Failed" : "Passed");
       await r.completeJob(tx, job.id);
       await audit(tx, "ExecutionCompleted", job.id, job.actorId, row.id);
     }, "ReadCommitted");

@@ -3,6 +3,7 @@ import { Prisma, Job } from "@prisma/client";
 import { db } from "../db/client";
 import { config } from "../config";
 import { audit } from "./audit";
+import { completed } from "../features/scheduling/service";
 import { AppError } from "../middleware/errors";
 /** Enqueue within the execution creation transaction. */
 export async function enqueue(
@@ -40,6 +41,7 @@ export async function claim(workerId: string): Promise<Job | null> {
           version: { increment: 1 },
         },
       });
+      await completed(tx,old.executionId,"Failed");
       await audit(tx, "JobFailed", old.id, old.actorId, old.executionId);
       return null;
     }
@@ -80,7 +82,7 @@ export async function fail(job: Job, message: string, permanent = false) {
       where: { id: job.id },
       data: {
         status: retry ? "Queued" : "Failed",
-        availableAt: new Date(Date.now() + config.JOB_RETRY_MS * job.attempts),
+        availableAt: new Date(Date.now() + (job.retryDelayMs ?? config.JOB_RETRY_MS) * job.attempts),
         leaseUntil: null,
         workerId: null,
         lastError: message,
@@ -96,6 +98,7 @@ export async function fail(job: Job, message: string, permanent = false) {
         version: { increment: 1 },
       },
     });
+    if(!retry) await completed(tx,job.executionId,"Failed");
     await audit(
       tx,
       retry ? "JobRetryQueued" : "JobFailed",

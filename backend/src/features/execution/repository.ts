@@ -494,3 +494,7 @@ export function completeJob(tx: Transaction, id: string) {
     },
   });
 }
+
+/** Insert schedule-specific retry bounds in the occurrence transaction. */
+export function insertScheduledJob(tx:Transaction,executionId:string,actorId:string,maxAttempts:number,retryDelayMs:number){return tx.job.create({data:{executionId,actorId,maxAttempts,retryDelayMs}});}
+

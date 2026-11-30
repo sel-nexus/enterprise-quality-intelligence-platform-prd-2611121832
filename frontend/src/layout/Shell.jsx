@@ -30,6 +30,7 @@ export function Shell({ children }) {
         <BrandLogo />
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
+          <Link to="/scheduling" aria-current={location.pathname === "/scheduling" ? "page" : undefined}>Scheduling and automation</Link>
           <Link
             to="/executions"
             aria-current={

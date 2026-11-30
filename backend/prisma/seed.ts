@@ -164,14 +164,14 @@ export async function seed(): Promise<void> {
           create: { roleId: role.id, resource: "identity", permission },
         });
       // Connected assets reuse exact application grants, never a competing grant.
-      for (const resource of ["applications", "segments", "repository", "execution"]) {
+      for (const resource of ["applications", "segments", "repository", "execution", "scheduling"]) {
         const maintainers = [
           "Application Owner",
           "Product Owner",
           "Quality Engineering Manager",
           "Director Quality Engineering",
         ];
-        const grants = resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
+        const grants = resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
           ? name === "Platform Administrator" ? ["View", "Create", "Edit", "Approve"] : ["Quality Engineering Manager", "Director Quality Engineering", "Release Manager"].includes(name) ? ["View", "Approve"] : ["Quality Engineer", "Automation Engineer", "SDET"].includes(name) ? ["View", "Create", "Edit"] : ["View"]
           : name === "Platform Administrator"
             ? ["View", "Create", "Edit", "Delete"]

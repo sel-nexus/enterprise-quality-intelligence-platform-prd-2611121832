@@ -5,10 +5,12 @@ import { db } from "./db/client";
 import { bootstrap } from "./db/bootstrap";
 import { config } from "./config";
 import { claim, heartbeat } from "./platform/jobs";
+import { scanDue } from "./features/scheduling/service";
 import { run } from "./features/execution/service";
 /** Process one durable claim, returning whether work was found. */
 export async function tick(id: string) {
   await heartbeat(id);
+  await scanDue();
   const job = await claim(id);
   if (!job) return false;
   await run(job);

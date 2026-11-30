@@ -1,5 +1,5 @@
 /** Verify durable runner branches using real PostgreSQL claims and rereads. */
-import { it, expect } from "vitest";
+import { it, expect, beforeEach, afterEach } from "vitest";
 import { randomUUID } from "node:crypto";
 import { db } from "../src/db/client";
 import { login, resolveSession } from "../src/features/identity/service";
@@ -7,6 +7,18 @@ import { config } from "../src/config";
 import { insuranceId } from "../prisma/seed";
 import * as service from "../src/features/execution/service";
 import * as jobs from "../src/platform/jobs";
+import * as scheduling from "../src/features/scheduling/service";
+/** Retire only retained schedule fixtures; never suppress unrelated application schedules. */
+async function retireFixtureSchedules() {
+  await db.schedule.updateMany({
+    where: {
+      application: { name: { in: ["Scheduling test", "Execution test"] } },
+    },
+    data: { status: "Disabled", nextRun: null },
+  });
+}
+beforeEach(retireFixtureSchedules);
+afterEach(retireFixtureSchedules);
 /** Create independent runnable suite and current authenticated actor. */
 export async function fixture() {
   const auth = await login(
@@ -331,6 +343,67 @@ it("functional worker tick persists heartbeat, processes queued work and reports
       })
     ).status,
   ).toBe("Running");
+});
+
+it("worker tick queues a due schedule alongside a job and reports idle only after persisted queue drains", async () => {
+  const { tick } = await import("../src/worker");
+  const f = await fixture();
+  const schedule = await scheduling.create(
+    f.actor,
+    {
+      ...f.input,
+      name: "One-shot tick fixture",
+      ownerId: f.actor.userId,
+      environment: "Synthetic QA",
+      frequency: "Once",
+      timezone: "UTC",
+      startTime: new Date(Date.now() + 60000).toISOString(),
+    },
+    "tick-schedule",
+  );
+  const due = new Date(Date.now() - 1000);
+  await db.schedule.update({
+    where: { id: schedule.id },
+    data: { startTime: due, nextRun: due },
+  });
+  const manual = await service.create(f.actor, f.input, "tick-manual");
+  const worker = randomUUID();
+  expect(await tick(worker)).toBe(true);
+  expect(
+    (await db.job.findUniqueOrThrow({ where: { id: manual.jobId } })).status,
+  ).toBe("Completed");
+  const stored = await db.schedule.findUniqueOrThrow({
+    where: { id: schedule.id },
+    include: { executions: { include: { job: true, results: true } } },
+  });
+  expect(stored).toMatchObject({ lastRun: due, nextRun: null, version: 2 });
+  expect(stored.executions).toHaveLength(1);
+  expect(stored.executions[0]).toMatchObject({
+    scheduledFor: due,
+    status: "Queued",
+    job: { status: "Queued" },
+  });
+  expect(await tick(worker)).toBe(true);
+  const completed = await db.execution.findUniqueOrThrow({
+    where: { id: stored.executions[0].id },
+    include: { job: true, results: true },
+  });
+  expect(completed).toMatchObject({
+    status: "Passed",
+    job: { status: "Completed" },
+  });
+  expect(completed.results[0].status).toBe("PASSED");
+  expect(
+    await db.job.count({ where: { status: { in: ["Queued", "Running"] } } }),
+  ).toBe(0);
+  expect(await tick(worker)).toBe(false);
+  expect(await db.execution.count({ where: { scheduleId: schedule.id } })).toBe(
+    1,
+  );
+  expect(
+    (await db.schedule.findUniqueOrThrow({ where: { id: schedule.id } }))
+      .nextRun,
+  ).toBeNull();
 });
 
 it("concurrent claims yield exactly one owner and no duplicate completion", async () => {
@@ -721,7 +794,10 @@ it("named scoped reads fail closed and personal favorites are idempotent and iso
     scopes: [],
   };
   expect(await service.list(hidden, {})).toMatchObject({ items: [], total: 0 });
-  const deniedScopes = { ...hidden, scopes: f.actor.scopes.map((scope) => ({ ...scope, permissions: [] })) };
+  const deniedScopes = {
+    ...hidden,
+    scopes: f.actor.scopes.map((scope) => ({ ...scope, permissions: [] })),
+  };
   expect(await service.list(deniedScopes, {})).toMatchObject({
     items: [],
     total: 0,
