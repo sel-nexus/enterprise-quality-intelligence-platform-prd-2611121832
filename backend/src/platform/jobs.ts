@@ -119,3 +119,6 @@ export async function heartbeat(id: string, status = "Running") {
 
 /** Process managed simulation work before claiming execution jobs. */
 export async function managedTick(workerId:string){const integrations=await import("../features/integrations/service");await integrations.scanDue();await integrations.collectWorkflowEvents();await integrations.deliver();return integrations.tick(workerId);}
+
+/** Process a governed persisted inference claim without domain mutation. */
+export async function agentsTick(workerId:string){const agents=await import("../features/agents/service");return agents.tick(workerId);}

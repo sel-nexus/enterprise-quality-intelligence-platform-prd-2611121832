@@ -1,3 +1,4 @@
+import { metrics as agentMetrics } from "../agents/repository";
 /** Calculate transparent metrics with a closed decimal formula registry. */
 import { Prisma, MetricDefinition } from "@prisma/client";
 import { RequestHandler } from "express";
@@ -643,6 +644,7 @@ export interface DashboardResult {
     type: string;
     href: string;
   }[];
+  agentMetrics: Awaited<ReturnType<typeof agentMetrics>>;
   futureCapabilities: { agents: string; demand: string };
 }
 export async function dashboard(
@@ -1096,8 +1098,9 @@ export async function dashboard(
           type: "Rule-based, not AI inference",
           href: x.drilldown,
         })),
+      agentMetrics: await agentMetrics(tx, a, q),
       futureCapabilities: {
-        agents: "Unavailable until governed agents",
+        agents: "Persisted SIMULATED runs and human review; uncalibrated acceptance ratio",
         demand: "Unavailable until demand/reporting slices",
       },
     };

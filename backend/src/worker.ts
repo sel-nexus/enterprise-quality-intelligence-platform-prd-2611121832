@@ -4,7 +4,7 @@ import { setTimeout } from "node:timers/promises";
 import { db } from "./db/client";
 import { bootstrap } from "./db/bootstrap";
 import { config } from "./config";
-import { claim, heartbeat, managedTick } from "./platform/jobs";
+import { claim, heartbeat, managedTick, agentsTick } from "./platform/jobs";
 import { scanDue } from "./features/scheduling/service";
 import { run } from "./features/execution/service";
 /** Process one durable claim, returning whether work was found. */
@@ -12,6 +12,7 @@ export async function tick(id: string) {
   await heartbeat(id);
   await scanDue();
   if(await managedTick(id))return true;
+  if(await agentsTick(id))return true;
   const job = await claim(id);
   if (!job) return false;
   await run(job);

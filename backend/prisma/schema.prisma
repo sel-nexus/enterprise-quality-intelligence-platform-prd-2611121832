@@ -83,6 +83,9 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+  agents Agent[]
+  agentRuns AgentRun[]
+
  metricObservations MetricObservation[]
  usageEvents UsageEvent[]
  deployments Deployment[]
@@ -182,6 +185,10 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  promptVersions PromptVersion[]
+  agentRuns AgentRun[]
+  recommendationReviews Recommendation[]
+
  metricHistory MetricConfigHistory[]
  metricObservations MetricObservation[]
  usageEvents UsageEvent[]
@@ -266,6 +273,8 @@ model UserScope {
   @@map("user_scopes")
 }
 model Session {
+  agentRuns AgentRun[]
+
   id String @id @default(uuid()) @db.Uuid
   userId String @map("user_id") @db.Uuid
   tokenHash String @unique @map("token_hash")
@@ -1851,4 +1860,124 @@ model IntelligenceUsageOutbox {
  @@index([applicationId,occurredAt])
  @@index([transactionId,sourceId])
  @@map("intelligence_usage_outbox")
+}
+
+model Agent {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ name String
+ type String
+ purpose String
+ status String @default("Idle")
+ applicationId String @map("application_id") @db.Uuid
+ confidenceThreshold Float @default(0.75) @map("confidence_threshold")
+ policyVersion Int @default(1) @map("policy_version")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ prompts PromptVersion[]
+ runs AgentRun[]
+ @@index([applicationId,status])
+ @@map("agents")
+}
+model PromptVersion {
+ id String @id @default(uuid()) @db.Uuid
+ agentId String @map("agent_id") @db.Uuid
+ version Int
+ content String
+ reason String
+ actorId String @map("actor_id") @db.Uuid
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ agent Agent @relation(fields:[agentId],references:[id],onDelete:Restrict)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ runs AgentRun[]
+ @@unique([agentId,version])
+ @@index([actorId])
+ @@map("prompt_versions")
+}
+model AgentRun {
+ id String @id @default(uuid()) @db.Uuid
+ agentId String @map("agent_id") @db.Uuid
+ applicationId String @map("application_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ sessionId String? @map("session_id") @db.Uuid
+ promptVersionId String @map("prompt_version_id") @db.Uuid
+ agentVersion Int @map("agent_version")
+ applicationVersion Int @map("application_version")
+ policyVersion Int @map("policy_version")
+ confidenceThreshold Float @map("confidence_threshold")
+ capability String
+ input String
+ status String @default("Queued")
+ simulated Boolean @default(true)
+ confidence Float?
+ policyCompliant Boolean? @map("policy_compliant")
+ output Json?
+ attempts Int @default(0)
+ maxAttempts Int @default(3) @map("max_attempts")
+ workerId String? @map("worker_id")
+ leaseUntil DateTime? @map("lease_until") @db.Timestamptz(6)
+ availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(6)
+ lastError String? @map("last_error")
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ endedAt DateTime? @map("ended_at") @db.Timestamptz(6)
+ version Int @default(1)
+ agent Agent @relation(fields:[agentId],references:[id],onDelete:Restrict)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ session Session? @relation(fields:[sessionId],references:[id],onDelete:SetNull)
+ promptVersion PromptVersion @relation(fields:[promptVersionId],references:[id],onDelete:Restrict)
+ recommendation Recommendation?
+ critics CriticFinding[]
+ criticRun AgentCriticRun?
+ @@index([applicationId,createdAt])
+ @@index([agentId,createdAt])
+ @@index([actorId])
+ @@index([sessionId])
+ @@index([promptVersionId])
+ @@index([status,availableAt,createdAt])
+ @@map("agent_runs")
+}
+model Recommendation {
+ id String @id @default(uuid()) @db.Uuid
+ runId String @unique @map("run_id") @db.Uuid
+ summary String
+ proposal Json
+ status String @default("Review")
+ escalated Boolean @default(false)
+ reviewerId String? @map("reviewer_id") @db.Uuid
+ reviewReason String? @map("review_reason")
+ reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+ appliedEntityId String? @map("applied_entity_id") @db.Uuid
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ run AgentRun @relation(fields:[runId],references:[id],onDelete:Restrict)
+ reviewer User? @relation(fields:[reviewerId],references:[id],onDelete:Restrict)
+ @@index([reviewerId])
+ @@index([status,createdAt])
+ @@map("recommendations")
+}
+model AgentCriticRun {
+ id String @id @default(uuid()) @db.Uuid
+ runId String @unique @map("run_id") @db.Uuid
+ engine String @default("DeterministicPolicyCritic")
+ engineVersion Int @default(1) @map("engine_version")
+ policyVersion Int @map("policy_version")
+ result Json @db.JsonB
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ run AgentRun @relation(fields:[runId],references:[id],onDelete:Restrict)
+ @@map("agent_critic_runs")
+}
+model CriticFinding {
+ id String @id @default(uuid()) @db.Uuid
+ runId String @map("run_id") @db.Uuid
+ kind String
+ severity String
+ message String
+ blocking Boolean
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ run AgentRun @relation(fields:[runId],references:[id],onDelete:Restrict)
+ @@unique([runId,kind])
+ @@map("critic_findings")
 }

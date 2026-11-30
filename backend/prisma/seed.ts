@@ -1,3 +1,4 @@
+import { catalog as agentCatalog } from "../src/features/agents/schema";
 import { baseline as metricBaseline } from "../src/features/intelligence/service";
 import { catalog, triggers } from "../src/features/integrations/schema";
 import { baseline } from "../src/features/releases/service";
@@ -127,7 +128,7 @@ export async function seedExecution(tx: Prisma.TransactionClient): Promise<void>
  }
 }
 export const insuranceId = "10000000-0000-4000-8000-000000000001";
-/** Populate missing references and three explicit synthetic accounts. */
+/** Populate missing references and explicit synthetic accounts without replacing existing policy. */
 export async function seed(): Promise<void> {
   if (config.NODE_ENV === "production")
     throw new Error("Synthetic seed is forbidden in production");
@@ -218,7 +219,9 @@ export async function seed(): Promise<void> {
       ["admin@eqip.example", "Alex Morgan", "Platform Administrator"],
       ["reader@eqip.example", "Jordan Lee", "Read Only User"],
       ["reviewer@eqip.example", "Synthetic Repository Reviewer", "Release Manager"],
+      ["agents-reviewer@eqip.example", "Synthetic Agents Reviewer", "Quality Engineering Manager"],
     ]) {
+      if (email === "agents-reviewer@eqip.example" && !(await tx.application.findFirst({ where: { id: syntheticAssetApps[0].id, code: syntheticAssetApps[0].code, description: syntheticAppMarker, segmentId: insuranceId } }))) continue;
       const role = await tx.role.findUniqueOrThrow({
         where: { name: roleName },
       });
@@ -234,23 +237,25 @@ export async function seed(): Promise<void> {
           manager: "Synthetic QE Leadership",
         },
       });
+      const applicationId = email === "agents-reviewer@eqip.example" ? syntheticAssetApps[0].id : null;
       if (
         !(await tx.userScope.findFirst({
           where: {
             userId: user.id,
             segmentId: insuranceId,
-            applicationId: null,
+            applicationId,
           },
         }))
       )
         await tx.userScope.create({
-          data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
+          data: { userId: user.id, roleId: role.id, segmentId: insuranceId, applicationId },
         });
     }
     await seedIntegrations(tx);
     if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); await seedTestdata(tx); await seedReleases(tx); }
     await seedProduction(tx);
     await seedIntelligence(tx);
+    await seedAgents(tx);
   });
 }
 if (require.main === module)
@@ -298,4 +303,15 @@ export async function seedProduction(tx:Prisma.TransactionClient){
 export async function seedIntelligence(tx:Prisma.TransactionClient){
  for(const data of metricBaseline()) {const def=await tx.metricDefinition.upsert({where:{key:data.key},update:{},create:data});await tx.metricConfigHistory.upsert({where:{definitionId_version:{definitionId:def.id,version:1}},update:{},create:{definitionId:def.id,version:1,effectiveFrom:def.effectiveFrom,snapshot:JSON.parse(JSON.stringify(def)),reason:"Configurable development baseline, not authoritative enterprise formula"}});}
  for(const role of await tx.role.findMany())for(const permission of role.name==="Platform Administrator"?["View","Configure"]:["View"])await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"intelligence",permission}},update:{},create:{roleId:role.id,resource:"intelligence",permission}});
+}
+
+/** Add only missing agent grants and demo catalog; preserve existing policy and configuration. */
+export async function seedAgents(tx:Prisma.TransactionClient){
+ for(const role of await tx.role.findMany()){
+ const permissions=role.name==="Platform Administrator"?["View","Configure","Execute","Approve"]:["Quality Engineering Manager","Director Quality Engineering","AVP Quality Engineering","VP Quality Engineering"].includes(role.name)?["View","Execute","Approve"]:["Quality Engineer","Automation Engineer","SDET"].includes(role.name)?["View","Execute"]:["View"];
+ for(const permission of permissions)await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"agents",permission}},update:{},create:{roleId:role.id,resource:"agents",permission}});
+ }
+ const app=await tx.application.findFirst({where:{id:syntheticAssetApps[0].id,description:syntheticAppMarker}});
+ const actor=await tx.user.findUnique({where:{email:"admin@eqip.example"}});if(!app||!actor)return;
+ for(let i=0;i<agentCatalog.length;i++){const [name,purpose]=agentCatalog[i];const code=`EQIP-AGENT-${i+1}`;if(await tx.agent.findUnique({where:{code}}))continue;const agent=await tx.agent.create({data:{code,name,type:name,purpose,applicationId:app.id,status:"Active"}});await tx.promptVersion.create({data:{agentId:agent.id,version:1,content:"Analyze recorded scoped facts only; mandatory human review.",reason:"Synthetic initial template",actorId:actor.id}});}
 }

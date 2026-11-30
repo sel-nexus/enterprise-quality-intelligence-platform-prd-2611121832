@@ -1,3 +1,4 @@
+import { WorkforceMetrics } from "../agents/AgentsPage";
 /** Render role-oriented evidence scorecards and attributable configuration workflows. */
 import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -1033,6 +1034,7 @@ export default function IntelligencePage({ defaultView }) {
             {!data.applications.length && (
               <p role="status">No applications match this authorized scope.</p>
             )}
+            <WorkforceMetrics metrics={data.agentMetrics} />
             {selected && (
               <Definition
                 key={`${selected.id}:${selected.version}`}

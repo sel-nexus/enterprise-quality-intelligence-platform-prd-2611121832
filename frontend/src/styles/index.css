@@ -388,3 +388,9 @@
 .production-detail { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }
 .production-detail dt { font-weight:600; }
 .production-detail dd { margin:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+
+/* Preserve Vital Integrity spacing and flat responsive agent surfaces. */
+.agent-grid, .agent-metrics, .agent-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-block: 24px; }
+.agents-page .card { overflow-wrap: anywhere; }
+.agent-form { max-width: 720px; margin-block: 24px; }
+.agents-page .actions { flex-wrap: wrap; gap: 8px; }

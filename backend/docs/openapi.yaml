@@ -16150,6 +16150,769 @@
           }
         }
       }
+    },
+    "/agents": {
+      "get": {
+        "summary": "GET persisted governed /agents",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentListDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST persisted governed /agents",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{id}": {
+      "get": {
+        "summary": "GET persisted governed /agents/{id}",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDetailDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        }
+      },
+      "patch": {
+        "summary": "PATCH persisted governed /agents/{id}",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prompts": {
+      "get": {
+        "summary": "GET persisted governed /prompts",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptListDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST persisted governed /prompts",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptVersionDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPromptCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runs": {
+      "get": {
+        "summary": "GET persisted governed /agent-runs",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunListDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        }
+      },
+      "post": {
+        "summary": "POST persisted governed /agent-runs",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSubmissionDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRunCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runs/{id}": {
+      "get": {
+        "summary": "GET persisted governed /agent-runs/{id}",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunDetailDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        }
+      }
+    },
+    "/recommendations": {
+      "get": {
+        "summary": "GET persisted governed /recommendations",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationListDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        }
+      }
+    },
+    "/recommendations/{id}/review": {
+      "post": {
+        "summary": "POST persisted governed /recommendations/{id}/review",
+        "description": "Deterministic SIMULATED relational analysis only; no live AI, calibrated probabilities, causality, graph or demand provider. Source grants checked independently; outputs/proposals require human review. Separate immutable versioned deterministic critic run is mandatory. Risk escalation is persisted InApp only to scoped EQE leader roles with agents View+Approve.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped persisted result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Current session required"
+          },
+          "403": {
+            "description": "Scoped grant, origin or CSRF denied; self-review forbidden"
+          },
+          "404": {
+            "description": "Missing or invisible record"
+          },
+          "409": {
+            "description": "Version, policy, critic, foreign key or final decision conflict"
+          },
+          "422": {
+            "description": "Invalid bounded input or scope mismatch"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentReview"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -34843,6 +35606,2026 @@
               "$ref": "#/components/schemas/IntelligenceJsonValue"
             }
           }
+        ]
+      },
+      "AgentCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Planning & Design Agent",
+              "Test Case Generation Agent",
+              "Execution Agent",
+              "Autonomous Exploration Test Agent",
+              "Critic Agent",
+              "Test Data Agent",
+              "Quality Intelligence Agent",
+              "Release Readiness Agent"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Idle",
+              "Learning",
+              "Disabled"
+            ]
+          },
+          "confidenceThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "type",
+          "purpose",
+          "applicationId"
+        ]
+      },
+      "AgentPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Planning & Design Agent",
+              "Test Case Generation Agent",
+              "Execution Agent",
+              "Autonomous Exploration Test Agent",
+              "Critic Agent",
+              "Test Data Agent",
+              "Quality Intelligence Agent",
+              "Release Readiness Agent"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Idle",
+              "Learning",
+              "Disabled"
+            ]
+          },
+          "confidenceThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "AgentPromptCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "content": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000,
+            "description": "Trimmed bounded data, never executed. Injection/control patterns rejected; sensitive identifiers masked before persistence."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000,
+            "description": "Trimmed bounded data, never executed. Injection/control patterns rejected; sensitive identifiers masked before persistence."
+          }
+        },
+        "required": [
+          "agentId",
+          "version",
+          "content",
+          "reason"
+        ]
+      },
+      "AgentRunCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "Natural Language Search",
+              "Ask EQIP",
+              "Release Risk Prediction",
+              "Defect Escape Prediction",
+              "Regression Risk Prediction",
+              "Test Coverage Gap Detection",
+              "Duplicate Test Detection",
+              "Flaky Test Detection",
+              "Root Cause Analysis",
+              "Executive Summary Generation",
+              "Recommended Next Actions",
+              "Test Optimization Recommendations",
+              "Automation Candidate Recommendations",
+              "Production Risk Forecasting"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000,
+            "description": "Trimmed bounded data, never executed. Injection/control patterns rejected; sensitive identifiers masked before persistence."
+          },
+          "promptVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "agentId",
+          "applicationId",
+          "version",
+          "capability",
+          "prompt"
+        ]
+      },
+      "AgentReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "Accepted",
+              "Rejected",
+              "Escalated"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000,
+            "description": "Trimmed bounded data, never executed. Injection/control patterns rejected; sensitive identifiers masked before persistence."
+          }
+        },
+        "required": [
+          "version",
+          "decision",
+          "reason"
+        ]
+      },
+      "Agent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 60
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Planning & Design Agent",
+              "Test Case Generation Agent",
+              "Execution Agent",
+              "Autonomous Exploration Test Agent",
+              "Critic Agent",
+              "Test Data Agent",
+              "Quality Intelligence Agent",
+              "Release Readiness Agent"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Idle",
+              "Learning",
+              "Disabled"
+            ]
+          },
+          "confidenceThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type",
+          "purpose",
+          "applicationId",
+          "status",
+          "confidenceThreshold",
+          "version",
+          "policyVersion",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AgentQueued": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued"
+            ]
+          },
+          "simulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "runId",
+          "status",
+          "simulated"
+        ]
+      },
+      "AgentDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confidenceThreshold": {
+            "type": "number"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type",
+          "purpose",
+          "status",
+          "applicationId",
+          "confidenceThreshold",
+          "policyVersion",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PromptVersionDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "content": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "version",
+          "content",
+          "reason",
+          "actorId",
+          "createdAt"
+        ]
+      },
+      "AgentRunDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "promptVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentVersion": {
+            "type": "integer"
+          },
+          "applicationVersion": {
+            "type": "integer"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "confidenceThreshold": {
+            "type": "number"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "policyCompliant": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "output": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentOutputDTO"
+              }
+            ],
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "type": "integer"
+          },
+          "workerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "leaseUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "availableAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "applicationId",
+          "actorId",
+          "sessionId",
+          "promptVersionId",
+          "agentVersion",
+          "applicationVersion",
+          "policyVersion",
+          "confidenceThreshold",
+          "capability",
+          "input",
+          "status",
+          "simulated",
+          "confidence",
+          "policyCompliant",
+          "output",
+          "attempts",
+          "maxAttempts",
+          "workerId",
+          "leaseUntil",
+          "availableAt",
+          "lastError",
+          "createdAt",
+          "endedAt",
+          "version"
+        ]
+      },
+      "RecommendationDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/AgentProposalDTO",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "status": {
+            "type": "string"
+          },
+          "escalated": {
+            "type": "boolean"
+          },
+          "reviewerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reviewReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "appliedEntityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "summary",
+          "proposal",
+          "status",
+          "escalated",
+          "reviewerId",
+          "reviewReason",
+          "reviewedAt",
+          "appliedEntityId",
+          "version",
+          "createdAt"
+        ]
+      },
+      "CriticFindingDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "kind",
+          "severity",
+          "message",
+          "blocking",
+          "createdAt"
+        ]
+      },
+      "AgentCriticRunDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "engineVersion": {
+            "type": "integer"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "enum": [
+                  "SIMULATED"
+                ]
+              },
+              "policy": {
+                "type": "string"
+              },
+              "engineVersion": {
+                "type": "integer"
+              },
+              "sourcePermissionCompliant": {
+                "type": "boolean"
+              },
+              "evidenceAvailable": {
+                "type": "boolean"
+              },
+              "thresholdPassed": {
+                "type": "boolean"
+              },
+              "blocking": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "label",
+              "policy",
+              "engineVersion",
+              "sourcePermissionCompliant",
+              "evidenceAvailable",
+              "thresholdPassed",
+              "blocking"
+            ],
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "engine",
+          "engineVersion",
+          "policyVersion",
+          "result",
+          "createdAt"
+        ]
+      },
+      "AgentRatioDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number",
+            "nullable": true
+          },
+          "numerator": {
+            "type": "integer"
+          },
+          "denominator": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "numerator",
+          "denominator"
+        ]
+      },
+      "AgentComplianceRatioDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number",
+            "nullable": true
+          },
+          "numerator": {
+            "type": "integer"
+          },
+          "denominator": {
+            "type": "integer"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "numerator",
+          "denominator",
+          "formula",
+          "provenance"
+        ]
+      },
+      "AgentMetricsDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "integer"
+          },
+          "executionsToday": {
+            "type": "integer"
+          },
+          "executionsWeekly": {
+            "type": "integer"
+          },
+          "tasksCompletedToday": {
+            "type": "integer"
+          },
+          "queueDepth": {
+            "type": "integer"
+          },
+          "criticFindings": {
+            "type": "integer"
+          },
+          "autonomousTestDiscoveries": {
+            "type": "integer"
+          },
+          "promptPolicyCompliance": {
+            "type": "integer"
+          },
+          "accuracy": {
+            "$ref": "#/components/schemas/AgentRatioDTO"
+          },
+          "trend": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "previous": {
+                "type": "number",
+                "nullable": true
+              },
+              "delta": {
+                "type": "number",
+                "nullable": true
+              }
+            },
+            "required": [
+              "previous",
+              "delta"
+            ]
+          },
+          "recommendationAdoption": {
+            "$ref": "#/components/schemas/AgentComplianceRatioDTO"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "executions": {
+                  "type": "integer"
+                },
+                "completed": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "date",
+                "executions",
+                "completed"
+              ]
+            }
+          },
+          "compliance": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "prompt": {
+                "$ref": "#/components/schemas/AgentComplianceRatioDTO"
+              },
+              "policy": {
+                "$ref": "#/components/schemas/AgentComplianceRatioDTO"
+              },
+              "critic": {
+                "$ref": "#/components/schemas/AgentComplianceRatioDTO"
+              }
+            },
+            "required": [
+              "prompt",
+              "policy",
+              "critic"
+            ]
+          },
+          "context": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "active",
+          "executionsToday",
+          "executionsWeekly",
+          "tasksCompletedToday",
+          "queueDepth",
+          "criticFindings",
+          "autonomousTestDiscoveries",
+          "promptPolicyCompliance",
+          "accuracy",
+          "trend",
+          "recommendationAdoption",
+          "daily",
+          "compliance",
+          "context"
+        ]
+      },
+      "AgentFindingDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reasonCode": {
+            "type": "string"
+          },
+          "recordIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reasonCode",
+          "recordIds",
+          "description"
+        ]
+      },
+      "AgentOutputDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "enum": [
+              "SIMULATED"
+            ]
+          },
+          "algorithmVersion": {
+            "type": "integer"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tests": {
+                "type": "integer"
+              },
+              "requirements": {
+                "type": "integer"
+              },
+              "defects": {
+                "type": "integer"
+              },
+              "executions": {
+                "type": "integer"
+              },
+              "releases": {
+                "type": "integer"
+              },
+              "datasets": {
+                "type": "integer"
+              },
+              "deployments": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tests",
+              "requirements",
+              "defects",
+              "executions",
+              "releases",
+              "datasets",
+              "deployments"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentFindingDTO"
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "description": "Uncalibrated heuristic, not a probability Withheld as null when any current original source View grant is absent.",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "algorithmVersion",
+          "capability",
+          "facts",
+          "findings",
+          "confidence",
+          "summary",
+          "limitations"
+        ]
+      },
+      "AgentProposalDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "CreateDraftTest",
+              "AdviceOnly"
+            ]
+          },
+          "applicationVersion": {
+            "type": "integer"
+          },
+          "discovery": {
+            "type": "boolean"
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementVersion": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "candidateStatus": {
+            "type": "string",
+            "enum": [
+              "Unreviewed"
+            ]
+          },
+          "method": {
+            "type": "string"
+          },
+          "acceptanceCriteria": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "applicationVersion",
+          "discovery"
+        ]
+      },
+      "AgentRunListItemDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "promptVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentVersion": {
+            "type": "integer"
+          },
+          "applicationVersion": {
+            "type": "integer"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "confidenceThreshold": {
+            "type": "number"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "policyCompliant": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "output": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentOutputDTO"
+              }
+            ],
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "type": "integer"
+          },
+          "workerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "leaseUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "availableAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "recommendation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationDTO"
+              }
+            ],
+            "nullable": true
+          },
+          "critics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticFindingDTO"
+            }
+          },
+          "criticRun": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentCriticRunDTO"
+              }
+            ],
+            "nullable": true
+          },
+          "application": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "id",
+              "segmentId"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "applicationId",
+          "actorId",
+          "sessionId",
+          "promptVersionId",
+          "agentVersion",
+          "applicationVersion",
+          "policyVersion",
+          "confidenceThreshold",
+          "capability",
+          "input",
+          "status",
+          "simulated",
+          "confidence",
+          "policyCompliant",
+          "output",
+          "attempts",
+          "maxAttempts",
+          "workerId",
+          "leaseUntil",
+          "availableAt",
+          "lastError",
+          "createdAt",
+          "endedAt",
+          "version",
+          "recommendation",
+          "critics",
+          "criticRun"
+        ]
+      },
+      "AgentApplicationContextDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "segmentId",
+          "version"
+        ]
+      },
+      "AgentRunDetailDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "promptVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentVersion": {
+            "type": "integer"
+          },
+          "applicationVersion": {
+            "type": "integer"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "confidenceThreshold": {
+            "type": "number"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "policyCompliant": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "output": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentOutputDTO"
+              }
+            ],
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "type": "integer"
+          },
+          "workerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "leaseUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "availableAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "recommendation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationDTO"
+              }
+            ],
+            "nullable": true
+          },
+          "critics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticFindingDTO"
+            }
+          },
+          "criticRun": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentCriticRunDTO"
+              }
+            ],
+            "nullable": true
+          },
+          "agent": {
+            "$ref": "#/components/schemas/AgentDTO"
+          },
+          "promptVersion": {
+            "$ref": "#/components/schemas/PromptVersionDTO"
+          },
+          "application": {
+            "$ref": "#/components/schemas/AgentApplicationContextDTO"
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "applicationId",
+          "actorId",
+          "sessionId",
+          "promptVersionId",
+          "agentVersion",
+          "applicationVersion",
+          "policyVersion",
+          "confidenceThreshold",
+          "capability",
+          "input",
+          "status",
+          "simulated",
+          "confidence",
+          "policyCompliant",
+          "output",
+          "attempts",
+          "maxAttempts",
+          "workerId",
+          "leaseUntil",
+          "availableAt",
+          "lastError",
+          "createdAt",
+          "endedAt",
+          "version",
+          "recommendation",
+          "critics",
+          "criticRun",
+          "agent",
+          "promptVersion",
+          "application"
+        ]
+      },
+      "AgentDetailDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confidenceThreshold": {
+            "type": "number"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "application": {
+            "$ref": "#/components/schemas/AgentApplicationContextDTO"
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromptVersionDTO"
+            }
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/AgentMetricsDTO"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type",
+          "purpose",
+          "status",
+          "applicationId",
+          "confidenceThreshold",
+          "policyVersion",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "application",
+          "prompts",
+          "metrics"
+        ]
+      },
+      "AgentCardDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confidenceThreshold": {
+            "type": "number"
+          },
+          "policyVersion": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/AgentMetricsDTO"
+          },
+          "application": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "id",
+              "segmentId"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "type",
+          "purpose",
+          "status",
+          "applicationId",
+          "confidenceThreshold",
+          "policyVersion",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "metrics"
+        ]
+      },
+      "RecommendationListItemDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/AgentProposalDTO",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "status": {
+            "type": "string"
+          },
+          "escalated": {
+            "type": "boolean"
+          },
+          "reviewerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reviewReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "appliedEntityId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Withheld as null when any current original source View grant is absent."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "run": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "agentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "applicationId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "actorId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sessionId": {
+                "type": "string",
+                "format": "uuid",
+                "nullable": true
+              },
+              "promptVersionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "agentVersion": {
+                "type": "integer"
+              },
+              "applicationVersion": {
+                "type": "integer"
+              },
+              "policyVersion": {
+                "type": "integer"
+              },
+              "confidenceThreshold": {
+                "type": "number"
+              },
+              "capability": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "simulated": {
+                "type": "boolean"
+              },
+              "confidence": {
+                "type": "number",
+                "nullable": true,
+                "description": "Withheld as null when any current original source View grant is absent."
+              },
+              "policyCompliant": {
+                "type": "boolean",
+                "nullable": true
+              },
+              "output": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentOutputDTO"
+                  }
+                ],
+                "nullable": true,
+                "description": "Withheld as null when any current original source View grant is absent."
+              },
+              "attempts": {
+                "type": "integer"
+              },
+              "maxAttempts": {
+                "type": "integer"
+              },
+              "workerId": {
+                "type": "string",
+                "nullable": true
+              },
+              "leaseUntil": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "availableAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "lastError": {
+                "type": "string",
+                "nullable": true
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "endedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "version": {
+                "type": "integer"
+              },
+              "critics": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CriticFindingDTO"
+                }
+              },
+              "agent": {
+                "$ref": "#/components/schemas/AgentDTO"
+              },
+              "application": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "segmentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "criticRun": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentCriticRunDTO"
+                  }
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "agentId",
+              "applicationId",
+              "actorId",
+              "sessionId",
+              "promptVersionId",
+              "agentVersion",
+              "applicationVersion",
+              "policyVersion",
+              "confidenceThreshold",
+              "capability",
+              "input",
+              "status",
+              "simulated",
+              "confidence",
+              "policyCompliant",
+              "output",
+              "attempts",
+              "maxAttempts",
+              "workerId",
+              "leaseUntil",
+              "availableAt",
+              "lastError",
+              "createdAt",
+              "endedAt",
+              "version",
+              "critics",
+              "agent"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "runId",
+          "summary",
+          "proposal",
+          "status",
+          "escalated",
+          "reviewerId",
+          "reviewReason",
+          "reviewedAt",
+          "appliedEntityId",
+          "version",
+          "createdAt",
+          "run"
+        ]
+      },
+      "AgentListDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCardDTO"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "catalog": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/AgentMetricsDTO"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "catalog",
+          "capabilities",
+          "metrics"
+        ]
+      },
+      "PromptListDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromptVersionDTO"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "AgentRunListDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRunListItemDTO"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "RecommendationListDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecommendationListItemDTO"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "AgentSubmissionDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued"
+            ]
+          },
+          "simulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "runId",
+          "status",
+          "simulated"
         ]
       }
     }

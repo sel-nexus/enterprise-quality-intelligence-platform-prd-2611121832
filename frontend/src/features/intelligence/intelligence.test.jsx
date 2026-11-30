@@ -554,3 +554,33 @@ it("loads paginated real selector endpoints and reports source denial", async ()
     fetch.mockRestore();
   }
 });
+
+it("renders backend agentMetrics ratios and null denominators", async () => {
+  client.dashboard.mockResolvedValue({
+    ...result,
+    agentMetrics: {
+      executionsToday: 3,
+      executionsWeekly: 8,
+      tasksCompletedToday: 2,
+      queueDepth: 1,
+      criticFindings: 4,
+      autonomousTestDiscoveries: 1,
+      accuracy: { value: null, numerator: 0, denominator: 0 },
+      trend: { delta: null, previous: null },
+      recommendationAdoption: {
+        value: 50,
+        numerator: 2,
+        denominator: 4,
+        formula: "accepted/completed",
+        provenance: "Stored decisions",
+      },
+    },
+  });
+  mount();
+  expect(
+    await screen.findByText(/Recommendation adoption: 50.0%/),
+  ).toHaveTextContent("2/4");
+  expect(screen.getByText(/Human acceptance: Unavailable/)).toHaveTextContent(
+    "0/0",
+  );
+});

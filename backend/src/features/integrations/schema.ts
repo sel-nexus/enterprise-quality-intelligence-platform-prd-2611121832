@@ -17,6 +17,7 @@ export const triggers = [
   "Production Incident Detected",
   "Post Deployment Validation Failed",
   "AI Risk Alert",
+  "AI Review Decision",
   "New Demand Intake",
   "Approval Required (Demand)",
   "Capacity Alert",
