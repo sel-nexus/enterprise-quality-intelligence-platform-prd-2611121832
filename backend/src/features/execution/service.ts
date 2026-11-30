@@ -1,4 +1,6 @@
 /** Persist simulation submissions, scoped results and validated evidence with audit. */
+import { planning, executionReady } from "../environments/service";
+import * as environments from "../environments/repository";
 import { completed, runnerAuthorized } from "../scheduling/service";
 import { Job } from "@prisma/client";
 import { createHash } from "node:crypto";
@@ -62,8 +64,11 @@ async function insert(
       "NOT_RUNNABLE",
       "Suite must contain 1–1000 active same-application tests.",
     );
-  const { releaseId, environmentId, ...fields } = data;
+  const { releaseId, environmentId, reservationId, ...fields } = data;
+  if(environmentId) await planning(tx,actor,environmentId,data.applicationId);
   const execution = await r.insertExecution(tx, {
+    environmentId,
+    reservationId,
     ...fields,
     actorId: actor.userId,
     segmentId: suite.application.segmentId,
@@ -79,10 +84,19 @@ async function insert(
     simulated: true,
   };
 }
-type zInput = ReturnType<typeof s.createSchema.parse>;
+type zInput = ReturnType<typeof s.createSchema.parse> & { reservationId: string | null };
+/** Parse the optional environment reservation without broadening unrelated execution fields. */
+function submission(raw: unknown): zInput {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...s.createSchema.parse(raw), reservationId: null };
+  const { reservationId, ...fields } = raw as Record<string, unknown>;
+  const id = reservationId == null ? null : s.uuid.parse(reservationId);
+  const data = s.createSchema.parse(fields);
+  if (id && !data.environmentId) throw new AppError(422, "INVALID_REFERENCE", "Reservation requires its linked environment.");
+  return { ...data, reservationId: id };
+}
 /** Queue a validated deterministic simulated execution, never invoke external systems. */
 export async function create(actor: Actor, raw: unknown, requestId: string) {
-  const data = s.createSchema.parse(raw);
+  const data = submission(raw);
   return r.transaction((tx) => insert(tx, actor, data, requestId));
 }
 /** Re-run a terminal execution with a fresh result snapshot and optimistic source version. */
@@ -111,14 +125,15 @@ export async function rerun(
     await r.advanceExecutionVersion(tx, id, input.version);
     const fields = Object.fromEntries(
       Object.keys(s.createSchema.shape)
-        .filter((k) => k !== "releaseId" && k !== "environmentId")
+        .filter((k) => k !== "releaseId")
         .map((k) => [k, row[k as keyof typeof row]]),
     );
     return insert(
       tx,
       actor,
-      s.createSchema.parse({
+      submission({
         ...fields,
+        reservationId: row.reservationId,
         scenario: input.scenario ?? row.scenario,
       }),
       requestId,
@@ -436,8 +451,11 @@ export async function summary(actor: Actor, raw: unknown) {
         reason: "Deployment slice has no persisted source yet",
       },
       environmentHealth: {
-        status: "Unavailable",
-        reason: "Environment slice has no persisted source yet",
+        status: "Available", reason: "All scoped current resource observations; monitoring simulated",
+        items: (await environments.healthInputs(tx, actor, q)).map(x => ({
+          id: x.id, name: x.name, type: x.type, health: x.healthStatus, updatedAt: x.updatedAt,
+          activeIssues: Array.isArray(x.incidentHistory) ? x.incidentHistory.filter(v => v && typeof v === "object" && !Array.isArray(v) && v.status === "Open").length : 0,
+        })),
       },
       log: await r.executionLog(
         tx,
@@ -494,6 +512,7 @@ export async function run(job: Job) {
       const row = await r.runnerExecution(tx, job.executionId);
       if(row.scheduleId) await runnerAuthorized(tx,row.scheduleId);
       await workerAuthorized(tx, job, row.application);
+      await executionReady(tx, job.actorId, row.environmentId, row.applicationId, row.reservationId);
       s.scenario.parse(row.scenario);
       await r.startExecution(tx, row);
       await audit(tx, "ExecutionStarted", job.id, job.actorId, row.id);
@@ -508,6 +527,7 @@ export async function run(job: Job) {
       const row = await r.runnerExecution(tx, job.executionId);
       if(row.scheduleId) await runnerAuthorized(tx,row.scheduleId);
       await workerAuthorized(tx, job, row.application);
+      await executionReady(tx, job.actorId, row.environmentId, row.applicationId, row.reservationId);
       if (row.scenario === "runnerFailure")
         throw new Error("Simulated runner failure");
       const failed = ["failed", "flaky"].includes(row.scenario),

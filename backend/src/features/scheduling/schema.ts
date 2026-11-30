@@ -32,6 +32,7 @@ export const fields = z
     suiteId: uuid,
     ownerId: uuid,
     environment: text,
+    environmentId: uuid.nullable().default(null),
     frequency: z.enum(["Once", "Hourly", "Daily", "Weekly"]),
     timezone,
     startTime: instant,

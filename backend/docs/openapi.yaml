@@ -5173,7 +5173,7 @@
       },
       "post": {
         "summary": "Queue deterministic simulated execution",
-        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds.",
+        "description": "Cookie session required. Mutations require Origin and X-CSRF-Token. Simulation only; no external calls. See execution policy for full input fields, calculation and reference bounds. Optional reservationId requires environmentId. Environment readiness and current permissions are revalidated at runner start and before completion; an optional environment never mandates a reservation.",
         "responses": {
           "202": {
             "description": "Persisted response",
@@ -6980,6 +6980,859 @@
           }
         ]
       }
+    },
+    "/environments": {
+      "get": {
+        "summary": "Read scoped inventory and current health KPIs",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "healthStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Healthy",
+                "Degraded",
+                "Unhealthy",
+                "Unknown"
+              ]
+            }
+          },
+          {
+            "name": "availabilityStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Available",
+                "Unavailable",
+                "Maintenance",
+                "Retired"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Prod",
+                "Pre-Prod",
+                "UAT",
+                "QA",
+                "SIT",
+                "Dev"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "updatedAt",
+                "createdAt"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create full resource with atomic audit",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/environments/{id}": {
+      "get": {
+        "summary": "Read scoped detail and readiness history",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Edit full merged resource with optimistic version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentPatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/environments/{id}/validate": {
+      "post": {
+        "summary": "Persist current readiness findings against source version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentReadiness"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentVersion"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations": {
+      "get": {
+        "summary": "Read scoped reservation history",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Reserved",
+                "Cancelled"
+              ]
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "description": "Strict reservation-only filters. Unknown and inventory-only filters return 422. Date bounds select intersecting half-open windows: endTime > startDate and startTime < endDate. Stable descending startTime, ascending id order."
+      },
+      "post": {
+        "summary": "Reserve exclusive half-open future window; resource version required",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/{id}/cancel": {
+      "post": {
+        "summary": "Cancel owned reservation retaining history",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission, origin or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version, overlap, maintenance, capacity or related conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid strict fields or scoped references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentVersion"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7510,7 +8363,9 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "uniqueItems": true,
+            "maxItems": 50,
+            "description": "Authoritative mapped environment IDs; legacy scalar metadata retained separately"
           },
           "testSuiteRefs": {
             "type": "array",
@@ -7742,7 +8597,9 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "uniqueItems": true,
+            "maxItems": 50,
+            "description": "Authoritative mapped environment IDs; legacy scalar metadata retained separately"
           },
           "testSuiteRefs": {
             "type": "array",
@@ -8011,7 +8868,9 @@
               "type": "string",
               "format": "uuid"
             },
-            "maxItems": 0
+            "uniqueItems": true,
+            "maxItems": 50,
+            "description": "Authoritative mapped environment IDs; legacy scalar metadata retained separately"
           },
           "testSuiteRefs": {
             "type": "array",
@@ -11425,11 +12284,16 @@
             "description": "Unavailable owning slice; null only."
           },
           "environmentId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true,
-            "enum": [
-              null
-            ],
-            "description": "Unavailable owning slice; null only."
+            "description": "Real mapped environment UUID; null retains legacy no-resource workflow"
+          },
+          "reservationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Optional reservation UUID. Requires linked environment; actual runner start and completion enforce Reserved status, actor ownership, same application/environment and startTime <= now < endTime."
           }
         }
       },
@@ -12034,7 +12898,8 @@
           "environmentId": {
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "nullable": true,
+            "description": "Real mapped environment UUID; null retains legacy no-resource workflow"
           },
           "rerunOfId": {
             "type": "string",
@@ -12267,6 +13132,12 @@
             "items": {
               "$ref": "#/components/schemas/ExecutionEvidence"
             }
+          },
+          "reservationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Optional reservation UUID. Requires linked environment; actual runner start and completion enforce Reserved status, actor ownership, same application/environment and startTime <= now < endTime."
           }
         },
         "required": [
@@ -12426,7 +13297,8 @@
           "environmentId": {
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "nullable": true,
+            "description": "Real mapped environment UUID; null retains legacy no-resource workflow"
           },
           "rerunOfId": {
             "type": "string",
@@ -13968,6 +14840,726 @@
                     "format": "date-time"
                   }
                 }
+              }
+            }
+          }
+        }
+      },
+      "EnvironmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "type",
+          "segmentId",
+          "ownerId",
+          "applicationIds",
+          "availabilityStatus",
+          "healthStatus",
+          "activeUsers",
+          "capacity",
+          "dataRefreshStatus"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Prod",
+              "Pre-Prod",
+              "UAT",
+              "QA",
+              "SIT",
+              "Dev"
+            ]
+          },
+          "availabilityStatus": {
+            "type": "string",
+            "enum": [
+              "Available",
+              "Unavailable",
+              "Maintenance",
+              "Retired"
+            ]
+          },
+          "healthStatus": {
+            "type": "string",
+            "enum": [
+              "Healthy",
+              "Degraded",
+              "Unhealthy",
+              "Unknown"
+            ]
+          },
+          "dataRefreshStatus": {
+            "type": "string",
+            "enum": [
+              "Current",
+              "Pending",
+              "Refreshing",
+              "Failed",
+              "Unknown"
+            ]
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "dependencyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 50
+          },
+          "activeUsers": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "currentReleaseId": {
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Unavailable until release feature; only null accepted"
+          },
+          "lastRefreshDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "monitoringLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Approved HTTPS simulation reference, never fetched"
+          },
+          "monitoringSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "maintenanceWindows": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "startTime",
+                "endTime",
+                "reason"
+              ],
+              "properties": {
+                "startTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "incidentHistory": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "summary",
+                "status",
+                "occurredAt",
+                "resolvedAt"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Open",
+                    "Resolved"
+                  ]
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "resolvedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "EnvironmentPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Prod",
+              "Pre-Prod",
+              "UAT",
+              "QA",
+              "SIT",
+              "Dev"
+            ]
+          },
+          "availabilityStatus": {
+            "type": "string",
+            "enum": [
+              "Available",
+              "Unavailable",
+              "Maintenance",
+              "Retired"
+            ]
+          },
+          "healthStatus": {
+            "type": "string",
+            "enum": [
+              "Healthy",
+              "Degraded",
+              "Unhealthy",
+              "Unknown"
+            ]
+          },
+          "dataRefreshStatus": {
+            "type": "string",
+            "enum": [
+              "Current",
+              "Pending",
+              "Refreshing",
+              "Failed",
+              "Unknown"
+            ]
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "dependencyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "maxItems": 50
+          },
+          "activeUsers": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "currentReleaseId": {
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "description": "Unavailable until release feature; only null accepted"
+          },
+          "lastRefreshDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "monitoringLink": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Approved HTTPS simulation reference, never fetched"
+          },
+          "monitoringSimulated": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "maintenanceWindows": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "startTime",
+                "endTime",
+                "reason"
+              ],
+              "properties": {
+                "startTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "incidentHistory": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "summary",
+                "status",
+                "occurredAt",
+                "resolvedAt"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Open",
+                    "Resolved"
+                  ]
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "resolvedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Environment": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EnvironmentInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "applications": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "segmentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              },
+              "owner": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "segment": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "dependencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "healthStatus": {
+                      "type": "string"
+                    },
+                    "availabilityStatus": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "readiness": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EnvironmentReadiness"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "EnvironmentReadiness": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Real mapped environment UUID; null retains legacy no-resource workflow"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentVersion": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Ready",
+              "NotReady"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "findings": {
+            "type": "object",
+            "properties": {
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "simulated": {
+                "type": "boolean"
+              },
+              "releaseStatus": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ReservationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environmentId",
+          "applicationId",
+          "ownerId",
+          "users",
+          "startTime",
+          "endTime",
+          "purpose",
+          "version"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Real mapped environment UUID; null retains legacy no-resource workflow"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "users": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Reservation": {
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Real mapped environment UUID; null retains legacy no-resource workflow"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "users": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Reserved",
+              "Cancelled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EnvironmentVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "EnvironmentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Environment"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "kpis": {
+            "type": "object",
+            "properties": {
+              "healthy": {
+                "type": "integer"
+              },
+              "unavailable": {
+                "type": "integer"
+              },
+              "capacity": {
+                "type": "integer"
+              },
+              "activeUsers": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "ReservationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reservation"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "kpis": {
+            "type": "object",
+            "properties": {
+              "healthy": {
+                "type": "integer"
+              },
+              "unavailable": {
+                "type": "integer"
+              },
+              "capacity": {
+                "type": "integer"
+              },
+              "activeUsers": {
+                "type": "integer"
               }
             }
           }

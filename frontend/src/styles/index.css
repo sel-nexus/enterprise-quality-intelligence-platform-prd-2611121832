@@ -361,3 +361,9 @@
 .execution-page form { display:grid; gap:16px; }
 .execution-page dl { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
 .execution-page dt { font-weight:600; }
+
+/* Reuse Vital Integrity surfaces and responsive resource density. */
+.environment-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:16px; }
+.table-scroll { overflow-x:auto; }
+.table-scroll table { width:100%; border-collapse:collapse; }
+.table-scroll th,.table-scroll td { padding:16px; text-align:left; border-bottom:1px solid var(--border); font-variant-numeric:tabular-nums; }

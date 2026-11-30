@@ -9,9 +9,6 @@ const link = z
   .max(1000)
   .refine((v) => /^https?:\/\//.test(v), "Use HTTP or HTTPS")
   .nullable();
-const unavailable = z
-  .array(uuid)
-  .max(0, "Connected entity workspace is not available yet");
 export const stages = ["Production", "UAT", "Pre-Prod", "Retiring"] as const;
 export const assessments = [
   "NotAssessed",
@@ -45,7 +42,7 @@ export const applicationSchema = z
     azureDevOpsProject: text.nullable(),
     qtestProject: text.nullable(),
     jiraAlignMapping: text.nullable(),
-    environmentRefs: unavailable,
+    environmentRefs: z.array(uuid).max(50).refine(v=>new Set(v).size===v.length,"Duplicate environments"),
     testSuiteRefs: z.array(uuid).max(50).refine(v => new Set(v).size === v.length, "Duplicate suite references"),
     automationCoverage: score,
     unitTestCoverage: score,

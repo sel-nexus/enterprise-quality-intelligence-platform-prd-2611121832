@@ -30,6 +30,7 @@ const textFields = {
   apiServiceRefs: "API/service reference IDs",
   ownershipContacts: "Contact reference IDs",
   testSuiteRefs: "Test suite reference IDs",
+  environmentRefs: "Environment UUID references",
   repositoryLink: "Repository link",
   pipelineLink: "Pipeline link",
   azureDevOpsProject: "Azure DevOps project",
@@ -155,6 +156,7 @@ function ApplicationForm({
           "apiServiceRefs",
           "ownershipContacts",
           "testSuiteRefs",
+          "environmentRefs",
         ].includes(key)
       )
         body[key] =
@@ -280,10 +282,11 @@ function ApplicationForm({
           ))}
         </div>
         <p className="muted">
-          Environments remain unavailable. Test suite IDs must identify
-          accessible suites owned by this application; create suites after
-          saving the application. External reference links are stored context,
-          not evidence of a live integration.
+          Environment UUIDs must identify accessible same-segment resources.
+          Test suite IDs must identify accessible suites owned by this
+          application; create suites after saving the application. External
+          reference links are stored context, not evidence of a live
+          integration.
         </p>
         <div className="application-actions">
           <Button type="submit" busy={busy}>
@@ -664,13 +667,19 @@ function Inventory({ session }) {
               </li>
             ))}
           </ul>
+          {(detail.environments ?? []).map((env) => (
+            <p key={env.id}>
+              <Link to={`/environments?id=${env.id}`}>{env.name}</Link> ·{" "}
+              {env.healthStatus} ·{" "}
+              {env.readiness?.[0]?.status ?? "Not validated"}
+            </p>
+          ))}
           <p>
             Version {detail.version} · {updatedTime(detail.updatedAt)}
           </p>
           <p>
-            Connected assets and test suites persisted. Environments, releases
-            and execution activity: unavailable. No simulated reference is a
-            live-system destination.
+            Connected assets, environments and test suites persisted. Releases
+            unavailable. No simulated reference is a live-system destination.
           </p>
         </section>
       )}

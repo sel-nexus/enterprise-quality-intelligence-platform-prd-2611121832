@@ -164,14 +164,14 @@ export async function seed(): Promise<void> {
           create: { roleId: role.id, resource: "identity", permission },
         });
       // Connected assets reuse exact application grants, never a competing grant.
-      for (const resource of ["applications", "segments", "repository", "execution", "scheduling"]) {
+      for (const resource of ["applications", "segments", "repository", "execution", "scheduling", "environments"]) {
         const maintainers = [
           "Application Owner",
           "Product Owner",
           "Quality Engineering Manager",
           "Director Quality Engineering",
         ];
-        const grants = resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
+        const grants = resource === "environments" ? ["Platform Administrator","Environment Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["Quality Engineer","Automation Engineer","SDET"].includes(name) ? ["View","Create","Execute"] : ["View"] : resource === "scheduling" ? name === "Platform Administrator" ? ["View","Create","Edit","Delete","Execute"] : ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Create","Edit","Execute"] : ["View"] : resource === "execution" ? name === "Platform Administrator" || ["Quality Engineer","Automation Engineer","SDET","Quality Engineering Manager"].includes(name) ? ["View","Execute","Edit"] : ["View"] : resource === "repository"
           ? name === "Platform Administrator" ? ["View", "Create", "Edit", "Approve"] : ["Quality Engineering Manager", "Director Quality Engineering", "Release Manager"].includes(name) ? ["View", "Approve"] : ["Quality Engineer", "Automation Engineer", "SDET"].includes(name) ? ["View", "Create", "Edit"] : ["View"]
           : name === "Platform Administrator"
             ? ["View", "Create", "Edit", "Delete"]
@@ -238,7 +238,7 @@ export async function seed(): Promise<void> {
           data: { userId: user.id, roleId: role.id, segmentId: insuranceId },
         });
     }
-    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); }
+    if (config.NODE_ENV === "development") { await seedAssets(tx); await seedRepository(tx); await seedSprint(tx); await seedExecution(tx); await seedEnvironments(tx); }
   });
 }
 if (require.main === module)
@@ -248,3 +248,10 @@ if (require.main === module)
       process.exitCode = 1;
     })
     .finally(() => db.$disconnect());
+
+/** Insert coherent resources only for positively identified seed-owned apps; preserve edits. */
+export async function seedEnvironments(tx:Prisma.TransactionClient){
+ const owner=await tx.user.findFirst({where:{email:"admin@eqip.example",status:"Active",scopes:{some:{segmentId:insuranceId,applicationId:null}}}});if(!owner)return;
+ for(const reserved of syntheticAssetApps){const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker,segmentId:insuranceId}});if(!app)continue;
+ for(const type of ["Prod","Pre-Prod","QA","SIT","Dev"]){const code=`${app.code}-${type}-ENV`;if(await tx.environment.findUnique({where:{code}}))continue;await tx.environment.create({data:{code,name:`${app.name} ${type}`,type,segmentId:app.segmentId,ownerId:owner.id,availabilityStatus:"Available",healthStatus:"Healthy",activeUsers:0,capacity:10,lastRefreshDate:new Date("2026-01-01T00:00:00Z"),dataRefreshStatus:"Current",monitoringLink:"https://simulation.example/environments",monitoringSimulated:true,applications:{create:{applicationId:app.id}}}});}}
+}

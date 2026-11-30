@@ -300,6 +300,7 @@ export default function SchedulingPage() {
                   applicationId: suite.applicationId,
                   ownerId: f.ownerId || session.user.id,
                   endTime: f.endTime || null,
+                  environmentId: f.environmentId || null,
                   retryLimit: Number(f.retryLimit),
                   retryDelayMs: Number(f.retryDelayMs),
                   notificationRules: f.notificationRules
@@ -316,6 +317,7 @@ export default function SchedulingPage() {
               {[
                 "name",
                 "environment",
+                "environmentId",
                 "ownerId",
                 "startTime",
                 "endTime",
@@ -406,8 +408,8 @@ export default function SchedulingPage() {
             <p>
               Use ISO instants with offsets and IANA timezone. Daily/weekly
               preserve local start time; DST gaps are skipped and overlaps run
-              once. Environment is a descriptive label, not a validated resource
-              reservation.
+              once. Environment label is retained metadata; optional
+              environmentId is a validated resource reservation.
             </p>
             <Button busy={busy}>
               {edit ? "Save changes" : "Create schedule"}

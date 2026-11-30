@@ -57,6 +57,9 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
   return {
     ...row,
     suiteMappings: undefined,
+    environmentMappings: undefined,
+    environmentRefs: row.environmentMappings.filter(()=>can(actor,"environments","View",row.segmentId,row.id)).map(m=>m.environmentId),
+    environments: row.environmentMappings.filter(()=>can(actor,"environments","View",row.segmentId,row.id)).map(m=>({id:m.environmentId,name:m.environment.name,healthStatus:m.environment.healthStatus,readiness:m.environment.readiness})),
     technologies,
     contacts,
     testSuiteRefs: row.suiteMappings.filter(m => can(actor,"repository","View",row.segmentId,m.suite.applicationId)).map(m => m.suite.id),
@@ -73,9 +76,9 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
       .map((d) => d.dependencyId),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    environmentCount: row.environmentRefs.length,
+    environmentCount: row.environmentMappings.filter(()=>can(actor,"environments","View",row.segmentId,row.id)).length,
     connectedAvailability:
-      "Connected assets persisted; environments, releases and test activity unavailable",
+      "Connected assets and environments persisted; release history unavailable",
   };
 }
 /** Read the inventory and derive metrics from the same authorized filtered snapshot. */
@@ -171,7 +174,7 @@ export async function listApplications(actor: Actor, input: unknown) {
         ),
       ).size,
       activeIntegrations: null,
-      environments: null,
+      environments: new Set(signals.filter(s => can(actor, "environments", "View", s.segmentId, s.id)).flatMap(s => s.environmentMappings.map(m => m.environmentId))).size,
       monthOverMonthDelta: null,
     },
     calculationContext:
@@ -330,6 +333,7 @@ async function relationships(
         "Contact must be mapped to this application.",
       );
   }
+  for(const ref of data.environmentRefs){const env=await repo.environment(tx,ref);if(!env||env.segmentId!==data.segmentId||!can(actor,"environments","View",env.segmentId,id) || (env && !env.applications.every(m=>can(actor,"environments","Edit",env.segmentId,m.applicationId))))throw new AppError(422,"INVALID_REFERENCE","Environment must be accessible in this segment.");}
   for (const suiteId of data.testSuiteRefs) {
     const suite = await tx.testSuite.findUnique({where:{id:suiteId},select:{applicationId:true}});
     if(!suite || suite.applicationId !== id || !can(actor,"repository","View",data.segmentId,suite.applicationId)) throw new AppError(422,"INVALID_REFERENCE","Suite must be accessible and belong to this application.");
@@ -350,8 +354,9 @@ export async function createApplication(
   const data = schema.applicationSchema.parse(input);
   authorize(actor, "applications", "Create", data.segmentId);
   return repo.transaction(async (tx) => {
+    await repo.environmentLock(tx);
     await relationships(tx, actor, data);
-    const { dependencies, lifecycleStage, technologyRefs, testSuiteRefs, ...fields } = data;
+    const { dependencies, lifecycleStage, technologyRefs, testSuiteRefs, environmentRefs, ...fields } = data;
     const row = await tx.application.create({
       data: {
         ...fields,
@@ -372,8 +377,10 @@ export async function createApplication(
       },
       select: repo.applicationSelect,
     });
+    await repo.mapEnvironments(tx,row.id,environmentRefs);
+    const mapped=await tx.application.findUniqueOrThrow({where:{id:row.id},select:repo.applicationSelect});
     await audit(tx, "ApplicationCreated", requestId, actor.userId, row.id);
-    return dto(row, actor);
+    return dto(mapped, actor);
   });
 }
 /** Compare versions under serializable isolation and restrict scope moves with assignments. */
@@ -386,6 +393,7 @@ export async function patchApplication(
   schema.uuid.parse(id);
   const patch = schema.patchApplicationSchema.parse(input);
   return repo.transaction(async (tx) => {
+    await repo.environmentLock(tx);
     const old = await tx.application.findUnique({
       where: { id },
       select: repo.applicationSelect,
@@ -410,6 +418,7 @@ export async function patchApplication(
       ownershipContacts: old.ownershipContacts,
       apiServiceRefs: old.apiServiceRefs,
       testSuiteRefs: old.suiteMappings.map(m => m.suite.id),
+      environmentRefs: old.environmentMappings.map(m=>m.environmentId),
       dependencies: old.dependencies.map((d) => d.dependencyId),
       ...Object.fromEntries(
         Object.entries(patch).filter(([k]) => k !== "version"),
@@ -418,6 +427,7 @@ export async function patchApplication(
     if (merged.segmentId !== old.segmentId) {
       authorize(actor, "applications", "Create", merged.segmentId);
       if (
+        old.environmentMappings.length ||
         (await tx.requirement.count({ where: { applicationId: id } })) ||
         (await tx.story.count({ where: { applicationId: id } })) ||
         (await tx.defect.count({ where: { applicationId: id } })) ||
@@ -441,7 +451,8 @@ export async function patchApplication(
         );
     }
     await relationships(tx, actor, merged, id);
-    const { dependencies, lifecycleStage, technologyRefs, testSuiteRefs, ...fields } = merged;
+    const { dependencies, lifecycleStage, technologyRefs, testSuiteRefs, environmentRefs, ...fields } = merged;
+    await repo.mapEnvironments(tx,id,environmentRefs);
     await tx.applicationSuite.deleteMany({where:{applicationId:id}});
     for(const suiteId of testSuiteRefs) await tx.applicationSuite.create({data:{applicationId:id,suiteId}});
     if (technologyRefs) {

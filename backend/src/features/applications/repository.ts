@@ -20,6 +20,7 @@ export const applicationSelect = {
   apiServiceRefs: true,
   ownershipContacts: true,
   environmentRefs: true,
+  environmentMappings: {include:{environment:{include:{applications:true,readiness:{orderBy:{createdAt:"desc" as const},take:1}}}}},
   testSuiteRefs: true,
   suiteMappings: {select: {suite: {select: {id:true,code:true,name:true,applicationId:true}}}},
   repositoryLink: true,
@@ -126,6 +127,9 @@ export async function inventory(
       signals: await tx.application.findMany({
         where,
         select: {
+          id: true,
+          segmentId: true,
+          environmentMappings: { select: { environmentId: true } },
           criticality: true,
           lifecycleStage: true,
           qualityScore: true,
@@ -161,3 +165,10 @@ export async function segments(
   }));
 }
 export { db };
+
+/** Serialize shared environment mappings against resource edits. */
+export async function environmentLock(tx:Prisma.TransactionClient){await tx.$executeRaw`SELECT pg_advisory_xact_lock(9009)`;}
+/** Resolve a persisted resource and all mappings for safe reference checks. */
+export function environment(tx:Prisma.TransactionClient,id:string){return tx.environment.findUnique({where:{id},include:{applications:true}});}
+/** Replace application mappings without overwriting legacy descriptive metadata. */
+export async function mapEnvironments(tx:Prisma.TransactionClient,id:string,refs:string[]){await tx.applicationEnvironment.deleteMany({where:{applicationId:id,environmentId:{notIn:refs}}});for(const environmentId of refs)await tx.applicationEnvironment.upsert({where:{applicationId_environmentId:{applicationId:id,environmentId}},update:{},create:{applicationId:id,environmentId}});}

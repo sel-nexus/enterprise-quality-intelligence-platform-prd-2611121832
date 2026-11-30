@@ -60,7 +60,7 @@ export const createSchema = z
     description: text.default(""),
     buildSummaryReport: reference.nullable().default(null),
     releaseId: z.null().optional(),
-    environmentId: z.null().optional(),
+    environmentId: uuid.nullable().default(null),
   })
   .strict();
 export const versionSchema = z

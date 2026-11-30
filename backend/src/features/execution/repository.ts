@@ -7,6 +7,7 @@ import { AppError } from "../../middleware/errors";
 import * as schema from "./schema";
 export type Transaction = Prisma.TransactionClient;
 export const include = {
+  environment:{select:{id:true,name:true,healthStatus:true,availabilityStatus:true}},
   application: { select: { id: true, name: true, segmentId: true } },
   suite: { select: { id: true, name: true, code: true } },
   actor: { select: { id: true, name: true } },

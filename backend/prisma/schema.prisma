@@ -34,6 +34,7 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+  environments Environment[]
   id String @id @default(uuid()) @db.Uuid
   name String @unique
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -69,6 +70,8 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+  environmentMappings ApplicationEnvironment[]
+  reservations Reservation[]
   schedules Schedule[]
   id String @id @default(uuid()) @db.Uuid
   code String @unique @default(uuid())
@@ -151,6 +154,9 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  environments Environment[]
+  reservations Reservation[]
+  readiness EnvironmentReadiness[]
   schedules Schedule[]
   id String @id @default(uuid()) @db.Uuid
   name String
@@ -602,7 +608,13 @@ model Execution {
   segmentId String @map("segment_id") @db.Uuid
   actorId String @map("actor_id") @db.Uuid
   releaseId String? @map("release_id") @db.Uuid
+  reservationId String? @map("reservation_id") @db.Uuid
+  reservation Reservation? @relation(fields:[reservationId],references:[id],onDelete:Restrict)
+  @@index([reservationId])
+  legacyEnvironmentId String? @map("legacy_environment_id") @db.Uuid
   environmentId String? @map("environment_id") @db.Uuid
+  environment Environment? @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  @@index([environmentId])
   triggerType String @map("trigger_type")
   browser String
   testingType String @map("testing_type")
@@ -749,6 +761,9 @@ model Schedule {
   suiteId String @map("suite_id") @db.Uuid
   ownerId String @map("owner_id") @db.Uuid
   environment String
+  environmentId String? @map("environment_id") @db.Uuid
+  environmentResource Environment? @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  @@index([environmentId])
   frequency String
   timezone String
   startTime DateTime @map("start_time") @db.Timestamptz(6)
@@ -774,4 +789,95 @@ model Schedule {
   @@index([suiteId])
   @@index([ownerId])
   @@map("schedules")
+}
+
+model Environment {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  type String
+  segmentId String @map("segment_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  availabilityStatus String @map("availability_status")
+  healthStatus String @map("health_status")
+  currentReleaseId String? @map("current_release_id") @db.Uuid
+  activeUsers Int @default(0) @map("active_users")
+  maintenanceWindows Json @default("[]") @map("maintenance_windows") @db.JsonB
+  lastRefreshDate DateTime? @map("last_refresh_date") @db.Timestamptz(6)
+  dataRefreshStatus String @map("data_refresh_status")
+  capacity Int
+  monitoringLink String? @map("monitoring_link")
+  monitoringSimulated Boolean @default(true) @map("monitoring_simulated")
+  incidentHistory Json @default("[]") @map("incident_history") @db.JsonB
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+  applications ApplicationEnvironment[]
+  dependencies EnvironmentDependency[] @relation("EnvironmentSource")
+  dependents EnvironmentDependency[] @relation("EnvironmentTarget")
+  reservations Reservation[]
+  readiness EnvironmentReadiness[]
+  executions Execution[]
+  schedules Schedule[]
+  @@index([segmentId,healthStatus])
+  @@index([ownerId])
+  @@index([updatedAt])
+  @@map("environments")
+}
+model ApplicationEnvironment {
+  applicationId String @map("application_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+  environment Environment @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  @@id([applicationId,environmentId])
+  @@index([environmentId])
+  @@map("application_environments")
+}
+model EnvironmentDependency {
+  environmentId String @map("environment_id") @db.Uuid
+  dependencyId String @map("dependency_id") @db.Uuid
+  environment Environment @relation("EnvironmentSource",fields:[environmentId],references:[id],onDelete:Restrict)
+  dependency Environment @relation("EnvironmentTarget",fields:[dependencyId],references:[id],onDelete:Restrict)
+  @@id([environmentId,dependencyId])
+  @@index([dependencyId])
+  @@map("environment_dependencies")
+}
+/// Active reservations use status Reserved; half-open exclusion is maintained in migration 0011.
+model Reservation {
+  id String @id @default(uuid()) @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  applicationId String @map("application_id") @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  users Int
+  startTime DateTime @map("start_time") @db.Timestamptz(6)
+  endTime DateTime @map("end_time") @db.Timestamptz(6)
+  purpose String
+  executions Execution[]
+  status String @default("Reserved")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  environment Environment @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+  @@index([environmentId,status,startTime,endTime])
+  @@index([applicationId])
+  @@index([ownerId])
+  @@map("reservations")
+}
+model EnvironmentReadiness {
+  id String @id @default(uuid()) @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  environmentVersion Int @map("environment_version")
+  status String
+  findings Json @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  environment Environment @relation(fields:[environmentId],references:[id],onDelete:Restrict)
+  actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+  @@index([environmentId,createdAt])
+  @@index([actorId])
+  @@map("environment_readiness")
 }

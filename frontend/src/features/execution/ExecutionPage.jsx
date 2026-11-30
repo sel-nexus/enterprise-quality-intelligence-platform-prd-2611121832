@@ -764,6 +764,7 @@ export default function ExecutionPage() {
                   scenario: f.get("scenario"),
                   buildNumber: f.get("buildNumber"),
                   triggerType: f.get("triggerType"),
+                  environmentId: f.get("environmentId") || null,
                   browser: f.get("browser"),
                   description: f.get("description"),
                   ...Object.fromEntries(
@@ -819,6 +820,9 @@ export default function ExecutionPage() {
                     defaultValue="1"
                     maxLength={2000}
                   />
+                </Field>
+                <Field name="Environment UUID (optional)">
+                  <input name="environmentId" />
                 </Field>
                 <Field name="Trigger type">
                   <select name="triggerType">
@@ -1003,6 +1007,13 @@ export default function ExecutionPage() {
                     {summary.deployments.status}: {summary.deployments.reason}
                   </p>
                   <h3>Environment health</h3>
+                  {(summary.environmentHealth.items ?? []).map((env) => (
+                    <p key={env.id}>
+                      <Link to={`/environments?id=${env.id}`}>{env.name}</Link>{" "}
+                      · {env.type} · {env.health} · {env.activeIssues} active
+                      issues · {env.updatedAt}
+                    </p>
+                  ))}
                   <p>
                     {summary.environmentHealth.status}:{" "}
                     {summary.environmentHealth.reason}
@@ -1164,6 +1175,11 @@ export default function ExecutionPage() {
               >
                 Email execution link (opens mail client)
               </a>
+              {data.environmentId && (
+                <Link to={`/environments?id=${data.environmentId}`}>
+                  Open environment readiness
+                </Link>
+              )}
               <dl>
                 {[
                   "code",

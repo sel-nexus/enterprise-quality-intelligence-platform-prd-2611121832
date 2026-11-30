@@ -293,3 +293,20 @@ it("accepts every inventory filter, rejects unknown filters and returns typed tr
   expect((await f.call("get", "/hth/summary?unknown=1")).status).toBe(422);
   expect((await f.call("get", "/evidence")).status).toBe(422);
 });
+
+it("HTTP execution reservation input rejects missing environment and runner rejects degraded queued resource", async () => {
+  const f = await fixture();
+  expect((await f.call("post", "/executions").send({ ...f.input, reservationId: randomUUID() })).status).toBe(422);
+  expect((await f.call("post", "/executions").send({ ...f.input, reservationId: "bad" })).status).toBe(422);
+  const admin = await db.user.findUniqueOrThrow({ where: { email: "admin@eqip.example" } });
+  const env = await db.environment.create({ data: { code: randomUUID(), name: "HTTP runner QA", type: "QA", segmentId: insuranceId, ownerId: admin.id, availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, lastRefreshDate: new Date(Date.now()-1000), dataRefreshStatus: "Current", applications: { create: { applicationId: f.input.applicationId } } } });
+  const queued = await f.call("post", "/executions").send({ ...f.input, environmentId: env.id });
+  expect(queued.status).toBe(202);
+  await db.environment.update({ where: { id: env.id }, data: { healthStatus: "Degraded" } });
+  await run((await claim("http-degraded"))!);
+  const detail = await f.call("get", `/executions/${queued.body.executionId}`);
+  expect(detail.status).toBe(200);
+  expect(detail.body.job.status).toBe("Failed");
+  expect(detail.body.results[0].status).toBe("NOT_EXECUTED");
+  expect(detail.body.evidence).toEqual([]);
+});

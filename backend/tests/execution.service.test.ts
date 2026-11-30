@@ -845,3 +845,71 @@ it("rejects invalid runnable references without partial execution or job writes"
     before,
   );
 });
+
+/** Create a real healthy mapped resource for execution-time validation. */
+async function resource(f: Awaited<ReturnType<typeof fixture>>) {
+  const env = await import("../src/features/environments/service");
+  return env.create(f.actor, { code: randomUUID(), name: "Runner QA", type: "QA", segmentId: f.app.segmentId, ownerId: f.actor.userId, applicationIds: [f.app.id], availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, lastRefreshDate: new Date(Date.now()-1000).toISOString(), dataRefreshStatus: "Current" }, "runner-resource");
+}
+it("queued linked environment degradation fails before start without fabricated success", async () => {
+  const f = await fixture(), env = await resource(f);
+  const q = await service.create(f.actor, { ...f.input, environmentId: env.id }, "queue-resource");
+  await db.environment.update({ where: { id: env.id }, data: { healthStatus: "Degraded" } });
+  await service.run((await jobs.claim("degraded"))!);
+  const row = await service.detail(f.actor, q.executionId);
+  expect(row.job?.status).toBe("Failed");
+  expect(row.startTime).toBeNull();
+  expect(row.results[0].status).toBe("NOT_EXECUTED");
+  expect(row.evidence).toHaveLength(0);
+});
+it("optional environment succeeds without reservation and optional reservation enforces owner/time scope", async () => {
+  const f = await fixture(), env = await resource(f);
+  const q = await service.create(f.actor, { ...f.input, environmentId: env.id }, "optional-reservation");
+  await service.run((await jobs.claim("optional"))!);
+  expect((await service.detail(f.actor, q.executionId)).status).toBe("Passed");
+  const reservation = await db.reservation.create({ data: { environmentId: env.id, applicationId: f.app.id, ownerId: f.actor.userId, users: 1, startTime: new Date(Date.now()+3600000), endTime: new Date(Date.now()+7200000), purpose: "Future" } });
+  const future = await service.create(f.actor, { ...f.input, environmentId: env.id, reservationId: reservation.id }, "future-reservation");
+  await service.run((await jobs.claim("future"))!);
+  expect((await service.detail(f.actor, future.executionId)).job?.status).toBe("Failed");
+  const checking = await import("../src/features/environments/service");
+  const repo = await import("../src/features/environments/repository");
+  const now = new Date();
+  await db.reservation.update({ where: { id: reservation.id }, data: { startTime: new Date(+now-10000), endTime: new Date(+now+60000) } });
+  await expect(repo.transaction(tx => checking.executionReady(tx,f.actor.userId,env.id,f.app.id,reservation.id,now))).resolves.toBeUndefined();
+  await expect(repo.transaction(tx => checking.executionReady(tx,f.actor.userId,env.id,f.app.id,reservation.id,new Date(+now+60000)))).rejects.toMatchObject({ code: "RESERVATION_SCOPE" });
+  const reader = await db.user.findUniqueOrThrow({ where: { email: "reader@eqip.example" } });
+  await db.reservation.update({ where: { id: reservation.id }, data: { ownerId: reader.id } });
+  await expect(repo.transaction(tx => checking.executionReady(tx,f.actor.userId,env.id,f.app.id,reservation.id,now))).rejects.toMatchObject({ code: "RESERVATION_SCOPE" });
+});
+it("HTH environment health reads all 101 scoped resources rather than an inventory page", async () => {
+  const f = await fixture(), env = await resource(f);
+  const { id, code, applications, applicationIds, dependencies, dependencyIds, owner, segment, readiness, ...fields } = env;
+  await db.environment.createMany({ data: Array.from({ length: 100 }, () => ({ ...fields, code: randomUUID(), name: "Additional QA" })) });
+  const rows = await db.environment.findMany({ where: { name: "Additional QA", ownerId: f.actor.userId }, select: { id: true } });
+  await db.applicationEnvironment.createMany({ data: rows.map(row => ({ applicationId: f.app.id, environmentId: row.id })) });
+  const summary = await service.summary(f.actor, { applicationId: f.app.id });
+  expect(summary.environmentHealth.items).toHaveLength(101);
+  const hidden = { ...f.actor, platformAdmin: false, scopes: [], permissions: [] };
+  expect((await service.summary(hidden, { applicationId: f.app.id })).environmentHealth.items).toHaveLength(0);
+});
+
+it("runner revalidates environment after start transaction and before committing completion", async () => {
+  const f = await fixture(), env = await resource(f);
+  const q = await service.create(f.actor, { ...f.input, environmentId: env.id, description: "Completion readiness fixture" }, "completion-check");
+  // A real database trigger changes health as the start transaction commits, between runner phases.
+  await db.$executeRawUnsafe(`CREATE FUNCTION completion_readiness_fixture() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.description = 'Completion readiness fixture' AND NEW.status = 'In Progress' THEN UPDATE environments SET health_status = 'Degraded' WHERE id = NEW.environment_id; END IF; RETURN NEW; END $$`);
+  await db.$executeRawUnsafe(`CREATE TRIGGER completion_readiness_fixture AFTER UPDATE ON executions FOR EACH ROW EXECUTE FUNCTION completion_readiness_fixture()`);
+  try {
+    await service.run((await jobs.claim("completion-readiness"))!);
+    const row = await service.detail(f.actor, q.executionId);
+    expect(row.startTime).not.toBeNull();
+    expect(row.job?.status).toBe("Failed");
+    expect(row.failureReason).toBe("Environment is not ready.");
+    expect(row.results[0].status).toBe("NOT_EXECUTED");
+    expect(row.evidence).toHaveLength(0);
+    expect(await db.auditEvent.count({ where: { entityId: row.id, action: "ExecutionCompleted" } })).toBe(0);
+  } finally {
+    await db.$executeRawUnsafe(`DROP TRIGGER completion_readiness_fixture ON executions`);
+    await db.$executeRawUnsafe(`DROP FUNCTION completion_readiness_fixture()`);
+  }
+});

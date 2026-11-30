@@ -6,6 +6,7 @@ import { can } from "../identity/service";
 import { AppError } from "../../middleware/errors";
 export type Transaction = Prisma.TransactionClient;
 export const include = {
+  environmentResource:{select:{id:true,name:true,healthStatus:true,availabilityStatus:true}},
   application: { select: { id: true, name: true, segmentId: true } },
   suite: { select: { id: true, name: true } },
   owner: { select: { id: true, name: true } },

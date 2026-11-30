@@ -322,3 +322,13 @@ it("allows an unconnected application segment move",async()=>{
  const target=await db.segment.create({data:{name:randomUUID()}});
  expect(await service.patchApplication(admin,app.id,{version:1,segmentId:target.id},randomUUID())).toMatchObject({version:2,segmentId:target.id});
 });
+
+it("application environment KPI counts distinct actual mappings across all filtered rows and respects resource grants", async () => {
+  const admin = await actor();
+  const app = await service.createApplication(admin, record(), randomUUID());
+  const env = await db.environment.create({ data: { code: randomUUID(), name: "KPI QA", type: "QA", segmentId: insuranceId, ownerId: admin.userId, availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, dataRefreshStatus: "Current", applications: { create: { applicationId: app.id } } } });
+  expect((await service.listApplications(admin, { applicationId: app.id })).kpis.environments).toBe(1);
+  const noResources = { ...admin, permissions: admin.permissions.filter(p => p.resource !== "environments"), scopes: admin.scopes.map(s => ({ ...s, permissions: s.permissions.filter(p => p.resource !== "environments") })) };
+  expect((await service.listApplications(noResources, { applicationId: app.id })).kpis.environments).toBe(0);
+  expect((await service.getApplication(admin, app.id)).environmentRefs).toEqual([env.id]);
+});

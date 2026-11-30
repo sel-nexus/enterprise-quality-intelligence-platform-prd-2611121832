@@ -322,3 +322,14 @@ describe("inventory API", () => {
       .send({ version: 1 });
   });
 });
+
+it("application HTTP KPI reads actual resource mappings rather than legacy descriptive refs", async () => {
+  const f = await session();
+  const app = (await f.call("post", "/applications").send(record())).body;
+  const admin = await db.user.findUniqueOrThrow({ where: { email: "admin@eqip.example" } });
+  await db.environment.create({ data: { code: randomUUID(), name: "HTTP KPI environment", type: "QA", segmentId: insuranceId, ownerId: admin.id, availabilityStatus: "Available", healthStatus: "Unknown", activeUsers: 0, capacity: 5, dataRefreshStatus: "Unknown", applications: { create: { applicationId: app.id } } } });
+  const page = await f.call("get", `/applications?applicationId=${app.id}`);
+  expect(page.status).toBe(200);
+  expect(page.body.kpis.environments).toBe(1);
+  expect(page.body.items[0].environmentCount).toBe(1);
+});

@@ -1,4 +1,5 @@
 /** Enforce scoped schedule lifecycle, calendar recurrence and data-defined automation metrics. */
+import { planning } from "../environments/service";
 import { Actor } from "../../types/contracts";
 import { Schedule } from "@prisma/client";
 import { AppError } from "../../middleware/errors";
@@ -130,6 +131,7 @@ async function validate(
       "Suite must belong to application.",
     );
   authorize(actor, permission, suite.application);
+  if(data.environmentId) await planning(tx,actor,data.environmentId,data.applicationId);
   const owner = await currentActor(tx, data.ownerId);
   authorize(owner, "Execute", suite.application);
   if (
@@ -294,7 +296,9 @@ async function queue(
     )
   )
     throw new AppError(403, "FORBIDDEN", "Owner execution grant revoked.");
+  if(row.environmentId) await planning(tx,owner,row.environmentId,row.applicationId);
   const execution = await e.insertExecution(tx, {
+    environmentId:row.environmentId,
     suiteId: row.suiteId,
     applicationId: row.applicationId,
     segmentId: row.application.segmentId,
