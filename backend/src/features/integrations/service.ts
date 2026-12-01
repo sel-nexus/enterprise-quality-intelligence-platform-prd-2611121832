@@ -7,6 +7,7 @@ import { can } from "../identity/service";
 import { audit } from "../../platform/audit";
 import { config } from "../../config";
 import * as r from "./repository";
+import {featureEnabled, template} from "../admin/repository";
 import * as s from "./schema";
 /** Revalidate active users and role restrictions from PostgreSQL. */
 export async function currentActor(
@@ -442,11 +443,13 @@ export function patchNotifications(a: Actor, raw: unknown, requestId: string) {
 /** Deliver modeled channels once per recipient/event/channel after current scope and preferences. */
 export async function deliver() {
   return r.transaction(async (tx) => {
+    if (!await featureEnabled(tx,"notification-delivery")) return false;
     const rows = await r.pendingEvent(tx);
     if (!rows.length) return false;
     const row = await r.notificationEventFindUniqueOrThrow(tx, {
       where: { id: rows[0].id },
     });
+    const global = await template(tx,row.trigger);
     const users = await r.userFindMany(tx, {
       where: {
         status: "Active",
@@ -471,8 +474,8 @@ export async function deliver() {
       const prefs = await r.notificationPreferenceFindUnique(tx, {
         where: { userId: u.id },
       });
-      if (prefs && !prefs.triggers.includes(row.trigger)) continue;
-      for (const channel of prefs?.channels ?? ["InApp"])
+      if (global?.enabled === false || (prefs && !prefs.triggers.includes(row.trigger))) continue;
+      for (const channel of (prefs?.channels ?? ["InApp"]).filter(c => !global || global.channels.includes(c)))
         await r.notificationUpsert(tx, {
           where: {
             userId_eventId_channel: { userId: u.id, eventId: row.id, channel },
@@ -486,6 +489,8 @@ export async function deliver() {
             resource: row.resource,
             trigger: row.trigger,
             channel,
+            message: (global?.message ?? "{trigger}: {entityId}").replace(/\{(trigger|entityId|resource)\}/g, (_,key: "trigger"|"entityId"|"resource") => row[key]),
+            templateVersion: global?.version ?? null,
             deliveryStatus:
               channel === "InApp" ? "Available" : "SimulatedDelivered",
           },

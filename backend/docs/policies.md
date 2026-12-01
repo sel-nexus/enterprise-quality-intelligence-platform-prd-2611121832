@@ -356,3 +356,51 @@ previous application version. Never delete actual ledgers or edit migration hist
 ## Capacity final boundaries
 Scenario GET /capacity/scenarios/:id is independent of inventory filters/pages. Missing or outer-scope hidden records return 404; changed frozen capacity/demand access returns 403 without scenario data. List omits those records before totals/pagination. All HTTP responses use recursive explicit DTO allowlists; frozen ORM baseline, application dependency/environment graphs and demand ownership remain private.
 Source conversion uses a clearly scoped resource partition: within the staged source segment, an active squad named exactly as resourceType (Employee or Contractor) must be unique across portfolios. If no named match exists, only a single active squad across the entire segment is acceptable. Zero/multiple candidates fail atomically rather than choosing first. Portfolio and squad IDs partition authority cohorts; retries retain sourceKey idempotence. This is partition matching, not arbitrary portfolio allocation or a new integration configuration feature.
+
+## Administration and access review
+
+The admin resource has View, Administer and Configure grants. The additive seed installs Platform Administrator grants and Auditor View once; rerunning the seed does not restore revoked admin grants. Global role changes and global settings require Platform Administrator plus an explicit current grant. Scoped operators can manage only fully held assignments and cannot grant any missing resource/class or global administrator role. Read-only role mutation grants and self-escalation/self-approval are forbidden. Global administrator intake approval is deliberately denied; provision a second administrator explicitly through User Management.
+
+Administration writes use a PostgreSQL advisory transaction lock, reread the current session/user/grants after waiting, and append sanitized audit metadata atomically. Version mismatch returns 409. Disabling/demoting the last active administrator is rejected; the global administrator role retains admin View/Administer/Configure. Changes to user roles, scopes, credentials, status or review dates revoke their sessions. Role changes revoke every affected session. Active user creation/access review requires a future review date; application/segment assignments are backed by a composite FK. Passwords are write-only and never audit payloads.
+
+Configuration kinds: segments/applications use existing application contracts, quality-gates uses release gate contracts, governance-rules uses procedure contracts, notifications uses global trigger templates and channel allowlists, scheduler uses schedule contracts, integrations uses a UUID id plus existing integration patch fields. These delegate to owning services and additionally require admin Configure. The UI links their complete typed owning workflows rather than providing a JSON editor. Feature flags/reference data/test types/retention use strict key/label/enabled/value/version fields. Test types use the fixed catalog. Retention uses audit-history and 30–3650 days, records policy only, and never purges append-only history. Feature flags are allowlisted operational switches repository-import and notification-delivery, default enabled when absent. Typed repository writes enforce canonical asset-type and testing-classification policies; disabled values do not conceal historical evidence. No arbitrary feature code execution is introduced.
+
+EQE log reads actual audit_events categories and sanitized changed-field names. Unknown/global scope evidence is excluded for scoped readers; shared audit resolves known application/release/execution/schedule/demand/integration/procedure contexts, otherwise keeps a global event. Health queries SELECT 1 latency, running heartbeat age (<30s), queued/failed durable jobs; missing/stale worker is Degraded, not fabricated healthy status. Protected health requires global admin View. Liveness remains dependency-free /api/health.
+
+Operational limitations: delegated mutations hold the administration advisory lock across the owning service call, preventing concurrent admin access changes; owning services still enforce their own grants/transactions. Global templates govern future worker deliveries: plain-text token substitution, template version captured per delivery, channels intersect personal preferences, disabled templates suppress deliveries. Disabled notification-delivery pauses queue consumption. Reference-data governs the repository testingType enum, not arbitrary domain dictionaries. Migration rollback is manual after approved history export: remove the additive administration columns/settings and assignment/review constraints; never delete retained audit history. Full production security and retention enforcement are not certified.
+
+
+Administration completion adds 0037 without modifying 0036: global templates and delivery message/version columns only. Rollback requires exported notification evidence and stopped writers; an operator-approved new migration may remove these additive fields/table, never edit applied history. Existing untyped registry entries are not operational; new writes accept only canonical supported keys. All Release 1–7 core routes remain present by default.
+Delegated POST accepts owning create DTO or owning versioned patch DTO plus id for segments, applications, quality gates, procedures and scheduler; integrations always uses id plus patch. Owning grants/validation remain authoritative. Settings are versioned upserts. No automatic retention purge or external transmission is performed.
+
+
+Administration final detail GET /configuration/:kind/:id resolves identity independently
+of list search/pages and checks current admin Configure plus owning visibility.
+The role catalog supplies current mutationPolicy: global Administer authority, exact
+held resource/class pairs and own role IDs. Matrix controls default disabled when this
+policy is absent; read-only targets allow only View/Export, own roles cannot gain
+new pairs, and protected global administration grants cannot be removed. The server
+remains authoritative and rechecks grants after serialized lock acquisition.
+Canonical runtime asset-type/testing-classification validation also runs inside agent
+accepted-draft and production-feedback test creation transactions. Disabled policies
+reject new writes before test/history insertion; existing history and idempotent
+production replay remain readable. No new migration or alternate feature is added.
+
+
+## Application history retention (0039)
+Allowed owning DELETE remains an empty 204 and removes the live inventory row;
+list totals exclude it and detail returns 404. Production, assignments, connected
+records, permissions and version guards are unchanged. Audit/usage events are
+never deleted, updated, nulled or reassigned. Their original application UUID now
+has a restrictive FK to immutable application_history_contexts, not live inventory.
+Identity snapshots contain only UUID, code, name, original segment and creation
+instant. New rows capture creation context; migration backfills current retained
+state labeled MigrationCurrentState, not invented event-time context. Names and
+segments in this identity snapshot are not current authorization or inventory.
+Existing event scope/actor/request/timestamps remain unchanged. Deletion audit is
+inserted before removal in the same transaction so its exact scope is retained;
+a failed deletion rolls it back. New usage still requires a live application.
+Deleted UUIDs cannot be reused. No retention purge or new historical UI is added.
+Audit and usage append-only triggers remain unchanged and enabled. Restoring live
+FKs requires a new operator-reviewed migration and evidence preservation; deleted
+identities make a naive rollback invalid. Never purge history to force rollback.

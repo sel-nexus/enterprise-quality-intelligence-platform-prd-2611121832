@@ -5,6 +5,7 @@ import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
 import { AppError } from "../../middleware/errors";
 import * as s from "./schema";
+import { assertTestPolicy } from "../admin/repository";
 export type Transaction = Prisma.TransactionClient;
 /** Commit observations and history together and map integrity races. */
 export async function transaction<T>(work: (tx: Transaction) => Promise<T>, attempt = 0): Promise<T> {
@@ -147,6 +148,7 @@ export async function feedbackTest(
   actorId: string,
   reason: string,
 ) {
+  await assertTestPolicy(tx, data);
   const test = await tx.testCase.create({ data });
   await tx.testVersion.create({
     data: {

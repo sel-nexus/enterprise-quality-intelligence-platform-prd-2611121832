@@ -140,6 +140,10 @@ export async function seed(): Promise<void> {
         update: {},
         create: { name },
       });
+      if (!await tx.adminSetting.findUnique({where:{kind_key:{kind:"reference-data",key:"admin-policy-installed"}}})) {
+        const grants = name === "Platform Administrator" ? ["View","Administer","Configure"] : name === "Auditor" ? ["View"] : [];
+        for (const permission of grants) await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"admin",permission}},update:{},create:{roleId:role.id,resource:"admin",permission}});
+      }
       const permissions =
         name === "Platform Administrator"
           ? [
@@ -202,6 +206,7 @@ export async function seed(): Promise<void> {
       for (const permission of grants) await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"governance",permission}},update:{},create:{roleId:role.id,resource:"governance",permission}});
     }
     for(const roleName of roles){const role=await tx.role.findUniqueOrThrow({where:{name:roleName}});const grants=roleName==="Platform Administrator"?["View","Configure","Execute"]:["View"];for(const permission of grants)await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"integrations",permission}},update:{},create:{roleId:role.id,resource:"integrations",permission}});}
+    await tx.adminSetting.upsert({where:{kind_key:{kind:"reference-data",key:"admin-policy-installed"}},update:{},create:{kind:"reference-data",key:"admin-policy-installed",label:"Administration development policy installed",enabled:true}});
     const segments = [
       "Insurance",
       "CenterWell",

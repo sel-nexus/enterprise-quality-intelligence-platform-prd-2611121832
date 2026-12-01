@@ -332,3 +332,38 @@ it("application environment KPI counts distinct actual mappings across all filte
   expect((await service.listApplications(noResources, { applicationId: app.id })).kpis.environments).toBe(0);
   expect((await service.getApplication(admin, app.id)).environmentRefs).toEqual([env.id]);
 });
+
+
+it("retains immutable audit and usage identities through deletion and rolls back audit failure", async () => {
+  const admin = await actor();
+  const app = await service.createApplication(admin, record(), randomUUID());
+  const usage = await db.usageEvent.create({ data: { userId: admin.userId, applicationId: app.id, resource: "applications", action: "View", requestId: randomUUID() } });
+  const history = await db.applicationHistoryContext.findUniqueOrThrow({ where: { id: app.id } });
+  const before = await db.auditEvent.findMany({ where: { applicationId: app.id }, orderBy: { id: "asc" } });
+  for (const [who, version, status] of [[admin, 2, 409], [{ ...admin, permissions: [], scopes: [], platformAdmin: false }, 1, 403], [{ ...admin, userId: randomUUID() }, 1, 409]] as const) {
+    const requestId = randomUUID();
+    await expect(service.deleteApplication(who, app.id, { version }, requestId)).rejects.toMatchObject({ status });
+    expect(await db.application.findUnique({ where: { id: app.id } })).not.toBeNull();
+    expect(await db.auditEvent.count({ where: { requestId } })).toBe(0);
+    expect(await db.usageEvent.findUnique({ where: { id: usage.id } })).toEqual(usage);
+  }
+  const requestId = randomUUID();
+  await service.deleteApplication(admin, app.id, { version: 1 }, requestId);
+  expect(await db.application.findUnique({ where: { id: app.id } })).toBeNull();
+  expect((await service.listApplications(admin, { applicationId: app.id })).total).toBe(0);
+  await expect(service.getApplication(admin, app.id)).rejects.toMatchObject({ status: 404 });
+  expect(await db.applicationHistoryContext.findUnique({ where: { id: app.id } })).toEqual(history);
+  expect(await db.usageEvent.findUnique({ where: { id: usage.id } })).toEqual(usage);
+  expect(await db.auditEvent.findMany({ where: { id: { in: before.map(x => x.id) } }, orderBy: { id: "asc" } })).toEqual(before);
+  const deletion = await db.auditEvent.findFirstOrThrow({ where: { requestId } });
+  expect(deletion).toMatchObject({ action: "ApplicationDeleted", applicationId: app.id, segmentId: app.segmentId, entityId: app.id, actorId: admin.userId });
+  expect(await db.intelligenceUsageOutbox.count({ where: { sourceId: app.id, operation: "DELETE", auditId: deletion.id, actorId: admin.userId, requestId } })).toBe(1);
+  await expect(db.auditEvent.update({ where: { id: deletion.id }, data: { action: "Tampered" } })).rejects.toThrow();
+  await expect(db.auditEvent.delete({ where: { id: deletion.id } })).rejects.toThrow();
+  await expect(db.usageEvent.update({ where: { id: usage.id }, data: { action: "Tampered" } })).rejects.toThrow();
+  await expect(db.usageEvent.delete({ where: { id: usage.id } })).rejects.toThrow();
+  await expect(db.applicationHistoryContext.update({ where: { id: app.id }, data: { name: "Tampered" } })).rejects.toThrow();
+  await expect(db.applicationHistoryContext.delete({ where: { id: app.id } })).rejects.toThrow();
+  await expect(db.usageEvent.create({ data: { userId: admin.userId, applicationId: app.id, resource: "applications", action: "View", requestId: randomUUID() } })).rejects.toThrow();
+  await expect(db.auditEvent.create({ data: { action: "InvalidContext", applicationId: randomUUID(), requestId: randomUUID() } })).rejects.toThrow();
+});

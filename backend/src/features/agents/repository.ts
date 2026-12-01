@@ -6,6 +6,7 @@ import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
 import { AppError } from "../../middleware/errors";
 import * as s from "./schema";
+import { assertTestPolicy } from "../admin/repository";
 export type Transaction = Prisma.TransactionClient;
 /** Commit business, audit and outbox state together; map integrity conflicts. */
 export async function transaction<T>(
@@ -592,6 +593,7 @@ export async function applyDraft(
   });
   if (!requirement || requirement.version !== candidate.requirementVersion)
     throw new AppError(409, "STALE_EVIDENCE", "Candidate requirement changed");
+  await assertTestPolicy(tx, {type: "ManualTestCase", testingType: "Functional"});
   const test = await tx.testCase.create({
     data: {
       code: `AI-${run.id}`,

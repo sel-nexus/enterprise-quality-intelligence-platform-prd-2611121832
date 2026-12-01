@@ -1,3 +1,4 @@
+import {adminRoutes} from "./features/admin/routes";
 import {capacityRoutes} from "./features/capacity/routes";
 import { demandRoutes } from "./features/demand/routes";
 import { graphRoutes } from "./features/graph/routes";
@@ -46,8 +47,9 @@ export function createApp() {
     res.status(200).json({ status: "ok" });
   });
   app.use(captureUsage);
-  app.use("/api/v1", intelligenceRoutes());
   app.use("/api/v1", identityRoutes());
+  app.use("/api/v1", adminRoutes());
+  app.use("/api/v1", intelligenceRoutes());
   app.use("/api/v1", applicationsRoutes());
   app.use("/api/v1", assetsRoutes());
   app.use("/api/v1", repositoryRoutes());

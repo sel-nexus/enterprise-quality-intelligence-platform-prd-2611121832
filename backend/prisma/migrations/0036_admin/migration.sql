@@ -1,0 +1,11 @@
+ALTER TABLE roles ADD COLUMN version integer NOT NULL DEFAULT 1;
+ALTER TABLE access_requests ADD COLUMN reviewer_id uuid REFERENCES users(id) ON DELETE RESTRICT, ADD COLUMN decision_reason text, ADD COLUMN decided_at timestamptz;
+ALTER TABLE audit_events ADD COLUMN category text NOT NULL DEFAULT 'Data', ADD COLUMN segment_id uuid REFERENCES segments(id) ON DELETE RESTRICT, ADD COLUMN application_id uuid REFERENCES applications(id) ON DELETE RESTRICT, ADD COLUMN changed_fields text[] NOT NULL DEFAULT '{}';
+CREATE INDEX audit_scope_idx ON audit_events(segment_id,application_id,created_at);
+CREATE INDEX audit_category_idx ON audit_events(category,created_at);
+CREATE TABLE admin_settings (id uuid PRIMARY KEY, kind text NOT NULL CHECK(kind IN ('feature-flags','reference-data','test-types','retention')), key text NOT NULL, label text NOT NULL, enabled boolean NOT NULL DEFAULT false, value text, retention_days integer CHECK(retention_days BETWEEN 30 AND 3650), version integer NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(kind,key));
+CREATE UNIQUE INDEX applications_scope_identity ON applications(id,segment_id);
+ALTER TABLE user_scopes ADD CONSTRAINT assignment_application_segment FOREIGN KEY(application_id,segment_id) REFERENCES applications(id,segment_id) ON DELETE RESTRICT;
+CREATE UNIQUE INDEX assignment_unique ON user_scopes(user_id,segment_id,COALESCE(application_id,'00000000-0000-0000-0000-000000000000'::uuid),role_id);
+ALTER TABLE users ADD CONSTRAINT review_date_valid CHECK(access_review_date IS NULL OR access_review_date >= created_at);
+CREATE INDEX access_request_reviewer ON access_requests(reviewer_id);

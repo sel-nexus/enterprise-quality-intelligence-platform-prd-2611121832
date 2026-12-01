@@ -543,8 +543,9 @@ export async function deleteApplication(
         "RELATED_RECORDS",
         "Retire production or related applications instead of deleting them.",
       );
-    await tx.application.delete({ where: { id, version } });
+    // Resolve deletion scope while live; history keeps its independent identity FK.
     await audit(tx, "ApplicationDeleted", requestId, actor.userId, id);
+    await tx.application.delete({ where: { id, version } });
   });
 }
 /** Limit selectors to explicitly permitted segments, including application-only metadata access. */

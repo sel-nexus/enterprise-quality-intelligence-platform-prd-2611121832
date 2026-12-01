@@ -17,6 +17,7 @@ enum RequestStatus {
   Rejected
 }
 model Role {
+  version Int @default(1)
   id String @id @default(uuid()) @db.Uuid
   name String @unique
   permissions RolePermission[]
@@ -98,7 +99,6 @@ model Application {
   agentRuns AgentRun[]
 
  metricObservations MetricObservation[]
- usageEvents UsageEvent[]
  deployments Deployment[]
   integrations Integration[]
   notificationEvents NotificationEvent[]
@@ -305,6 +305,9 @@ model Session {
   @@map("sessions")
 }
 model AccessRequest {
+  reviewerId String? @map("reviewer_id") @db.Uuid
+  decisionReason String? @map("decision_reason")
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
   id String @id @default(uuid()) @db.Uuid
   name String
   email String
@@ -323,6 +326,11 @@ model AccessRequest {
   @@map("access_requests")
 }
 model AuditEvent {
+  category String @default("Data")
+  segmentId String? @map("segment_id") @db.Uuid
+  applicationId String? @map("application_id") @db.Uuid
+  applicationHistory ApplicationHistoryContext? @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  changedFields String[] @default([]) @map("changed_fields")
   notificationEvents NotificationEvent[]
 
   id String @id @default(uuid()) @db.Uuid
@@ -1663,6 +1671,8 @@ model NotificationEvent {
  @@map("notification_events")
 }
 model Notification {
+ message String @default("")
+ templateVersion Int? @map("template_version")
  id String @id @default(uuid()) @db.Uuid
  userId String @map("user_id") @db.Uuid
  eventId String @map("event_id") @db.Uuid
@@ -1863,7 +1873,7 @@ model UsageEvent {
  requestId String @unique @map("request_id")
  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
- application Application @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ application ApplicationHistoryContext @relation(fields:[applicationId],references:[id],onDelete:Restrict,onUpdate:Restrict)
  @@index([applicationId,occurredAt])
  @@index([userId,occurredAt])
  @@map("usage_events")
@@ -2282,4 +2292,45 @@ model CapacityScenario {
  application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
  @@index([segmentId,applicationId])
  @@map("capacity_scenarios")
+}
+
+model AdminSetting {
+ id String @id @default(uuid()) @db.Uuid
+ kind String
+ key String
+ label String
+ enabled Boolean @default(false)
+ value String?
+ retentionDays Int? @map("retention_days")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ @@unique([kind,key])
+ @@map("admin_settings")
+}
+
+model AdminNotificationTemplate {
+ id String @id @default(uuid()) @db.Uuid
+ trigger String @unique
+ enabled Boolean @default(true)
+ channels String[]
+ message String
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ @@map("admin_notification_templates")
+}
+
+// Retain immutable identity context, never an operational or authorization target.
+model ApplicationHistoryContext {
+ id String @id @db.Uuid
+ code String
+ name String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationCreatedAt DateTime @map("application_created_at") @db.Timestamptz(6)
+ capturedAt DateTime @default(now()) @map("captured_at") @db.Timestamptz(6)
+ captureSource String @map("capture_source")
+ auditEvents AuditEvent[]
+ usageEvents UsageEvent[]
+ @@map("application_history_contexts")
 }

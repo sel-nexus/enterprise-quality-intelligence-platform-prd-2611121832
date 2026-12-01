@@ -6,6 +6,7 @@ import { AppError } from "../../middleware/errors";
 import { audit } from "../../platform/audit";
 import * as s from "./schema";
 import * as r from "./repository";
+import { featureEnabled, assertTestPolicy as policy } from "../admin/repository";
 /** Require the exact repository grant and visibility in the requested application. */
 function authorize(
   actor: Actor,
@@ -381,6 +382,7 @@ async function insert(
   data: s.TestInput,
   requestId: string,
 ) {
+  await policy(tx,data);
   await references(tx, actor, data, "Create");
   const row = await tx.testCase.create({
     data: { ...data, createdById: actor.userId },
@@ -407,6 +409,7 @@ export async function importTests(
 ) {
   const data = s.importSchema.parse(raw);
   return r.transaction(async (tx) => {
+    if (!await featureEnabled(tx,"repository-import")) throw new AppError(403,"FEATURE_DISABLED","Repository import is disabled by administration.");
     const items = [];
     for (const item of data.items)
       items.push(await insert(tx, actor, item, requestId));
@@ -457,6 +460,7 @@ export async function patchTest(
         "SCOPE_IMMUTABLE",
         "Clone into a new context instead.",
       );
+    await policy(tx,data);
     await references(tx, actor, data, "Edit");
     const row = await tx.testCase.update({
       where: { id, version },
@@ -633,6 +637,7 @@ export async function writeSuite(
         "SCOPE_IMMUTABLE",
         "Suite application cannot change.",
       );
+    await policy(tx,data);
     await references(tx, actor, data, id ? "Edit" : "Create");
     for (const testId of data.testIds) {
       const test = await tx.testCase.findFirst({

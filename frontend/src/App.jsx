@@ -1,3 +1,4 @@
+import AdminPage from "./features/admin/AdminPage";
 import CapacityPage from "./features/capacity/CapacityPage";
 import DemandPage from "./features/demand/DemandPage";
 import GraphPage from "./features/graph/GraphPage";
@@ -39,6 +40,8 @@ export default function App() {
           <Route path="/access-request" element={<AccessRequestPage />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/demand" element={<DemandPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/eqe-log" element={<AdminPage />} />
           <Route path="/capacity" element={<CapacityPage />} />
           <Route path="/graph" element={<GraphPage />} />
           <Route path="/agents" element={<AgentsPage />} />

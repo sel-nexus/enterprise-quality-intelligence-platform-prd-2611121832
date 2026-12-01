@@ -180,12 +180,22 @@ describe("inventory API", () => {
     const duplicate = await s.call("post", "/applications").send(input);
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.error.code).toBe("CONFLICT");
+    const retainedUsage = await db.usageEvent.findMany({ where: { applicationId: id }, orderBy: { id: "asc" } });
+    expect(retainedUsage.length).toBeGreaterThan(0);
+    const retainedAudits = await db.auditEvent.findMany({ where: { applicationId: id }, orderBy: { id: "asc" } });
     const deleted = await s
       .call("delete", "/applications/" + id)
       .send({ version: 2 });
     expect(deleted.status).toBe(204);
     expect(deleted.text).toBe("");
     expect(await db.application.findUnique({ where: { id } })).toBeNull();
+    expect(await db.usageEvent.findMany({ where: { applicationId: id }, orderBy: { id: "asc" } })).toEqual(retainedUsage);
+    expect(await db.auditEvent.findMany({ where: { id: { in: retainedAudits.map(x => x.id) } }, orderBy: { id: "asc" } })).toEqual(retainedAudits);
+    expect((await s.call("get", "/applications/" + id)).status).toBe(404);
+    const removed = await s.call("get", "/applications").query({ q: input.code });
+    expect(removed.body.total).toBe(0);
+    expect(removed.body.items).toEqual([]);
+    expect((await s.call("delete", "/applications/" + id).send({ version: 2 })).status).toBe(404);
   });
   it.each([
     "/segments",
