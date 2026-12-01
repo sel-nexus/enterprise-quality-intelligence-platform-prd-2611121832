@@ -34,6 +34,8 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+ capacitySnapshots CapacitySnapshot[]
+ capacityScenarios CapacityScenario[]
   demandPortfolios DemandPortfolio[]
   demands Demand[]
 
@@ -86,6 +88,8 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ capacitySnapshots CapacitySnapshot[]
+ capacityScenarios CapacityScenario[]
   demands Demand[]
 
  graphContexts GraphContext[]
@@ -1608,6 +1612,7 @@ model SyncRecord {
  @@map("sync_records")
 }
 model IntegrationCapacitySnapshot {
+ capacitySnapshots CapacitySnapshot[]
  id String @id @default(uuid()) @db.Uuid
  syncRecordId String @map("sync_record_id") @db.Uuid
  segmentId String @map("segment_id") @db.Uuid
@@ -2116,6 +2121,7 @@ model GraphEdge {
 
 // Keep portfolio routing and squad ownership authoritative independently of capacity snapshots.
 model DemandPortfolio {
+ capacitySnapshots CapacitySnapshot[]
  id String @id @default(uuid()) @db.Uuid
  name String
  segmentId String @map("segment_id") @db.Uuid
@@ -2127,6 +2133,7 @@ model DemandPortfolio {
  @@map("demand_portfolios")
 }
 model DemandTeam {
+ capacitySnapshots CapacitySnapshot[]
  id String @id @default(uuid()) @db.Uuid
  name String
  portfolioId String @map("portfolio_id") @db.Uuid
@@ -2149,6 +2156,7 @@ model DemandApprovalRoute {
  @@map("demand_approval_routes")
 }
 model Demand {
+ capacityAssignments PortfolioAssignment[]
  id String @id @default(uuid()) @db.Uuid
  code String @unique
  initiativeName String @map("initiative_name")
@@ -2209,4 +2217,69 @@ model DemandHistory {
  @@unique([demandId,version])
  @@index([actorId])
  @@map("demand_history")
+}
+
+// Preserve precise immutable actuals and separate saved what-if records.
+model CapacitySnapshot {
+ providerCohort String? @map("provider_cohort")
+ providerVersion Int @default(1) @map("provider_version")
+ providerObservedAt DateTime @default(now()) @map("provider_observed_at") @db.Timestamptz(6)
+ id String @id @default(uuid()) @db.Uuid
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ portfolioId String @map("portfolio_id") @db.Uuid
+ squadId String @map("squad_id") @db.Uuid
+ skill String
+ source String @default("Manual")
+ sourceKey String @unique @map("source_key")
+ stagingId String? @map("staging_id") @db.Uuid
+ availableFte Decimal @map("available_fte") @db.Decimal(10,2)
+ committedFte Decimal @map("committed_fte") @db.Decimal(10,2)
+ periodStart DateTime @map("period_start") @db.Timestamptz(6)
+ periodEnd DateTime @map("period_end") @db.Timestamptz(6)
+ simulated Boolean @default(false)
+ provenance String
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ portfolio DemandPortfolio @relation(fields:[portfolioId],references:[id],onDelete:Restrict)
+ squad DemandTeam @relation(fields:[squadId],references:[id],onDelete:Restrict)
+ staging IntegrationCapacitySnapshot? @relation(fields:[stagingId],references:[id],onDelete:Restrict)
+ assignments PortfolioAssignment[]
+ @@index([segmentId,portfolioId,periodStart,periodEnd])
+ @@index([applicationId])
+ @@index([squadId,skill])
+ @@index([stagingId])
+ @@map("capacity_snapshots")
+ @@index([providerCohort,providerObservedAt,providerVersion,periodStart,periodEnd], map:"capacity_provider_authority")
+}
+model PortfolioAssignment {
+ id String @id @default(uuid()) @db.Uuid
+ snapshotId String @map("snapshot_id") @db.Uuid
+ demandId String @map("demand_id") @db.Uuid
+ fte Decimal @db.Decimal(10,2)
+ snapshot CapacitySnapshot @relation(fields:[snapshotId],references:[id],onDelete:Restrict)
+ demand Demand @relation(fields:[demandId],references:[id],onDelete:Restrict)
+ @@unique([snapshotId,demandId])
+ @@index([demandId])
+ @@map("portfolio_assignments")
+}
+model CapacityScenario {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ segmentId String @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ baseline Json
+ transfers Json
+ evaluation Json?
+ reason String
+ version Int @default(1)
+ simulated Boolean @default(true)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ @@index([segmentId,applicationId])
+ @@map("capacity_scenarios")
 }

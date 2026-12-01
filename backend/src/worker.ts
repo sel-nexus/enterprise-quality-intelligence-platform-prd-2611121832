@@ -1,3 +1,4 @@
+import {processPending} from "./features/capacity/service";
 /** Boot a real durable simulation worker and finish active work before shutdown. */
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
@@ -11,6 +12,7 @@ import { run } from "./features/execution/service";
 export async function tick(id: string) {
   await heartbeat(id);
   await scanDue();
+  await processPending();
   if(await managedTick(id))return true;
   if(await agentsTick(id))return true;
   const job = await claim(id);

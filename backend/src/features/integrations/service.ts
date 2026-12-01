@@ -1,3 +1,4 @@
+import { processStaged } from "../capacity/service";
 /** Enforce scoped simulations and own notifications with atomic persistent outcomes. */
 import { IntegrationJob, Integration, Prisma } from "@prisma/client";
 import { Actor } from "../../types/contracts";
@@ -264,11 +265,25 @@ export async function run(job: IntegrationJob) {
           skill: "Quality Engineering",
           availableFte: "5.00",
           committedFte: "3.00",
-          periodStart: new Date(),
-          periodEnd: new Date(Date.now() + 2592000000),
+          // A source sync describes one stable monthly cohort, not a new rolling overlap.
+          periodStart: new Date(
+            Date.UTC(
+              job.createdAt.getUTCFullYear(),
+              job.createdAt.getUTCMonth(),
+              1,
+            ),
+          ),
+          periodEnd: new Date(
+            Date.UTC(
+              job.createdAt.getUTCFullYear(),
+              job.createdAt.getUTCMonth() + 1,
+              1,
+            ),
+          ),
         },
       });
     }
+    if (!error) await processStaged(tx);
     await r.integrationJobUpdate(tx, {
       where: { id: job.id },
       data: {

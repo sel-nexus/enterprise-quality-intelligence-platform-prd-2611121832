@@ -258,6 +258,7 @@ export async function seed(): Promise<void> {
     await seedAgents(tx);
     await seedGraph(tx);
     await seedDemand(tx);
+    await seedCapacity(tx);
   });
 }
 if (require.main === module)
@@ -337,4 +338,10 @@ export async function seedDemand(tx:Prisma.TransactionClient){
  if(segment.id===insuranceId&&reviewer)await tx.demandApprovalRoute.upsert({where:{portfolioId_reviewerId:{portfolioId:portfolio.id,reviewerId:reviewer.id}},update:{},create:{portfolioId:portfolio.id,reviewerId:reviewer.id,roleName:"Release Manager"}});
  if(owner&&!await tx.demand.findUnique({where:{code:"EQIP-DEMO-DEMAND-"+segment.name}}))await tx.demand.create({data:{code:"EQIP-DEMO-DEMAND-"+segment.name,initiativeName:segment.name+" quality intake (synthetic)",requestType:"Test Automation Request",requestorId:owner.id,segmentId:segment.id,portfolioId:portfolio.id,businessPriority:"Medium",riskLevel:"Medium",requestedDate:new Date(),targetGoLiveDate:new Date(Date.now()+45*86400000),estimatedFte:"1.25",expectedValue:"Synthetic regression coverage"}});
  }
+}
+
+/** Seed missing capacity grants and synthetic rates without overwriting actuals. */
+export async function seedCapacity(tx:Prisma.TransactionClient){
+ for(const name of roles){const role=await tx.role.findUniqueOrThrow({where:{name}});const grants=name==="Platform Administrator"?["View","Create","Edit"]:["Quality Engineering Manager","Release Manager"].includes(name)?["View","Create","Edit"]:["View"];for(const permission of grants)await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"capacity",permission}},update:{},create:{roleId:role.id,resource:"capacity",permission}});}
+ const portfolios=await tx.demandPortfolio.findMany({include:{teams:true}});for(const p of portfolios){if(!p.teams.length)continue;const sourceKey="EQIP-SEED-CAPACITY-"+p.id;if(await tx.capacitySnapshot.findUnique({where:{sourceKey}}))continue;const now=new Date(),start=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)),end=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+3,1));await tx.capacitySnapshot.create({data:{sourceKey,segmentId:p.segmentId,portfolioId:p.id,squadId:p.teams[0].id,skill:"Quality Engineering",availableFte:"5.00",committedFte:"3.00",periodStart:start,periodEnd:end,simulated:true,source:"Seed",provenance:"Synthetic non-sensitive development capacity"}});}
 }

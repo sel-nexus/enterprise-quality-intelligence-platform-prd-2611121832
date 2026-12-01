@@ -18191,6 +18191,726 @@
         },
         "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
       }
+    },
+    "/capacity/snapshots": {
+      "get": {
+        "summary": "Read scoped persisted capacity; forecasts and recommendations explicitly simulated.",
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolioId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "squadId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped decimal-string actuals or labeled simulated forecast; null denotes unavailable denominator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacitySnapshotList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create immutable actuals or isolated frozen scenario",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapacitySnapshotInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persisted record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacitySnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Grant or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Overlap or concurrent change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid mapping, decimal, period or conservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capacity/summary": {
+      "get": {
+        "summary": "Read scoped persisted capacity; forecasts and recommendations explicitly simulated.",
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolioId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "squadId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped decimal-string actuals or labeled simulated forecast; null denotes unavailable denominator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacitySummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capacity/forecast": {
+      "get": {
+        "summary": "Read scoped persisted capacity; forecasts and recommendations explicitly simulated.",
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolioId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "squadId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped decimal-string actuals or labeled simulated forecast; null denotes unavailable denominator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityForecast"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capacity/scenarios": {
+      "get": {
+        "summary": "Read scoped persisted capacity; forecasts and recommendations explicitly simulated.",
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "portfolioId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "squadId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped decimal-string actuals or labeled simulated forecast; null denotes unavailable denominator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityScenarioList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create immutable actuals or isolated frozen scenario",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapacityScenarioInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Persisted record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityScenario"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Grant or CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Overlap or concurrent change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid mapping, decimal, period or conservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capacity/scenarios/{id}/evaluate": {
+      "post": {
+        "summary": "Evaluate frozen scenario, never update actuals",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Versioned simulation with before/after comparison and actualsUnchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityScenario"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hidden or missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompatible skill/period or committed capacity transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Grant/CSRF denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capacity/scenarios/{id}": {
+      "get": {
+        "summary": "Read saved scenario independently of list filters and pages",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Safe scenario projection; private baseline excluded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityScenario"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "404": {
+            "description": "Missing or outer scope hidden"
+          },
+          "403": {
+            "description": "Frozen scope access changed"
+          },
+          "422": {
+            "description": "Malformed identifier"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -41191,6 +41911,1123 @@
           },
           "version": {
             "type": "integer"
+          }
+        }
+      },
+      "CapacitySnapshotInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "segmentId",
+          "portfolioId",
+          "squadId",
+          "skill",
+          "availableFte",
+          "committedFte",
+          "periodStart",
+          "periodEnd",
+          "provenance"
+        ],
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "squadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "skill": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "availableFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?$"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?$"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "demandId",
+                "fte"
+              ],
+              "properties": {
+                "demandId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "fte": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?$"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CapacityScenarioInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "segmentId",
+          "reason",
+          "transfers"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "transfers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "fromSnapshotId",
+                "toSnapshotId",
+                "fte"
+              ],
+              "properties": {
+                "fromSnapshotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "toSnapshotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "fte": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,7})(\\.[0-9]{1,2})?$"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CapacityAssignment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "snapshotId",
+          "demandId",
+          "fte"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "snapshotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "demandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        }
+      },
+      "CapacityTeam": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "portfolioId",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CapacityPortfolio": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "segmentId",
+          "teams"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapacityTeam"
+            }
+          }
+        }
+      },
+      "CapacitySnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "providerCohort",
+          "providerVersion",
+          "providerObservedAt",
+          "id",
+          "segmentId",
+          "applicationId",
+          "portfolioId",
+          "squadId",
+          "skill",
+          "source",
+          "sourceKey",
+          "stagingId",
+          "availableFte",
+          "committedFte",
+          "periodStart",
+          "periodEnd",
+          "simulated",
+          "provenance",
+          "version",
+          "createdAt",
+          "assignments"
+        ],
+        "properties": {
+          "providerCohort": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerVersion": {
+            "type": "integer"
+          },
+          "providerObservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "squadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "skill": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceKey": {
+            "type": "string"
+          },
+          "stagingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "availableFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapacityAssignment"
+            }
+          }
+        }
+      },
+      "CapacitySnapshotInventory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "providerCohort",
+          "providerVersion",
+          "providerObservedAt",
+          "id",
+          "segmentId",
+          "applicationId",
+          "portfolioId",
+          "squadId",
+          "skill",
+          "source",
+          "sourceKey",
+          "stagingId",
+          "availableFte",
+          "committedFte",
+          "periodStart",
+          "periodEnd",
+          "simulated",
+          "provenance",
+          "version",
+          "createdAt",
+          "assignments",
+          "portfolio",
+          "squad"
+        ],
+        "properties": {
+          "providerCohort": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerVersion": {
+            "type": "integer"
+          },
+          "providerObservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "squadId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "skill": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceKey": {
+            "type": "string"
+          },
+          "stagingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "availableFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapacityAssignment"
+            }
+          },
+          "portfolio": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "segmentId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "segmentId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "squad": {
+            "$ref": "#/components/schemas/CapacityTeam"
+          }
+        }
+      },
+      "CapacitySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "availableFte",
+          "committedFte",
+          "uncommittedFte",
+          "overCapacityFte",
+          "shortageFte",
+          "utilization",
+          "status",
+          "reason",
+          "window",
+          "totalDemandFte",
+          "skillCoverage",
+          "skills",
+          "portfolios",
+          "atRisk",
+          "atRiskCount",
+          "provenance",
+          "recommendations"
+        ],
+        "properties": {
+          "availableFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "uncommittedFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "overCapacityFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "shortageFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "utilization": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Available",
+              "Unavailable"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "totalDemandFte": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "skillCoverage": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+            "nullable": true
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "skill",
+                "requestedFte",
+                "availableFte",
+                "fulfilledFte",
+                "shortageFte"
+              ],
+              "properties": {
+                "skill": {
+                  "type": "string"
+                },
+                "requestedFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "availableFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "fulfilledFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "shortageFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                }
+              }
+            }
+          },
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "availableFte",
+                "committedFte",
+                "uncommittedFte",
+                "overCapacityFte",
+                "shortageFte",
+                "utilization",
+                "id",
+                "name",
+                "demandFte"
+              ],
+              "properties": {
+                "availableFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "committedFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "uncommittedFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "overCapacityFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "shortageFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "utilization": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                  "nullable": true
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "demandFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                }
+              }
+            }
+          },
+          "atRisk": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "initiativeName",
+                "portfolio",
+                "targetGoLiveDate",
+                "riskLevel",
+                "reasonCodes"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "initiativeName": {
+                  "type": "string"
+                },
+                "portfolio": {
+                  "type": "string"
+                },
+                "targetGoLiveDate": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "riskLevel": {
+                  "type": "string",
+                  "enum": [
+                    "Low",
+                    "Medium",
+                    "High"
+                  ]
+                },
+                "reasonCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "atRiskCount": {
+            "type": "integer"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "source",
+                "simulated",
+                "provenance"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "simulated": {
+                  "type": "boolean"
+                },
+                "provenance": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "recommendations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "simulated",
+              "confidence",
+              "narrative",
+              "items"
+            ],
+            "properties": {
+              "simulated": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "confidence": {
+                "type": "string"
+              },
+              "narrative": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CapacityForecast": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "points",
+          "simulated",
+          "provenance",
+          "confidence"
+        ],
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "month",
+                "actualCapacityFte",
+                "actualDemandFte",
+                "forecastCapacityFte",
+                "lowerFte",
+                "upperFte",
+                "simulated"
+              ],
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "actualCapacityFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                  "nullable": true
+                },
+                "actualDemandFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "forecastCapacityFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "lowerFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "upperFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "simulated": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          }
+        }
+      },
+      "CapacityEvaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "simulated",
+          "actualsUnchanged",
+          "provenance",
+          "before",
+          "after",
+          "comparison"
+        ],
+        "properties": {
+          "simulated": {
+            "type": "boolean"
+          },
+          "actualsUnchanged": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/CapacitySummary"
+          },
+          "after": {
+            "$ref": "#/components/schemas/CapacitySummary"
+          },
+          "comparison": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "beforeFte",
+                "afterFte"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "beforeFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "afterFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CapacityScenario": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "segmentId",
+          "applicationId",
+          "transfers",
+          "evaluation",
+          "reason",
+          "version",
+          "simulated",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "transfers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fromSnapshotId",
+                "toSnapshotId",
+                "fte"
+              ],
+              "properties": {
+                "fromSnapshotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "toSnapshotId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "fte": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/CapacityEvaluation",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CapacityScenarioList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapacityScenario"
+            }
+          }
+        }
+      },
+      "CapacitySnapshotList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items",
+          "choices",
+          "segments",
+          "applications",
+          "demands",
+          "skills",
+          "actions"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapacitySnapshotInventory"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapacityPortfolio"
+            }
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "segmentId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "segmentId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "demands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "portfolioId",
+                "applicationId",
+                "committedFte"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "portfolioId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "applicationId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "committedFte": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                }
+              }
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "create",
+              "edit"
+            ],
+            "properties": {
+              "create": {
+                "type": "boolean"
+              },
+              "edit": {
+                "type": "boolean"
+              }
+            }
           }
         }
       }

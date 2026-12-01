@@ -6,6 +6,7 @@ import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
 import { Button } from "../../components/Button";
 import * as client from "./client";
+import { CapacityMetrics } from "../capacity/CapacityPage";
 const statuses = [
   "New",
   "In Review",
@@ -911,7 +912,8 @@ export default function DemandPage() {
               onSelect={(id) => update("id", id)}
             />
             <p>
-              No capacity-derived AI recommendations are asserted.{" "}
+              Capacity-derived advisory recommendations are simulated and
+              require human decisions.{" "}
               <Link to="/agents?view=review">View Recommendations</Link>
             </p>
           </>
@@ -923,7 +925,8 @@ export default function DemandPage() {
               Capacity Utilization, Available / Over Capacity FTE, Demand
               Shortage and rolling 12-month forecast: {summary.capacity.status}.
             </p>
-            <p>{summary.capacity.reason}</p>
+            <CapacityMetrics data={summary.capacity} />
+            <Link to="/capacity">Open capacity forecast and scenarios</Link>
           </section>
         )}
         {inventory && (

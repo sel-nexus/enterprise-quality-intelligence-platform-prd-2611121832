@@ -303,3 +303,56 @@ Demand Home now includes an accessible FTE-weighted donut and textual stage coun
 Application inventory and detail expose related demand projection only under independent demand View, with contextual list/detail navigation. Application segment moves with demand are restricted. 0033 adds reverse mapping guards against portfolio/team/application moves invalidating existing demand; 0032 remains unchanged. No foreign-system lookup, capacity snapshot, external notification delivery or persisted bookmarks is faked. Descriptive requirement arrays remain descriptive metadata. Persisted bookmarks belong to profile next slice; utilization/shortage/rolling forecast belong to capacity next slice.
 OpenAPI documents every demand request/query and response, nested choices/history/approval and summary fields. Demand mutations record state, history, audit and notification outbox atomically; outbox insertion is not delivery certification. Approval requires a distinct currently routed reviewer and current role. Rejected review returns to In Review; expired/stale/disabled/changed-route review cannot partially commit.
 Rollback: preserve/export demand and audit evidence first. For additive 0033 only, an operator-approved new migration may drop demand_reverse_application, demand_reverse_portfolio, demand_reverse_team triggers and demand_reverse_mapping_guard function; do not edit applied migration history or erase retained records.
+
+## Capacity slice (0034)
+Capacity uses immutable decimal FTE rates by portfolio/squad/skill and half-open UTC periods, with assignment ledger and restrictive FKs. Summary integrates overlap duration divided by window duration; sequential periods are not additive headcount. Conservation: available = committed + uncommitted - overcapacity. Zero capacity/requested skill denominator is null, never a fabricated healthy percentage. Skill demand is evenly divided among stated requirements (explicit modeling assumption), fulfilled capped at requested; real dependency counts and mapped environment health contribute reason codes. Descriptive demand risk reasons are retained, not presented as verified dependencies.
+GET /capacity/{snapshots,summary,forecast,scenarios}; POST /capacity/{snapshots,scenarios}; POST /capacity/scenarios/:id/evaluate. All use opaque sessions; writes also require origin/CSRF and independent capacity grants. Admin/QE manager/release manager have View/Create/Edit; other roles View only under assigned scopes. Scenario captures frozen baseline; evaluation requires current version and transfers only uncommitted capacity between equal skill and identical period, preserving total FTE. No actual apply endpoint exists.
+Twelve rolling calendar months expose observed capacity, recorded demand, carry-forward simulated capacity and illustrative +/-20% bands. Confidence is uncalibrated simulation, not statistical certainty. Reallocation/priority/skill narrative advice is labeled simulation and requires human decisions.
+Workday/Fieldglass outcomes persist in staging, convert transactionally to source-key-deduplicated snapshots and Processed status; worker drains legacy staging. Missing portfolio/squad fails closed and remains retryable after configuration. Outbox Capacity Alert is durable, not delivery certification. External exchange never occurs.
+Rollback requires operator approval and evidence export: remove capacity triggers/functions, then assignments/scenarios/snapshots in dependency order using a new reviewed rollback migration. Do not erase shared audit/outbox evidence or modify applied migration history.
+
+
+## Capacity source authority and frozen scenario policy
+Actual FTE and assignment rows remain immutable. Migration 0035 adds provider cohort,
+observation instant and conversion version; never rewrite 0034. A cohort is provider,
+segment, nullable application and resource type; skill identifies its rate stream.
+Workday employees and Fieldglass contractors are independent additive cohorts.
+Manual entries represent explicitly additional capacity, not overrides of providers.
+Within a cohort/skill, the latest enqueued source observation wins each overlapping
+half-open UTC subperiod; a delayed older job cannot displace a newer observation.
+Conversion, staged status, audit and notification outbox commit in one serialized
+transaction. Distinct syncs preserve historical rows; inventory hides completely
+superseded periods, and summary/forecast integrate authoritative subperiod rates.
+Partial overlaps retain uncovered tails of older observations. Conversion version
+breaks equal observation-time ties. Skill fulfillment is bounded independently per
+portfolio, and demand FTE is evenly divided among its requested skills; this is not
+a prioritized initiative allocator. Skill/squad filters restrict eligible demand.
+
+Scenarios freeze authorized actuals, active demand inputs and an explicit baseline
+window at creation. Evaluation recalculates all global, portfolio, skill, utilization,
+risk and advisory metrics using the same frozen demand inputs before/after transfer.
+Transfers preserve skill and period, retain committed FTE, and conserve total FTE.
+No evaluation writes actual capacity or assignments. Evaluation rechecks access to
+all frozen capacity and demand scopes, rejects stale versions, and audits atomically.
+Legacy scenarios without frozen demand inputs return 409; recreate them.
+Read-only UI hides creation/evaluation, but the server remains the permission boundary.
+Assignment editing means editing the new snapshot ledger before immutable submission;
+existing actual assignments cannot be silently changed.
+
+The real intelligence registry persists Capacity Utilization (committed/available),
+Capacity Shortage (max(0,demand-available)), Skill Coverage (fulfilled/requested),
+and Capacity At Risk Count. Values use the dashboard half-open window and scope,
+not a separate unfiltered next-90-day number. Unsupported release/environment/
+product/risk/gate filters yield Unavailable, never broader unfiltered capacity.
+Configured internal/measured precedence and effective history remain in force.
+No denominator or source means Unavailable. Demand Home uses capacity-derived reasons
+on full demand DTOs, preserving demand drilldown and recorded history.
+
+Rollback: after backing up provider metadata, stop writers and remove only the
+0035 capacity_provider_authority index, capacity_provider_version constraint and
+provider_cohort/provider_version/provider_observed_at columns, then restore the
+previous application version. Never delete actual ledgers or edit migration history.
+
+## Capacity final boundaries
+Scenario GET /capacity/scenarios/:id is independent of inventory filters/pages. Missing or outer-scope hidden records return 404; changed frozen capacity/demand access returns 403 without scenario data. List omits those records before totals/pagination. All HTTP responses use recursive explicit DTO allowlists; frozen ORM baseline, application dependency/environment graphs and demand ownership remain private.
+Source conversion uses a clearly scoped resource partition: within the staged source segment, an active squad named exactly as resourceType (Employee or Contractor) must be unique across portfolios. If no named match exists, only a single active squad across the entire segment is acceptable. Zero/multiple candidates fail atomically rather than choosing first. Portfolio and squad IDs partition authority cohorts; retries retain sourceKey idempotence. This is partition matching, not arbitrary portfolio allocation or a new integration configuration feature.

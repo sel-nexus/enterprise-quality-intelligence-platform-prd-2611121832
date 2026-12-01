@@ -1,3 +1,5 @@
+import { summarize as capacitySummary } from "../capacity/service";
+import { filters as capacityFilters } from "../capacity/schema";
 import { metrics as agentMetrics } from "../agents/repository";
 /** Calculate transparent metrics with a closed decimal formula registry. */
 import { Prisma, MetricDefinition } from "@prisma/client";
@@ -9,6 +11,12 @@ import { audit } from "../../platform/audit";
 import * as r from "./repository";
 import * as s from "./schema";
 const groups: Record<string, string[]> = {
+  Demand: [
+    "Capacity Utilization",
+    "Capacity Shortage",
+    "Skill Coverage",
+    "Capacity At Risk Count",
+  ],
   Executive: [
     "Enterprise Quality Score",
     "Release Readiness Score",
@@ -135,6 +143,8 @@ const aliases: Record<string, string> = {
   production_stability: "production_stability_score",
 };
 const ratios = new Set([
+  "capacity_utilization",
+  "skill_coverage",
   "test_execution_pass_rate",
   "test_completion",
   "automation_coverage",
@@ -177,23 +187,30 @@ export function baseline() {
       const duration =
         /MTTD|MTTR|Time|Duration/.test(name) &&
         !/Improvement|Reduction/.test(name);
-      const unit = money
-        ? "USD"
-        : duration
-          ? name === "Average Execution Duration"
-            ? "seconds"
-            : "minutes"
-          : counts.test(name)
-            ? "count"
-            : /Score|Maturity/.test(name)
-              ? "score"
-              : "percent";
+      const unit =
+        k === "capacity_shortage"
+          ? "FTE"
+          : money
+            ? "USD"
+            : duration
+              ? name === "Average Execution Duration"
+                ? "seconds"
+                : "minutes"
+              : counts.test(name)
+                ? "count"
+                : /Score|Maturity/.test(name)
+                  ? "score"
+                  : "percent";
       return {
         key: k,
         name,
         category,
         unit,
-        inputUnit: ratios.has(k) ? "count" : unit,
+        inputUnit: ["capacity_utilization", "skill_coverage"].includes(k)
+          ? "FTE"
+          : ratios.has(k)
+            ? "count"
+            : unit,
         description: compositeKeys.has(k)
           ? `${name}: configured weighted execution pass and quality-gate pass components; all inputs required, development baseline, not authoritative certification.`
           : ratios.has(k)
@@ -645,6 +662,7 @@ export interface DashboardResult {
     href: string;
   }[];
   agentMetrics: Awaited<ReturnType<typeof agentMetrics>>;
+  capacityMetrics: Awaited<ReturnType<typeof capacitySummary>>;
   futureCapabilities: { agents: string; demand: string };
 }
 export async function dashboard(
@@ -733,6 +751,64 @@ export async function dashboard(
       a,
       true,
     );
+    const capacityMetrics = await capacitySummary(
+      tx,
+      a,
+      capacityFilters.parse({
+        ...(q.segmentId ? { segmentId: q.segmentId } : {}),
+        ...(q.applicationId ? { applicationId: q.applicationId } : {}),
+        from: start.toISOString(),
+        to: end.toISOString(),
+      }),
+    );
+    const priorCapacity = await capacitySummary(
+      tx,
+      a,
+      capacityFilters.parse({
+        ...(q.segmentId ? { segmentId: q.segmentId } : {}),
+        ...(q.applicationId ? { applicationId: q.applicationId } : {}),
+        from: new Date(+start - (+end - +start)).toISOString(),
+        to: start.toISOString(),
+      }),
+    );
+    for (const [inputs, c] of [
+      [current, capacityMetrics],
+      [prior, priorCapacity],
+    ] as const) {
+      if (
+        c.status !== "Available" ||
+        q.releaseId ||
+        q.environmentId ||
+        q.productArea ||
+        q.riskLevel ||
+        q.qualityStatus
+      ) {
+        for (const k of [
+          "capacity_utilization",
+          "capacity_shortage",
+          "skill_coverage",
+          "capacity_at_risk_count",
+        ])
+          inputs.unavailable[k] =
+            "No matching capacity inputs or unsupported capacity filter.";
+      } else {
+        inputs.pairs.capacity_utilization = [c.committedFte, c.availableFte];
+        inputs.pairs.capacity_shortage = [c.shortageFte, null];
+        const requested = c.skills.reduce(
+          (n, x) => n.plus(x.requestedFte),
+          new Prisma.Decimal(0),
+        );
+        const fulfilled = c.skills.reduce(
+          (n, x) => n.plus(x.fulfilledFte),
+          new Prisma.Decimal(0),
+        );
+        inputs.pairs.skill_coverage = [
+          fulfilled.toString(),
+          requested.toString(),
+        ];
+        inputs.pairs.capacity_at_risk_count = [String(c.atRiskCount), null];
+      }
+    }
     const metrics = await Promise.all(
       selectedDefs.map(async (stored) => {
         const def = { ...stored, key: stored.baseKey ?? stored.key };
@@ -1010,6 +1086,7 @@ export async function dashboard(
           Context: "/applications",
           Executive: "/releases",
           Adoption: "/applications",
+          Demand: "/capacity",
         };
         return {
           ...def,
@@ -1099,9 +1176,12 @@ export async function dashboard(
           href: x.drilldown,
         })),
       agentMetrics: await agentMetrics(tx, a, q),
+      capacityMetrics,
       futureCapabilities: {
-        agents: "Persisted SIMULATED runs and human review; uncalibrated acceptance ratio",
-        demand: "Unavailable until demand/reporting slices",
+        agents:
+          "Persisted SIMULATED runs and human review; uncalibrated acceptance ratio",
+        demand:
+          "Persisted demand/capacity rates and labeled simulated advisory forecasts",
       },
     };
   };

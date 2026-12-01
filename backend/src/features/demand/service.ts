@@ -1,3 +1,5 @@
+import * as capacity from "../capacity/service";
+import * as capacitySchema from "../capacity/schema";
 /** Enforce demand triage, funding, routing and auditable intake-to-closure policy. */
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -470,6 +472,17 @@ export async function summary(a: Actor, raw: unknown) {
       "Approved/Funded": ["Approved", "In Progress"],
       "On Hold": ["On Hold"],
     };
+    const capacityData = await capacity.summarize(
+      tx,
+      current,
+      capacitySchema.filters.parse({
+        ...(q.segmentId ? { segmentId: q.segmentId } : {}),
+        ...(q.applicationId ? { applicationId: q.applicationId } : {}),
+        ...(q.portfolioId ? { portfolioId: q.portfolioId } : {}),
+        from: now.toISOString(),
+        to: end.toISOString(),
+      }),
+    );
     return {
       window: { from: now, to: end },
       totalFte: total.toFixed(2),
@@ -500,17 +513,22 @@ export async function summary(a: Actor, raw: unknown) {
           ).toFixed(2),
         }))
         .sort((a, b) => new Prisma.Decimal(b.fte).cmp(a.fte)),
-      atRisk: active.filter(
-        (x) => x.riskReasons.length || x.riskLevel === "High",
-      ),
+      atRisk: capacityData.atRisk.flatMap((risk) => {
+        const record = active.find((x) => x.id === risk.id);
+        return record
+          ? [
+              {
+                ...record,
+                riskLevel: risk.riskLevel,
+                riskReasons: risk.reasonCodes,
+              },
+            ]
+          : [];
+      }),
       recentIntake: (await r.rows(tx, current, q))
         .filter((x) => ["New", "In Review", "Queued"].includes(x.status))
         .slice(0, 10),
-      capacity: {
-        status: "Unavailable",
-        reason:
-          "Capacity snapshots, shortage, skill coverage and 12-month forecast are unavailable until the capacity slice.",
-      },
+      capacity: capacityData,
     };
   }, a);
 }

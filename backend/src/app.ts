@@ -1,3 +1,4 @@
+import {capacityRoutes} from "./features/capacity/routes";
 import { demandRoutes } from "./features/demand/routes";
 import { graphRoutes } from "./features/graph/routes";
 import { agentsRoutes } from "./features/agents/routes";
@@ -62,6 +63,7 @@ export function createApp() {
   app.use("/api/v1", agentsRoutes());
   app.use("/api/v1", graphRoutes());
   app.use("/api/v1", demandRoutes());
+  app.use("/api/v1", capacityRoutes());
   app.use((_req, _res, next) => {
     next(
       new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),
