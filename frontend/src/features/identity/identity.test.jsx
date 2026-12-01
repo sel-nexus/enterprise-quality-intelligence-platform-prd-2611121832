@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../../App";
 import { http, setCsrfToken } from "../../api/http";
+vi.mock("../profile/client",()=>({preferences:vi.fn(async()=>({version:1,defaultLandingPage:"/overview",dashboard:{view:"quality",density:"comfortable",showInsights:true},ai:{enabled:false,verbosity:"concise"},notifications:{showBell:true},favoriteApplicationIds:[],favoriteSegmentIds:[],savedFilters:[]}))}));
 const identity = {
   user: {
     id: "synthetic-reader",

@@ -1,3 +1,4 @@
+import { useWorkspace } from "../../context/WorkspaceContext";
 import { WorkforceMetrics } from "../agents/AgentsPage";
 /** Render role-oriented evidence scorecards and attributable configuration workflows. */
 import { useEffect, useState } from "react";
@@ -740,6 +741,7 @@ export default function IntelligencePage({ defaultView }) {
     error: sessionError,
     refresh,
   } = useSession();
+  const workspace = useWorkspace();
   const [params, setParams] = useSearchParams();
   const roleView =
     session?.user.role === "Executive Leadership"
@@ -749,7 +751,7 @@ export default function IntelligencePage({ defaultView }) {
         : /Automation|SDET/.test(session?.user.role ?? "")
           ? "automation"
           : "quality";
-  const requestedView = params.get("view") ?? defaultView ?? roleView;
+  const requestedView = params.get("view") ?? defaultView ?? workspace?.preferences?.dashboard.view ?? roleView;
   const view = views.includes(requestedView) ? requestedView : roleView;
   const [data, setData] = useState(null);
   const [registry, setRegistry] = useState([]);
@@ -1045,7 +1047,7 @@ export default function IntelligencePage({ defaultView }) {
                 reload={reload}
               />
             )}
-            <section>
+            <section hidden={workspace?.preferences?.dashboard.showInsights===false}>
               <h2>Decision priorities</h2>
               <p>
                 {

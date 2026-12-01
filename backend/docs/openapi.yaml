@@ -20709,6 +20709,366 @@
         },
         "description": "Requires current global admin Configure and the owning resource View grant for delegated records. Settings must match the requested kind. Missing identities return 404."
       }
+    },
+    "/profile": {
+      "get": {
+        "summary": "GET own /profile",
+        "description": "Authenticated own-user operation; no user selectors or privileged role changes. Versioned compare-and-swap writes and audit share one transaction. Stored links are filtered against current authorization on reads. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        }
+      },
+      "patch": {
+        "summary": "PATCH own /profile",
+        "description": "Authenticated own-user operation; no user selectors or privileged role changes. Versioned compare-and-swap writes and audit share one transaction. Stored links are filtered against current authorization on reads. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/preferences": {
+      "get": {
+        "summary": "GET own /preferences",
+        "description": "Authenticated own-user operation; no user selectors or privileged role changes. Versioned compare-and-swap writes and audit share one transaction. Stored links are filtered against current authorization on reads. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        }
+      },
+      "patch": {
+        "summary": "PATCH own /preferences",
+        "description": "Authenticated own-user operation; no user selectors or privileged role changes. Versioned compare-and-swap writes and audit share one transaction. Stored links are filtered against current authorization on reads. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalPreferencesPatch"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/bookmarks": {
+      "get": {
+        "summary": "GET own /bookmarks",
+        "description": "Authenticated own-user list. Revalidate saved route queries and current linked-record scopes before counting and paging. Stable createdAt descending/id ascending order; page defaults to 1, pageSize to 20 (1\u2013100). Unknown/duplicate query fields are rejected.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST own /bookmarks",
+        "description": "Authenticated own-user operation; no user selectors or privileged role changes. Versioned compare-and-swap writes and audit share one transaction. Stored links are filtered against current authorization on reads. Query parameters are rejected.",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bookmark"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookmarkCreate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/bookmarks/{id}": {
+      "delete": {
+        "summary": "DELETE own /bookmarks/{id}",
+        "description": "Authenticated own-user operation; no user selectors or privileged role changes. Versioned compare-and-swap writes and audit share one transaction. Stored links are filtered against current authorization on reads. Query parameters are rejected.",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Session missing, inactive, expired or revoked"
+          },
+          "403": {
+            "description": "CSRF, origin or destination access denied"
+          },
+          "404": {
+            "description": "Owned bookmark not found"
+          },
+          "409": {
+            "description": "Stale version or duplicate destination"
+          },
+          "422": {
+            "description": "Invalid fields or unsafe internal path"
+          },
+          "500": {
+            "description": "Transaction failed; no partial mutation"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -45771,6 +46131,410 @@
             "$ref": "#/components/schemas/AdminRoleMutationPolicy"
           }
         }
+      },
+      "Profile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "contactEmail",
+          "contactPhone",
+          "role",
+          "version"
+        ]
+      },
+      "ProfilePatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "contactPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "pattern": "^[+0-9() .-]*$"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "PersonalPreferences": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "defaultLandingPage": {
+            "type": "string",
+            "maxLength": 1500,
+            "description": "Exact implemented internal pathname; only segmentId/applicationId UUID, q inert text, startDate/endDate ISO date, page/pageSize, tab/view/status/sort/direction allowlisted query keys. No external/protocol-relative, traversal, duplicate keys, fragments or redirect keys. Current scope and resource View are rechecked."
+          },
+          "dashboard": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "view": {
+                "type": "string",
+                "enum": [
+                  "executive",
+                  "segment",
+                  "application",
+                  "quality",
+                  "adoption",
+                  "automation"
+                ]
+              },
+              "density": {
+                "type": "string",
+                "enum": [
+                  "comfortable",
+                  "compact"
+                ]
+              },
+              "showInsights": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "view",
+              "density",
+              "showInsights"
+            ]
+          },
+          "ai": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "verbosity": {
+                "type": "string",
+                "enum": [
+                  "concise",
+                  "detailed"
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "verbosity"
+            ]
+          },
+          "notifications": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "showBell": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "showBell"
+            ]
+          },
+          "favoriteApplicationIds": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "favoriteSegmentIds": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "savedFilters": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "path": {
+                  "type": "string",
+                  "maxLength": 1500,
+                  "description": "Exact implemented internal pathname; only segmentId/applicationId UUID, q inert text, startDate/endDate ISO date, page/pageSize, tab/view/status/sort/direction allowlisted query keys. No external/protocol-relative, traversal, duplicate keys, fragments or redirect keys. Current scope and resource View are rechecked."
+                }
+              },
+              "required": [
+                "name",
+                "path"
+              ]
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "defaultLandingPage",
+          "dashboard",
+          "ai",
+          "notifications",
+          "favoriteApplicationIds",
+          "favoriteSegmentIds",
+          "savedFilters",
+          "version"
+        ]
+      },
+      "PersonalPreferencesPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "defaultLandingPage": {
+            "type": "string",
+            "maxLength": 1500,
+            "description": "Exact implemented internal pathname; only segmentId/applicationId UUID, q inert text, startDate/endDate ISO date, page/pageSize, tab/view/status/sort/direction allowlisted query keys. No external/protocol-relative, traversal, duplicate keys, fragments or redirect keys. Current scope and resource View are rechecked."
+          },
+          "dashboard": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "view": {
+                "type": "string",
+                "enum": [
+                  "executive",
+                  "segment",
+                  "application",
+                  "quality",
+                  "adoption",
+                  "automation"
+                ]
+              },
+              "density": {
+                "type": "string",
+                "enum": [
+                  "comfortable",
+                  "compact"
+                ]
+              },
+              "showInsights": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "view",
+              "density",
+              "showInsights"
+            ]
+          },
+          "ai": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "verbosity": {
+                "type": "string",
+                "enum": [
+                  "concise",
+                  "detailed"
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "verbosity"
+            ]
+          },
+          "notifications": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "showBell": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "showBell"
+            ]
+          },
+          "favoriteApplicationIds": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "favoriteSegmentIds": {
+            "type": "array",
+            "maxItems": 30,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "savedFilters": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "path": {
+                  "type": "string",
+                  "maxLength": 1500,
+                  "description": "Exact implemented internal pathname; only segmentId/applicationId UUID, q inert text, startDate/endDate ISO date, page/pageSize, tab/view/status/sort/direction allowlisted query keys. No external/protocol-relative, traversal, duplicate keys, fragments or redirect keys. Current scope and resource View are rechecked."
+                }
+              },
+              "required": [
+                "name",
+                "path"
+              ]
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "BookmarkCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1500,
+            "description": "Exact implemented internal pathname; only segmentId/applicationId UUID, q inert text, startDate/endDate ISO date, page/pageSize, tab/view/status/sort/direction allowlisted query keys. No external/protocol-relative, traversal, duplicate keys, fragments or redirect keys. Current scope and resource View are rechecked."
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "description": "Internal implemented route only; query fields validate against the actual feature schema and UI discriminator vocabulary. Referenced detail/release/environment records are scope-checked. Saved filters max 30, no duplicate paths."
+      },
+      "Bookmark": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1500,
+            "description": "Exact implemented internal pathname; only segmentId/applicationId UUID, q inert text, startDate/endDate ISO date, page/pageSize, tab/view/status/sort/direction allowlisted query keys. No external/protocol-relative, traversal, duplicate keys, fragments or redirect keys. Current scope and resource View are rechecked."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "version"
+        ]
+      },
+      "BookmarkList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bookmark"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "pageSize": {
+            "type": "integer",
+            "enum": [
+              100
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
       }
     }
   }

@@ -1,3 +1,5 @@
+import ProfilePage from "./features/profile/ProfilePage";
+import { WorkspaceProvider } from "./context/WorkspaceContext";
 import AdminPage from "./features/admin/AdminPage";
 import CapacityPage from "./features/capacity/CapacityPage";
 import DemandPage from "./features/demand/DemandPage";
@@ -31,6 +33,7 @@ export default function App() {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <SessionProvider>
+      <WorkspaceProvider>
         <a href="#main" className="skip">
           Skip to content
         </a>
@@ -38,6 +41,8 @@ export default function App() {
           <Route path="/" element={<EntryPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/access-request" element={<AccessRequestPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/bookmarks" element={<ProfilePage />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/demand" element={<DemandPage />} />
           <Route path="/admin" element={<AdminPage />} />
@@ -73,6 +78,7 @@ export default function App() {
           <p>Humana | Quality Without Compromise</p>
           <p>Humana Internal Use Only</p>
         </footer>
+      </WorkspaceProvider>
       </SessionProvider>
     </BrowserRouter>
   );

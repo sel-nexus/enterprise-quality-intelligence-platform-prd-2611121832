@@ -35,6 +35,7 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+ bookmarks Bookmark[]
  capacitySnapshots CapacitySnapshot[]
  capacityScenarios CapacityScenario[]
   demandPortfolios DemandPortfolio[]
@@ -89,6 +90,7 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ bookmarks Bookmark[]
  capacitySnapshots CapacitySnapshot[]
  capacityScenarios CapacityScenario[]
   demands Demand[]
@@ -196,6 +198,10 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  contactEmail String @default("") @map("contact_email")
+  contactPhone String @default("") @map("contact_phone")
+  preference UserPreference?
+  bookmarks Bookmark[]
   demandRequests Demand[] @relation("DemandRequestor")
   demandOwned Demand[] @relation("DemandOwner")
   demandHistory DemandHistory[]
@@ -2333,4 +2339,32 @@ model ApplicationHistoryContext {
  auditEvents AuditEvent[]
  usageEvents UsageEvent[]
  @@map("application_history_contexts")
+}
+
+model UserPreference {
+ userId String @id @map("user_id") @db.Uuid
+ settings Json @default("{}")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ @@map("user_preferences")
+}
+model Bookmark {
+ id String @id @default(uuid()) @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ name String
+ path String
+ segmentId String? @map("segment_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ segment Segment? @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ @@unique([userId,path])
+ @@index([segmentId])
+ @@index([applicationId])
+ @@map("bookmarks")
 }

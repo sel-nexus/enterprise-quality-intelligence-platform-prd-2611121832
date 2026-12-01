@@ -242,6 +242,7 @@ export async function seed(): Promise<void> {
           manager: "Synthetic QE Leadership",
         },
       });
+      await tx.userPreference.upsert({where:{userId:user.id},create:{userId:user.id},update:{}});
       const applicationId = email === "agents-reviewer@eqip.example" ? syntheticAssetApps[0].id : null;
       if (
         !(await tx.userScope.findFirst({

@@ -34,6 +34,7 @@ export async function http(
     if (cause.name === "AbortError") throw cause;
     throw new Error("Cannot reach EQIP. Check your connection and try again.");
   }
+  if (response.status === 204 && response.ok) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401 && authenticated) {

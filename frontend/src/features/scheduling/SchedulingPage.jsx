@@ -175,7 +175,7 @@ export default function SchedulingPage() {
         "/schedules",
         Object.fromEntries(
           Object.entries(filters).filter(([k]) =>
-            ["applicationId", "status", "q", "page", "pageSize"].includes(k),
+            ["applicationId", "segmentId", "status", "q", "page", "pageSize"].includes(k),
           ),
         ),
         abort.signal,
@@ -184,7 +184,7 @@ export default function SchedulingPage() {
         "/automation/summary",
         Object.fromEntries(
           Object.entries(filters).filter(([k]) =>
-            ["applicationId", "framework", "startDate", "endDate"].includes(k),
+            ["applicationId", "segmentId", "framework", "startDate", "endDate"].includes(k),
           ),
         ),
         abort.signal,

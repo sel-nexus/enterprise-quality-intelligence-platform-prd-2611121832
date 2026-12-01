@@ -428,3 +428,11 @@
 .admin-page td {overflow-wrap:anywhere;max-width:320px;}
 .admin-page .tabs {display:flex;flex-wrap:wrap;gap:16px;margin-block:24px;}
 .admin-page .tabs a[aria-current] {font-weight:600;text-decoration-thickness:2px;}
+
+/* Extend personal settings without replacing inherited Vital Integrity tokens. */
+[aria-label="Workspace controls"] {display:flex;flex-wrap:wrap;align-items:end;gap:16px;border-bottom:1px solid var(--border);}
+[aria-label="Workspace controls"] label {display:grid;gap:8px;}
+[aria-label="Workspace controls"] details {flex-basis:100%;}
+[aria-label="Workspace preferences"] fieldset {display:grid;gap:8px;border:1px solid var(--border);padding:16px;}
+[data-density="compact"] .card {padding:16px;}
+[data-density="compact"] td {padding-block:8px;}

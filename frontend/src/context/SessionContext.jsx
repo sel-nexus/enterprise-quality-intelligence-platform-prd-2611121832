@@ -1,3 +1,4 @@
+import { preferences } from "../features/profile/client";
 /** Restore server cookie sessions and clear UI identity on authenticated expiry. */
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
@@ -61,16 +62,27 @@ export function SessionProvider({ children }) {
     const value = await client.login(data);
     setError(null);
     setLoading(false);
-    accept(value);
+    setCsrfToken(value.csrfToken);
+    const settings = await preferences();
+    accept({ ...value, defaultLandingPage: settings.defaultLandingPage });
+    return settings;
   }
   /** Clear identity only after persisted logout or confirmed expiry. */
   async function logout() {
     await client.logout();
     accept(null);
   }
+  /** Apply only the server-confirmed own display name without replacing authority. */
+  function updateProfile(profile) {
+    setSession((value) =>
+      value && value.user.id === profile.id
+        ? { ...value, user: { ...value.user, name: profile.name } }
+        : value,
+    );
+  }
   return (
     <SessionContext.Provider
-      value={{ session, loading, error, refresh, login, logout }}
+      value={{ session, loading, error, refresh, login, logout, updateProfile }}
     >
       {children}
     </SessionContext.Provider>

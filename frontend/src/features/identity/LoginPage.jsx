@@ -11,7 +11,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [fields, setFields] = useState({});
-  if (session) return <Navigate to="/overview" replace />;
+  if (session)
+    return <Navigate to={session.defaultLandingPage ?? "/overview"} replace />;
   /** Validate required fields before submitting the explicit credential pair. */
   async function submit(event) {
     event.preventDefault();
@@ -25,8 +26,8 @@ export default function LoginPage() {
     if (Object.keys(invalid).length) return;
     setBusy(true);
     try {
-      await login(data);
-      navigate("/overview");
+      const settings = await login(data);
+      navigate(settings?.defaultLandingPage ?? "/overview");
     } catch (failure) {
       setError(failure.message);
     } finally {
