@@ -1,3 +1,4 @@
+import { grounding } from "../graph/service";
 /** Govern deterministic simulated inference with current authorization and distinct human acceptance. */
 import { AgentRun, Prisma } from "@prisma/client";
 import { Actor } from "../../types/contracts";
@@ -600,7 +601,7 @@ export function infer(
         .join("; ")
         .slice(0, 1800),
     limitations: [
-      "Graph grounding unavailable until next slice",
+      "Graph context is bounded, permission-filtered persisted association evidence; not proof of causality",
       "Demand context unavailable until later slice",
       "Deterministic rules; confidence uncalibrated; correlations are not causality; no browser or live inference",
     ],
@@ -652,7 +653,39 @@ export async function process(job: AgentRun) {
           deployments: 0,
         }
       : await r.facts(tx, job.applicationId);
-    const output = infer(job.capability, facts, evidence, job.input);
+    const graphContext = await grounding(
+      tx,
+      actor,
+      job.applicationId,
+      job.input,
+    );
+    const byId = new Map(graphContext.nodes.map((node) => [node.id, node]));
+    const graphFindings = graphContext.edges.map((edge) => ({
+      reasonCode: "VISIBLE_GRAPH_ASSOCIATION",
+      nodeIds: [edge.sourceId, edge.targetId],
+      edgeIds: [edge.id],
+      description: s.mask(
+        `SIMULATED: ${byId.get(edge.sourceId)?.kind} ${byId.get(edge.sourceId)?.label} --${edge.kind}--> ${byId.get(edge.targetId)?.kind} ${byId.get(edge.targetId)?.label}; recorded association, not proven causality`,
+      ),
+    }));
+    const inference = infer(job.capability, facts, evidence, job.input);
+    const output = {
+      ...inference,
+      summary:
+        inference.summary +
+        (graphFindings.length
+          ? "\nSIMULATED graph evidence: " +
+            graphFindings.map((finding) => finding.description).join("; ")
+          : ""),
+      graphContext: {
+        ...graphContext,
+        label: "SIMULATED",
+        findings: graphFindings,
+        narrative: graphFindings.length
+          ? graphFindings.map((finding) => finding.description).join("; ")
+          : "SIMULATED: no visible traversed graph relationship evidence; no relationship finding inferred",
+      },
+    };
     const low = output.confidence < job.confidenceThreshold;
     const missing = output.findings.some((x) =>
       ["NO_EVIDENCE", "SOURCE_PERMISSION_DENIED"].includes(x.reasonCode),

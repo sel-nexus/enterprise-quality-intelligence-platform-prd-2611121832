@@ -1,3 +1,4 @@
+import GraphPage from "./features/graph/GraphPage";
 import AgentsPage from "./features/agents/AgentsPage";
 import IntelligencePage from "./features/intelligence/IntelligencePage";
 import ProductionPage from "./features/production/ProductionPage";
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/access-request" element={<AccessRequestPage />} />
           <Route path="/overview" element={<OverviewPage />} />
+          <Route path="/graph" element={<GraphPage />} />
           <Route path="/agents" element={<AgentsPage />} />
           <Route path="/intelligence" element={<IntelligencePage />} />
           <Route path="/production" element={<ProductionPage />} />

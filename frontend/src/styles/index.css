@@ -394,3 +394,15 @@
 .agents-page .card { overflow-wrap: anywhere; }
 .agent-form { max-width: 720px; margin-block: 24px; }
 .agents-page .actions { flex-wrap: wrap; gap: 8px; }
+
+/* Keep graph topology legible with a native-control text equivalent. */
+.graph-topology { position: relative; border: 1px solid var(--border); background: var(--surface); padding: 24px; overflow: auto; }
+.graph-topology svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.graph-topology line { stroke: var(--border); stroke-width: 2; }
+.graph-node-grid { position: relative; display: grid; grid-template-columns: repeat(5,minmax(120px,1fr)); gap: 24px; }
+.graph-node-grid button { border: 1px solid var(--border); background: var(--surface); text-align: left; padding: 12px; min-height: 64px; }
+.graph-node-grid button[aria-pressed=true] { border-color: var(--primary); background: var(--success-bg); }
+.graph-node-grid small,.graph-node-grid span { display: block; overflow-wrap: anywhere; }
+.graph-page li { border-bottom: 1px solid var(--border); padding: 16px 0; }
+.graph-page li button { color: var(--primary); background: var(--surface); border: 1px solid var(--border); padding: 8px; }
+@media(max-width:700px) { .graph-node-grid { grid-template-columns: repeat(2,minmax(120px,1fr)); } .graph-topology svg { display:none; } }

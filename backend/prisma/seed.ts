@@ -256,6 +256,7 @@ export async function seed(): Promise<void> {
     await seedProduction(tx);
     await seedIntelligence(tx);
     await seedAgents(tx);
+    await seedGraph(tx);
   });
 }
 if (require.main === module)
@@ -314,4 +315,12 @@ export async function seedAgents(tx:Prisma.TransactionClient){
  const app=await tx.application.findFirst({where:{id:syntheticAssetApps[0].id,description:syntheticAppMarker}});
  const actor=await tx.user.findUnique({where:{email:"admin@eqip.example"}});if(!app||!actor)return;
  for(let i=0;i<agentCatalog.length;i++){const [name,purpose]=agentCatalog[i];const code=`EQIP-AGENT-${i+1}`;if(await tx.agent.findUnique({where:{code}}))continue;const agent=await tx.agent.create({data:{code,name,type:name,purpose,applicationId:app.id,status:"Active"}});await tx.promptVersion.create({data:{agentId:agent.id,version:1,content:"Analyze recorded scoped facts only; mandatory human review.",reason:"Synthetic initial template",actorId:actor.id}});}
+}
+
+/** Add minimal graph grants; contextual records are not live team/vendor/pipeline systems. */
+export async function seedGraph(tx:Prisma.TransactionClient){
+ for(const role of await tx.role.findMany())for(const permission of role.name==="Platform Administrator"?["View","Create","Delete"]:["View"])await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"graph",permission}},update:{},create:{roleId:role.id,resource:"graph",permission}});
+ for(const reserved of syntheticAssetApps){const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker}});if(!app)continue;
+ for(const kind of ["Team","Vendor","Pipeline"]){const context=await tx.graphContext.upsert({where:{applicationId_kind_key:{applicationId:app.id,kind,key:"synthetic-context"}},update:{},create:{applicationId:app.id,kind,key:"synthetic-context",name:app.name+" "+kind+" context (synthetic, not live)"}});if(!await tx.graphNode.findFirst({where:{contextId:context.id}}))await tx.graphNode.create({data:{kind,label:context.name,applicationId:app.id,sourceResource:"applications",sourceVersion:context.version,contextId:context.id}});}
+ }
 }

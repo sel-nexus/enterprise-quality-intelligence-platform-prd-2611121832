@@ -16913,6 +16913,314 @@
           }
         }
       }
+    },
+    "/graph": {
+      "get": {
+        "summary": "Explore persisted authorized relationships",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Graph/source permission or CSRF denied"
+          },
+          "404": {
+            "description": "Visible endpoint unavailable"
+          },
+          "409": {
+            "description": "Duplicate, stale version or derived edge"
+          },
+          "422": {
+            "description": "Invalid bounded input or typed relationship"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "nodeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Application",
+                "API",
+                "Service",
+                "Requirement",
+                "Story",
+                "TestCase",
+                "Suite",
+                "Execution",
+                "Defect",
+                "Environment",
+                "DataSet",
+                "Pipeline",
+                "Deployment",
+                "Incident",
+                "People",
+                "Team",
+                "Vendor",
+                "Policy",
+                "Release"
+              ]
+            }
+          },
+          {
+            "name": "relationship",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Ownership",
+                "Dependency",
+                "Coverage",
+                "Traceability",
+                "Causation",
+                "Impact"
+              ]
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "default": 3
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ]
+      }
+    },
+    "/graph/query": {
+      "post": {
+        "summary": "Explore persisted authorized relationships",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Graph/source permission or CSRF denied"
+          },
+          "404": {
+            "description": "Visible endpoint unavailable"
+          },
+          "409": {
+            "description": "Duplicate, stale version or derived edge"
+          },
+          "422": {
+            "description": "Invalid bounded input or typed relationship"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/graph/edges": {
+      "post": {
+        "summary": "Edit reviewed graph relationship",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphEdgeCreated"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Graph/source permission or CSRF denied"
+          },
+          "404": {
+            "description": "Visible endpoint unavailable"
+          },
+          "409": {
+            "description": "Duplicate, stale version or derived edge"
+          },
+          "422": {
+            "description": "Invalid bounded input or typed relationship"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphEdgeInput"
+              }
+            }
+          }
+        },
+        "description": "Same-application distinct endpoints, persisted session/current grants reloaded transactionally. Directed endpoint type policy is documented in policies.md; invalid pair returns 422."
+      }
+    },
+    "/graph/edges/{id}": {
+      "delete": {
+        "summary": "Edit reviewed graph relationship",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Graph/source permission or CSRF denied"
+          },
+          "404": {
+            "description": "Visible endpoint unavailable"
+          },
+          "409": {
+            "description": "Duplicate, stale version or derived edge"
+          },
+          "422": {
+            "description": "Invalid bounded input or typed relationship"
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/graph/nodes": {
+      "post": {
+        "summary": "Create owned Team/Vendor/Pipeline metadata, not a live domain source",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphNode"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Graph/source permission or CSRF denied"
+          },
+          "404": {
+            "description": "Visible endpoint unavailable"
+          },
+          "409": {
+            "description": "Duplicate, stale version or derived edge"
+          },
+          "422": {
+            "description": "Invalid bounded input or typed relationship"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphNodeCreate"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -36638,6 +36946,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "graphContext": {
+            "$ref": "#/components/schemas/AgentGraphContext"
           }
         },
         "required": [
@@ -37626,6 +37937,569 @@
           "runId",
           "status",
           "simulated"
+        ]
+      },
+      "GraphQuery": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "impact",
+              "coverage",
+              "root-cause",
+              "search"
+            ],
+            "default": "search"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Application",
+              "API",
+              "Service",
+              "Requirement",
+              "Story",
+              "TestCase",
+              "Suite",
+              "Execution",
+              "Defect",
+              "Environment",
+              "DataSet",
+              "Pipeline",
+              "Deployment",
+              "Incident",
+              "People",
+              "Team",
+              "Vendor",
+              "Policy",
+              "Release"
+            ]
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "Ownership",
+              "Dependency",
+              "Coverage",
+              "Traceability",
+              "Causation",
+              "Impact"
+            ]
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "default": 3
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          }
+        },
+        "required": [],
+        "description": "nodeId required except search. Unknown fields rejected. Bounded, cycle-safe visible persisted association traversal.",
+        "additionalProperties": false
+      },
+      "GraphNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Application",
+              "API",
+              "Service",
+              "Requirement",
+              "Story",
+              "TestCase",
+              "Suite",
+              "Execution",
+              "Defect",
+              "Environment",
+              "DataSet",
+              "Pipeline",
+              "Deployment",
+              "Incident",
+              "People",
+              "Team",
+              "Vendor",
+              "Policy",
+              "Release"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sourceVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sourceResource": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contextOnly": {
+            "type": "boolean"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Present for Application source nodes; supports scoped UI context."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "applicationId",
+          "version",
+          "sourceVersion",
+          "sourceResource",
+          "sourceId",
+          "contextOnly"
+        ],
+        "description": "Safe typed current source projection. People may reference an assigned User or standalone mapped Contact; no contact email/phone."
+      },
+      "GraphEdge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Ownership",
+              "Dependency",
+              "Coverage",
+              "Traceability",
+              "Causation",
+              "Impact"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sourceId",
+          "targetId",
+          "kind",
+          "version",
+          "provenance",
+          "reason"
+        ]
+      },
+      "GraphEdgeInput": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Ownership",
+              "Dependency",
+              "Coverage",
+              "Traceability",
+              "Causation",
+              "Impact"
+            ]
+          },
+          "sourceVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "sourceId",
+          "targetId",
+          "kind",
+          "sourceVersion",
+          "targetVersion",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "GraphResult": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nodeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "complete": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "nodeId",
+                "label",
+                "status",
+                "complete"
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "truncationReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bounds": {
+            "type": "object",
+            "properties": {
+              "depth": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "depth",
+              "limit"
+            ]
+          },
+          "interpretation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "nodes",
+          "edges",
+          "gaps",
+          "truncated",
+          "truncationReasons",
+          "bounds",
+          "interpretation"
+        ]
+      },
+      "GraphNodeCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Team",
+              "Vendor",
+              "Pipeline"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "applicationId",
+          "kind",
+          "key",
+          "name",
+          "reason"
+        ],
+        "description": "Owned Team/Vendor/Pipeline metadata only. Current graph Create and applications View required. Duplicate (applicationId,kind,key) returns 409."
+      },
+      "GraphEdgeCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Ownership",
+              "Dependency",
+              "Coverage",
+              "Traceability",
+              "Causation",
+              "Impact"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "retired": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sourceId",
+          "targetId",
+          "kind",
+          "version",
+          "provenance",
+          "reason",
+          "retired",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AgentGraphFinding": {
+        "type": "object",
+        "properties": {
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "VISIBLE_GRAPH_ASSOCIATION"
+            ]
+          },
+          "nodeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "edgeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reasonCode",
+          "nodeIds",
+          "edgeIds",
+          "description"
+        ]
+      },
+      "AgentGraphContext": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nodeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "complete": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "nodeId",
+                "label",
+                "status",
+                "complete"
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "truncationReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bounds": {
+            "type": "object",
+            "properties": {
+              "depth": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "depth",
+              "limit"
+            ]
+          },
+          "interpretation": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "SIMULATED"
+            ]
+          },
+          "narrative": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentGraphFinding"
+            }
+          }
+        },
+        "required": [
+          "available",
+          "nodes",
+          "edges",
+          "truncated"
         ]
       }
     }

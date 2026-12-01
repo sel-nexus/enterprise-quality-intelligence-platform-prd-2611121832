@@ -1,3 +1,4 @@
+import { projectGrounding } from "../graph/service";
 /** Own PostgreSQL queries, scoped aggregates, permission refresh, leases and atomic history. */
 import { Prisma, AgentRun } from "@prisma/client";
 import { db } from "../../db/client";
@@ -756,7 +757,7 @@ export async function projectHistory<T>(
   applicationId: string,
 ): Promise<T> {
   const app = await application(tx, applicationId);
-  if (app && sourceVisible(a, app)) return row;
+  if (app && sourceVisible(a, app)) return projectGrounding(tx, a, row);
   const withheld =
     "Source evidence withheld: current independent View grants required";
   const payloads = new Set([

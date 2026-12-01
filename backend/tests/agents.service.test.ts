@@ -132,7 +132,7 @@ it("produces deterministic honest summaries rather than fabricated predictions",
   );
   expect(service.infer("Ask EQIP", facts).confidence).toBe(0.4);
   expect(service.infer("Ask EQIP", facts).limitations.join(" ")).toContain(
-    "Graph grounding unavailable",
+    "Graph context is bounded",
   );
 });
 it("creates no domain record until distinct acceptance and then replays idempotently", async () => {
@@ -622,9 +622,23 @@ it.each([
     const facts = await repository.transaction((tx) =>
       repository.facts(tx, f.app.id),
     );
+    const persisted = run.output as Record<string, unknown>;
+    const { graphContext, ...analysis } = persisted;
+    analysis.summary = String(analysis.summary).split(
+      "\nSIMULATED graph evidence:",
+    )[0];
     expect(service.infer(capability, facts, evidence, f.input.prompt)).toEqual(
-      run.output,
+      analysis,
     );
+    expect(graphContext).toMatchObject({ available: true });
+    expect((graphContext as { nodes: unknown[] }).nodes.length).toBeGreaterThan(
+      0,
+    );
+    expect((graphContext as { edges: unknown[] }).edges.length).toBeGreaterThan(
+      0,
+    );
+    expect(output.summary).toContain("SIMULATED graph evidence:");
+
     if (capability === "Root Cause Analysis")
       expect(output.summary).toContain("not established causality");
   },
@@ -959,3 +973,87 @@ it.each(["repository", "execution", "releases", "production", "testdata"])(
     expect(JSON.stringify(stored.recommendation?.proposal)).toContain(req.id);
   },
 );
+
+it("generates SIMULATED graph narrative from actual visible edges and withholds changed historical evidence", async () => {
+  const f = await fixture();
+  const graph = await import("../src/features/graph/service");
+  expect(await db.graphNode.count({ where: { applicationId: f.app.id } })).toBe(
+    0,
+  );
+  const run = await completed({
+    ...f,
+    input: {
+      ...f.input,
+      capability: "Ask EQIP",
+      prompt: "Recorded requirement",
+    },
+  });
+  const output = run.output as unknown as {
+    graphContext: {
+      narrative: string;
+      findings: { nodeIds: string[]; edgeIds: string[] }[];
+      edges: { id: string }[];
+      nodes: { id: string }[];
+    };
+  };
+  expect(output.graphContext.narrative).toContain("SIMULATED");
+  expect((run.output as { summary: string }).summary).toContain(
+    output.graphContext.narrative,
+  );
+  expect(run.recommendation?.summary).toContain(output.graphContext.narrative);
+  expect(output.graphContext.findings.length).toBeGreaterThan(0);
+  for (const finding of output.graphContext.findings) {
+    expect(
+      finding.edgeIds.every((id) =>
+        output.graphContext.edges.some((edge) => edge.id === id),
+      ),
+    ).toBe(true);
+    expect(
+      finding.nodeIds.every((id) =>
+        output.graphContext.nodes.some((node) => node.id === id),
+      ),
+    ).toBe(true);
+  }
+  const requirement = await db.requirement.findFirstOrThrow({
+    where: { applicationId: f.app.id },
+  });
+  await db.requirement.update({
+    where: { id: requirement.id },
+    data: { name: "Changed reference", version: { increment: 1 } },
+  });
+  await graph.query(f.actor, { applicationId: f.app.id });
+  const historical = await service.runDetail(f.actor, run.id);
+  expect(
+    (historical.output as unknown as { graphContext: { nodes: unknown[] } })
+      .graphContext.nodes,
+  ).toEqual([]);
+});
+
+it("redacts integrated graph summaries in run and recommendation history on graph-only grant loss", async () => {
+  const f = await fixture();
+  const run = await completed({
+    ...f,
+    input: { ...f.input, capability: "Ask EQIP" },
+  });
+  expect(run.recommendation?.summary).toContain("SIMULATED graph evidence:");
+  const denied = {
+    ...f.actor,
+    permissions: f.actor.permissions.filter((p) => p.resource !== "graph"),
+    scopes: f.actor.scopes.map((scope) => ({
+      ...scope,
+      permissions: scope.permissions.filter((p) => p.resource !== "graph"),
+    })),
+  };
+  const projected = await repository.transaction((tx) =>
+    repository.projectHistory(tx, denied, run, f.app.id),
+  );
+  expect((projected.output as { summary: string }).summary).not.toContain(
+    "SIMULATED graph evidence:",
+  );
+  expect(projected.recommendation?.summary).not.toContain(
+    "SIMULATED graph evidence:",
+  );
+  expect((run.output as { summary: string }).summary).toContain(
+    "SIMULATED graph evidence:",
+  );
+});

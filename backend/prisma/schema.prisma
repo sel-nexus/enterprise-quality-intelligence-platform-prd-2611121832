@@ -83,6 +83,8 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+ graphContexts GraphContext[]
+  graphNodes GraphNode[] @relation("GraphApplication")
   agents Agent[]
   agentRuns AgentRun[]
 
@@ -185,6 +187,7 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  graphNodes GraphNode[] @relation("GraphUser")
   promptVersions PromptVersion[]
   agentRuns AgentRun[]
   recommendationReviews Recommendation[]
@@ -322,6 +325,7 @@ model AuditEvent {
 }
 
 model ApiService {
+  graphNodes GraphNode[] @relation("GraphApiService")
   id String @id @default(uuid()) @db.Uuid
   name String
   code String @unique
@@ -378,6 +382,7 @@ model Contact {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   version Int @default(1)
   user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  graphNodes GraphNode[] @relation("GraphContact")
   applications ApplicationContact[]
   @@index([userId])
   @@index([name])
@@ -425,6 +430,7 @@ enum TestApproval {
   Approved
 }
 model TestCase {
+  graphNodes GraphNode[] @relation("GraphTestCase")
  productionEvents PostDeploymentEvent[]
  feedbackLessons Lesson[] @relation("LessonFeedback")
  release Release? @relation(fields:[linkedReleaseId,applicationId],references:[id,applicationId],onDelete:Restrict,onUpdate:Restrict)
@@ -490,6 +496,7 @@ model TestVersion {
   @@map("test_versions")
 }
 model TestSuite {
+  graphNodes GraphNode[] @relation("GraphTestSuite")
  releases ReleaseSuite[]
   requests RequestSuite[]
 
@@ -537,6 +544,7 @@ model ApplicationSuite {
 }
 
 model Requirement {
+  graphNodes GraphNode[] @relation("GraphRequirement")
   id String @id @default(uuid()) @db.Uuid
   code String @unique
   name String
@@ -566,6 +574,7 @@ model Requirement {
 }
 
 model Story {
+  graphNodes GraphNode[] @relation("GraphStory")
   id String @id @default(uuid()) @db.Uuid
   code String @unique
   name String
@@ -600,6 +609,7 @@ model Story {
 }
 
 model Defect {
+  graphNodes GraphNode[] @relation("GraphDefect")
   id String @id @default(uuid()) @db.Uuid
   code String @unique
   name String
@@ -668,6 +678,7 @@ model SprintSnapshot {
 
 // Retain simulated runner inputs and immutable test snapshots with durable job leases.
 model Execution {
+  graphNodes GraphNode[] @relation("GraphExecution")
  productionEvents PostDeploymentEvent[]
   scheduleNotifications ScheduleNotification[]
 
@@ -879,6 +890,7 @@ model Schedule {
 }
 
 model Environment {
+  graphNodes GraphNode[] @relation("GraphEnvironment")
  currentRelease Release? @relation(fields:[currentReleaseId],references:[id],onDelete:Restrict)
   datasets DataSet[]
   dataRequests DataRequest[]
@@ -973,6 +985,7 @@ model EnvironmentReadiness {
 }
 
 model DataSet {
+  graphNodes GraphNode[] @relation("GraphDataSet")
   executions ExecutionDataSet[]
   schedules ScheduleDataSet[]
   requirementKeys String[] @default([]) @map("requirement_keys")
@@ -1120,6 +1133,7 @@ model RequestSuite {
 }
 
 model Release {
+  graphNodes GraphNode[] @relation("GraphRelease")
  deployments Deployment[]
  procedures Procedure[]
  approvals Approval[]
@@ -1257,6 +1271,7 @@ model GateConfigHistory {
 }
 
 model Procedure {
+  graphNodes GraphNode[] @relation("GraphProcedure")
  id String @id @default(uuid()) @db.Uuid
  code String @unique
  name String
@@ -1661,6 +1676,7 @@ model IntegrationNotificationOutbox {
 }
 
 model Deployment {
+  graphNodes GraphNode[] @relation("GraphDeployment")
  id String @id @default(uuid()) @db.Uuid
  code String @unique
  applicationId String @map("application_id") @db.Uuid
@@ -1692,6 +1708,7 @@ model Deployment {
  @@map("deployments")
 }
 model PostDeploymentEvent {
+  graphNodes GraphNode[] @relation("GraphPostDeploymentEvent")
  id String @id @default(uuid()) @db.Uuid
  code String @unique
  deploymentId String @map("deployment_id") @db.Uuid
@@ -1980,4 +1997,104 @@ model CriticFinding {
  run AgentRun @relation(fields:[runId],references:[id],onDelete:Restrict)
  @@unique([runId,kind])
  @@map("critic_findings")
+}
+
+// Store absent upstream entities as owned context, explicitly not live integrations.
+model GraphContext {
+ id String @id @default(uuid()) @db.Uuid
+ kind String
+ name String
+ key String
+ applicationId String @map("application_id") @db.Uuid
+ application Application @relation(fields:[applicationId], references:[id], onDelete:Restrict)
+ nodes GraphNode[]
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ @@unique([applicationId,kind,key])
+ @@map("graph_contexts")
+}
+model GraphNode {
+ id String @id @default(uuid()) @db.Uuid
+ kind String
+ label String
+ applicationId String @map("application_id") @db.Uuid
+ sourceResource String @map("source_resource")
+ sourceVersion Int @map("source_version")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ contextId String? @map("context_id") @db.Uuid
+ context GraphContext? @relation(fields:[contextId],references:[id],onDelete:Restrict)
+ applicationRefId String? @map("application_ref_id") @db.Uuid
+ application Application? @relation("GraphApplication",fields:[applicationRefId],references:[id],onDelete:Restrict)
+ @@unique([applicationRefId,applicationId,kind])
+ apiServiceId String? @map("api_service_id") @db.Uuid
+ apiService ApiService? @relation("GraphApiService",fields:[apiServiceId],references:[id],onDelete:Restrict)
+ @@unique([apiServiceId,applicationId,kind])
+ requirementId String? @map("requirement_id") @db.Uuid
+ requirement Requirement? @relation("GraphRequirement",fields:[requirementId],references:[id],onDelete:Restrict)
+ @@unique([requirementId,applicationId,kind])
+ storyId String? @map("story_id") @db.Uuid
+ story Story? @relation("GraphStory",fields:[storyId],references:[id],onDelete:Restrict)
+ @@unique([storyId,applicationId,kind])
+ testCaseId String? @map("test_case_id") @db.Uuid
+ testCase TestCase? @relation("GraphTestCase",fields:[testCaseId],references:[id],onDelete:Restrict)
+ @@unique([testCaseId,applicationId,kind])
+ suiteId String? @map("suite_id") @db.Uuid
+ suite TestSuite? @relation("GraphTestSuite",fields:[suiteId],references:[id],onDelete:Restrict)
+ @@unique([suiteId,applicationId,kind])
+ executionId String? @map("execution_id") @db.Uuid
+ execution Execution? @relation("GraphExecution",fields:[executionId],references:[id],onDelete:Restrict)
+ @@unique([executionId,applicationId,kind])
+ defectId String? @map("defect_id") @db.Uuid
+ defect Defect? @relation("GraphDefect",fields:[defectId],references:[id],onDelete:Restrict)
+ @@unique([defectId,applicationId,kind])
+ environmentId String? @map("environment_id") @db.Uuid
+ environment Environment? @relation("GraphEnvironment",fields:[environmentId],references:[id],onDelete:Restrict)
+ @@unique([environmentId,applicationId,kind])
+ dataSetId String? @map("data_set_id") @db.Uuid
+ dataSet DataSet? @relation("GraphDataSet",fields:[dataSetId],references:[id],onDelete:Restrict)
+ @@unique([dataSetId,applicationId,kind])
+ releaseId String? @map("release_id") @db.Uuid
+ release Release? @relation("GraphRelease",fields:[releaseId],references:[id],onDelete:Restrict)
+ @@unique([releaseId,applicationId,kind])
+ deploymentId String? @map("deployment_id") @db.Uuid
+ deployment Deployment? @relation("GraphDeployment",fields:[deploymentId],references:[id],onDelete:Restrict)
+ @@unique([deploymentId,applicationId,kind])
+ incidentId String? @map("incident_id") @db.Uuid
+ incident PostDeploymentEvent? @relation("GraphPostDeploymentEvent",fields:[incidentId],references:[id],onDelete:Restrict)
+ @@unique([incidentId,applicationId,kind])
+ contactId String? @map("contact_id") @db.Uuid
+ contact Contact? @relation("GraphContact",fields:[contactId],references:[id],onDelete:Restrict)
+ @@unique([contactId,applicationId,kind])
+ personId String? @map("person_id") @db.Uuid
+ person User? @relation("GraphUser",fields:[personId],references:[id],onDelete:Restrict)
+ @@unique([personId,applicationId,kind])
+ policyId String? @map("policy_id") @db.Uuid
+ policy Procedure? @relation("GraphProcedure",fields:[policyId],references:[id],onDelete:Restrict)
+ @@unique([policyId,applicationId,kind])
+ outgoing GraphEdge[] @relation("GraphFrom")
+ incoming GraphEdge[] @relation("GraphTo")
+ @@index([applicationId,kind])
+ @@unique([contextId,applicationId,kind], map:"graph_nodes_context_application_kind_key")
+ @@index([contextId])
+ @@map("graph_nodes")
+}
+model GraphEdge {
+ id String @id @default(uuid()) @db.Uuid
+ sourceId String @map("source_id") @db.Uuid
+ targetId String @map("target_id") @db.Uuid
+ kind String
+ provenance String
+ reason String
+ version Int @default(1)
+ retired Boolean @default(false)
+ source GraphNode @relation("GraphFrom",fields:[sourceId],references:[id],onDelete:Restrict)
+ target GraphNode @relation("GraphTo",fields:[targetId],references:[id],onDelete:Restrict)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ @@unique([sourceId,targetId,kind])
+ @@index([targetId,kind])
+ @@map("graph_edges")
 }

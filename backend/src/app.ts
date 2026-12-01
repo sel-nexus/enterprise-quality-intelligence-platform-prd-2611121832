@@ -1,3 +1,4 @@
+import { graphRoutes } from "./features/graph/routes";
 import { agentsRoutes } from "./features/agents/routes";
 import { intelligenceRoutes } from "./features/intelligence/routes";
 import { captureUsage } from "./features/intelligence/service";
@@ -58,6 +59,7 @@ export function createApp() {
   app.use("/api/v1", integrationsRoutes());
   app.use("/api/v1", productionRoutes());
   app.use("/api/v1", agentsRoutes());
+  app.use("/api/v1", graphRoutes());
   app.use((_req, _res, next) => {
     next(
       new AppError(404, "NOT_FOUND", "The requested endpoint does not exist."),
