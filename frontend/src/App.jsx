@@ -1,3 +1,4 @@
+import ReportsPage from "./features/reporting/ReportsPage";
 import ProfilePage from "./features/profile/ProfilePage";
 import { WorkspaceProvider } from "./context/WorkspaceContext";
 import AdminPage from "./features/admin/AdminPage";
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/" element={<EntryPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/access-request" element={<AccessRequestPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/bookmarks" element={<ProfilePage />} />
           <Route path="/overview" element={<OverviewPage />} />

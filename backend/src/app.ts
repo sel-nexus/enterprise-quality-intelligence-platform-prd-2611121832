@@ -1,3 +1,4 @@
+import { reportingRoutes } from "./features/reporting/routes";
 import { profileRoutes } from "./features/profile/routes";
 import {adminRoutes} from "./features/admin/routes";
 import {capacityRoutes} from "./features/capacity/routes";
@@ -49,6 +50,7 @@ export function createApp() {
   });
   app.use(captureUsage);
   app.use("/api/v1", identityRoutes());
+  app.use("/api/v1", reportingRoutes());
   app.use("/api/v1", profileRoutes());
   app.use("/api/v1", adminRoutes());
   app.use("/api/v1", intelligenceRoutes());

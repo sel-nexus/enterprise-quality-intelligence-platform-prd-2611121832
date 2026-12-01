@@ -13,6 +13,7 @@ export async function tick(id: string) {
   await heartbeat(id);
   await scanDue();
   await processPending();
+  if(await (await import("./features/reporting/service")).tick(id))return true;
   if(await managedTick(id))return true;
   if(await agentsTick(id))return true;
   const job = await claim(id);

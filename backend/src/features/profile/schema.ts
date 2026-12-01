@@ -17,6 +17,7 @@ import * as agents from "../agents/schema";
 import * as graph from "../graph/schema";
 import * as demand from "../demand/schema";
 import * as capacity from "../capacity/schema";
+import * as reporting from "../reporting/schema";
 import * as admin from "../admin/schema";
 
 export const destinations = {
@@ -40,6 +41,7 @@ export const destinations = {
   "/capacity": "capacity",
   "/admin": "admin",
   "/eqe-log": "admin",
+  "/reports": "reporting",
   "/profile": "",
   "/bookmarks": "",
 } as const;
@@ -93,6 +95,7 @@ export function safePath(value: string): boolean {
     case "/demand": contract = demand.filters; ui.id = uuid.optional(); break;
     case "/capacity": contract = capacity.filters; ui.scenarioId = uuid.optional(); break;
     case "/admin": case "/eqe-log": contract = admin.filters; ui.tab = enumField(["users", "roles", "configuration", "health", "audit", "access-review"]); ui.kind = z.string().max(80).optional(); ui.id = uuid.optional(); break;
+    case "/reports": contract = reporting.filters; ui.category = reporting.category.optional(); ui.format = reporting.format.optional(); break;
     case "/profile": case "/bookmarks": contract = z.object({}).strict(); break;
     default: return false;
   }

@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
+import { InventoryExport } from "../reporting/InventoryExport";
 import { Button } from "../../components/Button";
 import * as client from "./client";
 /** Keep missing denominators visibly unavailable. */
@@ -671,6 +672,7 @@ export default function ExecutionPage() {
       <main id="main" className="page repository-page execution-page stack">
         <header>
           <h1>{id ? "Execution detail" : "Humana Test Harness"}</h1>
+        <InventoryExport category="execution" params={params} />
           <p>
             Intelligent orchestration. Seamless execution. Quality at speed.
           </p>

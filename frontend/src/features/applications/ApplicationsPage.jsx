@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
+import { InventoryExport } from "../reporting/InventoryExport";
 import { Button } from "../../components/Button";
 import * as client from "./client";
 const tabs = [
@@ -441,6 +442,7 @@ function Inventory({ session }) {
         <div>
           <p className="muted">APPLICATION MASTER</p>
           <h1>Applications</h1>
+        <InventoryExport category="application" params={params} />
           <p>
             Ownership, lifecycle and quality in one authoritative inventory.
           </p>

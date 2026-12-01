@@ -109,7 +109,7 @@ it("renders inventory, column density and URL-backed search", async () => {
   await user.type(screen.getByLabelText("Search"), "Claims");
   await waitFor(() => expect(client.list.mock.lastCall[1].q).toBe("Claims"));
   expect(
-    screen.getByRole("button", { name: "Export (reporting deferred)" }),
+    screen.getByRole("button", { name: "Export unavailable" }),
   ).toBeDisabled();
 });
 it("reads history, submits approval reason and exposes conflicts without hiding the input", async () => {

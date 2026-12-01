@@ -21,3 +21,9 @@ graphify-out/cost.json
 test-results/
 playwright-report/
 *.log
+backend/private-exports/
+backend/reporting-*-exports/
+*_baseline.json
+*_manifest.json
+*_edit.py
+*_docs.py

@@ -4,6 +4,7 @@ import { Navigate, useSearchParams, Link } from "react-router-dom";
 import PropTypes from "prop-types";
 import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
+import { InventoryExport } from "../reporting/InventoryExport";
 import { Button } from "../../components/Button";
 import * as api from "./client";
 /** Present tabular capacity metrics and an accessible bounded gauge. */
@@ -366,6 +367,7 @@ export default function CapacityPage() {
   return (
     <Shell>
       <h1>Capacity and scenarios</h1>
+        <InventoryExport category="demand-capacity" inventoryKind="capacity" params={params} />
       <p>Actual FTE ledger · Simulated forecasting · Human decisions only</p>
       <Link to="/integrations">Simulate Workday or Fieldglass sync</Link>
       <div className="filters">

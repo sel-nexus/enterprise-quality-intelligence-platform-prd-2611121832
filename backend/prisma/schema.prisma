@@ -198,6 +198,7 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+ reportExports ReportExport[]
   contactEmail String @default("") @map("contact_email")
   contactPhone String @default("") @map("contact_phone")
   preference UserPreference?
@@ -2367,4 +2368,46 @@ model Bookmark {
  @@index([segmentId])
  @@index([applicationId])
  @@map("bookmarks")
+}
+
+model ReportExport {
+ preparedDevice String? @map("prepared_device")
+ preparedInode String? @map("prepared_inode")
+ preparedChecksum String? @map("prepared_checksum")
+ preparedLength Int? @map("prepared_length")
+ preparedAt DateTime? @map("prepared_at") @db.Timestamptz(6)
+ id String @id @default(uuid()) @db.Uuid
+ ownerId String @map("owner_id") @db.Uuid
+ category String
+ format String
+ filters Json @db.JsonB
+ cohort Json @db.JsonB
+ status String @default("Queued")
+ version Int @default(1)
+ attempts Int @default(0)
+ maxAttempts Int @default(3) @map("max_attempts")
+ availableAt DateTime @default(now()) @map("available_at") @db.Timestamptz(6)
+ leaseUntil DateTime? @map("lease_until") @db.Timestamptz(6)
+ workerId String? @map("worker_id")
+ lastError String? @map("last_error")
+ checksum String?
+ byteLength Int? @map("byte_length")
+ generatedAt DateTime? @map("generated_at") @db.Timestamptz(6)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ owner User @relation(fields:[ownerId],references:[id],onDelete:Restrict)
+ history ReportExportHistory[]
+ @@index([status,availableAt,createdAt])
+ @@index([ownerId,createdAt])
+ @@map("report_exports")
+}
+model ReportExportHistory {
+ id String @id @default(uuid()) @db.Uuid
+ exportId String @map("export_id") @db.Uuid
+ version Int
+ action String
+ checksum String?
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ export ReportExport @relation(fields:[exportId],references:[id],onDelete:Restrict)
+ @@unique([exportId,version])
+ @@map("report_export_history")
 }

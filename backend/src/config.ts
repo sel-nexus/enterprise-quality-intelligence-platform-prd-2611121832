@@ -19,6 +19,7 @@ const env = z
     JOB_LEASE_MS: z.coerce.number().int().min(10000).max(300000).default(60000),
     JOB_RETRY_MS: z.coerce.number().int().min(1).max(60000).default(1000),
     JOB_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+    EXPORT_STORAGE_DIR: z.string().min(1).default("./private-exports"),
     EVIDENCE_HOSTS: z.string().default("simulation.example"),
     AUTH_RATE_LIMIT: z.coerce.number().int().positive(),
   })

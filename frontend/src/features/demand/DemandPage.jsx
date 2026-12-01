@@ -4,6 +4,7 @@ import { Navigate, Link, useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
+import { InventoryExport } from "../reporting/InventoryExport";
 import { Button } from "../../components/Button";
 import * as client from "./client";
 import { CapacityMetrics } from "../capacity/CapacityPage";
@@ -704,6 +705,7 @@ export default function DemandPage() {
     <Shell>
       <main id="main" className="page demand-page">
         <h1>{client.views[view] ?? "Demand Management"}</h1>
+        <InventoryExport category="demand-capacity" inventoryKind="demand" params={params} />
         <nav aria-label="Demand views" className="demand-nav">
           {Object.entries(client.views).map(([value, label]) => {
             const next = new URLSearchParams(params);

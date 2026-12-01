@@ -265,6 +265,14 @@ export async function seed(): Promise<void> {
     await seedGraph(tx);
     await seedDemand(tx);
     await seedCapacity(tx);
+    // Install this feature policy once, preserving subsequent administrator revocations.
+    if(!await tx.adminSetting.findUnique({where:{kind_key:{kind:"reference-data",key:"reporting-policy-installed"}}})) {
+      for(const role of await tx.role.findMany()) {
+        const grants=role.name==="Vendor Partner"?[]:["Platform Administrator","Executive Leadership","Segment Leader","Release Manager","Quality Engineering Manager","Director Quality Engineering"].includes(role.name)?["View","Export"]:["View"];
+        for(const permission of grants)await tx.rolePermission.create({data:{roleId:role.id,resource:"reporting",permission}});
+      }
+      await tx.adminSetting.create({data:{kind:"reference-data",key:"reporting-policy-installed",label:"Reporting policy installed",enabled:true}});
+    }
   });
 }
 if (require.main === module)

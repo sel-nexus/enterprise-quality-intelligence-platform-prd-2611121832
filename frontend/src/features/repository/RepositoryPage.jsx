@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PropTypes from "prop-types";
 import { useSession } from "../../context/SessionContext";
 import { Shell } from "../../layout/Shell";
+import { InventoryExport } from "../reporting/InventoryExport";
 import { Button } from "../../components/Button";
 import { FormField } from "../../components/FormField";
 import * as client from "./client";
@@ -666,13 +667,7 @@ export default function RepositoryPage() {
               Import tests
             </Button>
           )}
-          <Button
-            variant="secondary"
-            disabled
-            title="Controlled reporting is deferred to the reporting workspace"
-          >
-            Export (reporting deferred)
-          </Button>
+          <InventoryExport category="test-repository" inventoryKind={kind} params={params} />
         </div>
         {editor && (
           <Editor

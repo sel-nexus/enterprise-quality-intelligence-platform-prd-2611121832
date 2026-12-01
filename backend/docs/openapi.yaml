@@ -21069,6 +21069,509 @@
           }
         }
       }
+    },
+    "/reports/{category}": {
+      "get": {
+        "summary": "Read scoped finite report source rows",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "executive",
+                "segment",
+                "application",
+                "release",
+                "test-repository",
+                "execution",
+                "automation",
+                "defect",
+                "governance",
+                "post-deployment",
+                "adoption",
+                "ai-impact",
+                "demand-capacity"
+              ]
+            }
+          },
+          {
+            "name": "segmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "inventoryKind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tests",
+                "suites",
+                "demand",
+                "capacity"
+              ]
+            }
+          },
+          {
+            "name": "metricPage",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current scope, View or Export grant denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned export missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready, scope version changed, conflict or file integrity failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or report bound exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe server failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exports": {
+      "post": {
+        "summary": "Queue durable real file generation; Power BI explicitly simulated JSON",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current scope, View or Export grant denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned export missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready, scope version changed, conflict or file integrity failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or report bound exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe server failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exports/{id}": {
+      "get": {
+        "summary": "Read owned status after current authority revalidation",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current scope, View or Export grant denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned export missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready, scope version changed, conflict or file integrity failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or report bound exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe server failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/exports/{id}/download": {
+      "get": {
+        "summary": "Download verified private owned bytes",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private no-store attachment, safe filename, X-Export-SHA256 checksum; never a public URL",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current scope, View or Export grant denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned export missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready, scope version changed, conflict or file integrity failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Strict validation or report bound exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Safe server failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -46535,6 +47038,2077 @@
           "page",
           "pageSize"
         ]
+      },
+      "ReportFilters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "automationStatus": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "metricPage": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 1
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        },
+        "description": "Half-open UTC source timestamps; inventoryKind=demand uses requestedDate and inclusive until to match demand inventory exactly; capacity uses overlap. Not historical reconstruction. inventoryKind selects tests/suites within test-repository, or demand/capacity within demand-capacity. Search uses actual inventory name/code/relationship predicates without exporting names. Suite dates/status/automation, capacity search/status, and unsupported category filters return 422. Provider metrics are explicitly Unavailable for inventory filtering/source selections. AI metrics use current provider seven-day/today windows; report dates select AI source rows only."
+      },
+      "ReportSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "format"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "executive",
+              "segment",
+              "application",
+              "release",
+              "test-repository",
+              "execution",
+              "automation",
+              "defect",
+              "governance",
+              "post-deployment",
+              "adoption",
+              "ai-impact",
+              "demand-capacity"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "xlsx",
+              "csv",
+              "pdf",
+              "pptx",
+              "powerbi"
+            ]
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ReportFilters"
+          }
+        }
+      },
+      "ReportPage": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ReportExecutivePage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportSegmentPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportApplicationPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportReleasePage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportTestRepositoryPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportExecutionPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportAutomationPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportDefectPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportGovernancePage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportPostDeploymentPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportAdoptionPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportAiImpactPage"
+          },
+          {
+            "$ref": "#/components/schemas/ReportDemandCapacityPage"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "category",
+          "mapping": {
+            "executive": "#/components/schemas/ReportExecutivePage",
+            "segment": "#/components/schemas/ReportSegmentPage",
+            "application": "#/components/schemas/ReportApplicationPage",
+            "release": "#/components/schemas/ReportReleasePage",
+            "test-repository": "#/components/schemas/ReportTestRepositoryPage",
+            "execution": "#/components/schemas/ReportExecutionPage",
+            "automation": "#/components/schemas/ReportAutomationPage",
+            "defect": "#/components/schemas/ReportDefectPage",
+            "governance": "#/components/schemas/ReportGovernancePage",
+            "post-deployment": "#/components/schemas/ReportPostDeploymentPage",
+            "adoption": "#/components/schemas/ReportAdoptionPage",
+            "ai-impact": "#/components/schemas/ReportAiImpactPage",
+            "demand-capacity": "#/components/schemas/ReportDemandCapacityPage"
+          }
+        }
+      },
+      "ReportExport": {
+        "type": "object",
+        "required": [
+          "id",
+          "jobId",
+          "category",
+          "format",
+          "status",
+          "version",
+          "attempts",
+          "filename",
+          "sensitivity",
+          "watermark",
+          "simulated"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Queued",
+              "Running",
+              "Completed",
+              "Failed"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "checksum": {
+            "type": "string",
+            "nullable": true
+          },
+          "byteLength": {
+            "type": "integer",
+            "nullable": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "simulated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReportExecutivePage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "executive"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "definitionId": {
+                  "type": "string"
+                },
+                "configVersion": {
+                  "type": "string"
+                },
+                "numerator": {
+                  "type": "string"
+                },
+                "denominator": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "synthetic": {
+                  "type": "string"
+                },
+                "observedAt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportSegmentPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "segment"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "segmentId": {
+                  "type": "string"
+                },
+                "lifecycleStage": {
+                  "type": "string"
+                },
+                "criticality": {
+                  "type": "string"
+                },
+                "qualityScore": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportApplicationPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "application"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "segmentId": {
+                  "type": "string"
+                },
+                "lifecycleStage": {
+                  "type": "string"
+                },
+                "criticality": {
+                  "type": "string"
+                },
+                "qualityScore": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportReleasePage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "release"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "releaseDate": {
+                  "type": "string"
+                },
+                "recommendation": {
+                  "type": "string"
+                },
+                "riskRating": {
+                  "type": "string"
+                },
+                "qualityGateStatus": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportTestRepositoryPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "test-repository"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "automationStatus": {
+                  "type": "string"
+                },
+                "framework": {
+                  "type": "string"
+                },
+                "approvalStatus": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportExecutionPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "execution"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "duration": {
+                  "type": "string"
+                },
+                "simulated": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportAutomationPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "automation"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "automationStatus": {
+                  "type": "string"
+                },
+                "framework": {
+                  "type": "string"
+                },
+                "approvalStatus": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportDefectPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "defect"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "synthetic": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportGovernancePage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "governance"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "segmentId": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "configVersion": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportPostDeploymentPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "post-deployment"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "productionHealth": {
+                  "type": "string"
+                },
+                "validationStatus": {
+                  "type": "string"
+                },
+                "monitoringSimulated": {
+                  "type": "string"
+                },
+                "deployedAt": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportAdoptionPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "adoption"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "applicationId": {
+                  "type": "string"
+                },
+                "resource": {
+                  "type": "string"
+                },
+                "eventCount": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportAiImpactPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "ai-impact"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "capability": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "simulated": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string"
+                },
+                "policyCompliant": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "agentVersion": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
+      },
+      "ReportDemandCapacityPage": {
+        "type": "object",
+        "required": [
+          "category",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sensitivity",
+          "watermark",
+          "provenance",
+          "generatedAt",
+          "canExport",
+          "metrics",
+          "metricCoverage"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "demand-capacity"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "segmentId": {
+                  "type": "string"
+                },
+                "applicationId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "riskLevel": {
+                  "type": "string"
+                },
+                "estimatedFte": {
+                  "type": "string"
+                },
+                "committedFte": {
+                  "type": "string"
+                },
+                "targetGoLiveDate": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "skill": {
+                  "type": "string"
+                },
+                "availableFte": {
+                  "type": "string"
+                },
+                "periodStart": {
+                  "type": "string"
+                },
+                "periodEnd": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "simulated": {
+                  "type": "string"
+                },
+                "providerCohort": {
+                  "type": "string"
+                },
+                "providerObservedAt": {
+                  "type": "string"
+                },
+                "providerVersion": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "sensitivity": {
+            "type": "string"
+          },
+          "watermark": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "description": "Scoped established per-application formulas/trends/scorecards for the requested metric cohort page. See metricCoverage; no narrative provenance or fabricated financial outcomes. AI metrics use current UTC seven-day/today provider windows, NOT arbitrary report dates."
+          },
+          "metricCoverage": {
+            "type": "object",
+            "required": [
+              "page",
+              "pageSize",
+              "totalApplications",
+              "selectedApplications",
+              "computedApplications",
+              "complete",
+              "reason"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "totalApplications": {
+                "type": "integer"
+              },
+              "selectedApplications": {
+                "type": "integer"
+              },
+              "computedApplications": {
+                "type": "integer"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "description": "Stable UUID-sorted pages of five authorized applications. Export includes only requested metricPage, all source rows, and explicit incomplete coverage; never a complete cohort aggregate."
+          },
+          "inventoryKind": {
+            "type": "string",
+            "enum": [
+              "tests",
+              "suites",
+              "demand",
+              "capacity"
+            ]
+          }
+        }
       }
     }
   }

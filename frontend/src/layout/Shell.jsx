@@ -95,7 +95,7 @@ export function Shell({ children }) {
               {label}
             </Link>
           ))}
-          <span aria-disabled="true">Reports — pending implementation</span>
+
         </nav>
       </aside>
       <div>

@@ -13,6 +13,7 @@ export const navigation = [
   ["/governance", "Governance & Compliance"],
   ["/integrations", "Integrations and notifications"],
   ["/production", "Production quality"],
+  ["/reports", "Controlled reports"],
   ["/intelligence", "Quality intelligence"],
   ["/agents", "AI Agent Workforce"],
   ["/graph", "Enterprise Knowledge Graph"],
@@ -27,6 +28,7 @@ export const navigation = [
 /** Filter destinations with the current server role grants, never role-name guesses. */
 export function visibleNavigation(session) {
   const resources = {
+    reports: "reporting",
     sprint: "repository",
     "application-assets": "applications",
     executions: "execution",
@@ -53,6 +55,7 @@ export function commonFilters(path) {
     "/overview",
     "/intelligence",
     "/capacity",
+    "/reports",
     "/graph",
     "/profile",
     "/bookmarks",

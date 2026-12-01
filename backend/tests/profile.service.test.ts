@@ -292,9 +292,16 @@ describe("personal workspace service", () => {
     "/applications?segmentId=bad",
     "/applications?segmentId=10000000-0000-4000-8000-000000000001&segmentId=10000000-0000-4000-8000-000000000002",
     "/overview#evil",
-    "/reports",
+    "/reports?category=unknown",
     "/overview?startDate=2026-02-31",
     "/overview?startDate=2026-04-02&endDate=2026-04-01",
     "/overview?constructor=x",
   ])("rejects unsafe URL %s", (path) => expect(safePath(path)).toBe(false));
+});
+
+it("accepts inert reports saved paths and rejects unknown categories, duplicate filters and public downloads", () => {
+  expect(safePath("/reports?category=application&format=csv")).toBe(true);
+  expect(safePath("/reports?category=unknown")).toBe(false);
+  expect(safePath("/reports?category=application&category=executive")).toBe(false);
+  expect(safePath("/exports/anything/download")).toBe(false);
 });

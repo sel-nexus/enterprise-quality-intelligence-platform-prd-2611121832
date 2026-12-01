@@ -6,6 +6,8 @@ import { AppError } from "../../middleware/errors";
 import { audit } from "../../platform/audit";
 import { can } from "../identity/service";
 import * as repo from "./repository";
+import * as reporting from "../reporting/repository";
+import * as reportSchema from "../reporting/schema";
 import * as schema from "./schema";
 /** Resolve current grants and reject revoked, expired, inactive or mismatched sessions. */
 async function current(tx: Prisma.TransactionClient, a: Actor): Promise<Actor> {
@@ -109,6 +111,11 @@ async function destination(
         "DESTINATION_DENIED",
         "Destination is not available to your current role.",
       );
+  }
+  if (url.pathname === "/reports") {
+    const category = reportSchema.category.parse(url.searchParams.get("category") ?? "demand-capacity");
+    const filters = Object.fromEntries([...url.searchParams].filter(([k]) => !["category", "format"].includes(k)));
+    await reporting.cohort(tx, a, category, reportSchema.filters.parse(filters));
   }
   return { segmentId, applicationId };
 }
