@@ -59,6 +59,8 @@ export function dto(row: repo.ApplicationRow, actor: Actor) {
     .map(({ contact: { applications, ...contact } }) => ({ contact }));
   return {
     ...row,
+    demands: can(actor,"demand","View",row.segmentId,row.id) ? row.demands.map(x => ({...x,estimatedFte:x.estimatedFte.toFixed(2),committedFte:x.committedFte.toFixed(2),targetGoLiveDate:x.targetGoLiveDate.toISOString()})) : [],
+    demandAccess: can(actor,"demand","View",row.segmentId,row.id),
     releases: can(actor,"releases","View",row.segmentId,row.id) ? row.releases : [],
     datasets: can(actor,"testdata","View",row.segmentId,row.id) ? row.datasets.map(datasetDto) : [],
     suiteMappings: undefined,
@@ -432,6 +434,7 @@ export async function patchApplication(
     if (merged.segmentId !== old.segmentId) {
       authorize(actor, "applications", "Create", merged.segmentId);
       if (
+        old.demands.length ||
         old.environmentMappings.length ||
         (await tx.release.count({ where: { applicationId: id } })) ||
         (await tx.requirement.count({ where: { applicationId: id } })) ||

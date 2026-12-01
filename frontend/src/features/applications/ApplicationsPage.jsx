@@ -646,6 +646,15 @@ function Inventory({ session }) {
               </Link>
             ))}
           </nav>
+          <h3>Related demand</h3>
+          {detail.demandAccess ? <>
+            <Link to={`/demand?applicationId=${detail.id}&view=all`}>All application demand</Link>
+            <ul>{(detail.demands ?? []).map(d => <li key={d.id}>
+              <Link to={`/demand?applicationId=${detail.id}&view=all&id=${d.id}`}>{d.code} · {d.initiativeName}</Link>
+              {" "}· {d.status} · {d.estimatedFte} FTE · Go live {d.targetGoLiveDate.slice(0,10)}
+            </li>)}</ul>
+            {!detail.demands?.length && <p>No related demand.</p>}
+          </> : <p>Demand access unavailable in this application.</p>}
           <h3>Connected test suites</h3>
           <Link to={`/repository?tab=suites&applicationId=${detail.id}`}>
             Manage application suites
@@ -734,6 +743,7 @@ function Inventory({ session }) {
               <ul className="application-map">
                 {data.items.map((row) => (
                   <li className="card" key={row.id}>
+                    <Link to={`/demand?applicationId=${row.id}&view=all`}>Application demand</Link>
                     <Button
                       variant="secondary"
                       onClick={() => filter("detail", row.id)}

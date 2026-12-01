@@ -257,6 +257,7 @@ export async function seed(): Promise<void> {
     await seedIntelligence(tx);
     await seedAgents(tx);
     await seedGraph(tx);
+    await seedDemand(tx);
   });
 }
 if (require.main === module)
@@ -322,5 +323,18 @@ export async function seedGraph(tx:Prisma.TransactionClient){
  for(const role of await tx.role.findMany())for(const permission of role.name==="Platform Administrator"?["View","Create","Delete"]:["View"])await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"graph",permission}},update:{},create:{roleId:role.id,resource:"graph",permission}});
  for(const reserved of syntheticAssetApps){const app=await tx.application.findFirst({where:{id:reserved.id,code:reserved.code,description:syntheticAppMarker}});if(!app)continue;
  for(const kind of ["Team","Vendor","Pipeline"]){const context=await tx.graphContext.upsert({where:{applicationId_kind_key:{applicationId:app.id,kind,key:"synthetic-context"}},update:{},create:{applicationId:app.id,kind,key:"synthetic-context",name:app.name+" "+kind+" context (synthetic, not live)"}});if(!await tx.graphNode.findFirst({where:{contextId:context.id}}))await tx.graphNode.create({data:{kind,label:context.name,applicationId:app.id,sourceResource:"applications",sourceVersion:context.version,contextId:context.id}});}
+ }
+}
+
+/** Add demand reference policy and synthetic intake without overwriting existing records. */
+export async function seedDemand(tx:Prisma.TransactionClient){
+ for(const name of roles){const role=await tx.role.findUniqueOrThrow({where:{name}});const grants=["Platform Administrator","Release Manager","Quality Engineering Manager"].includes(name)?["View","Create","Edit","Approve"]:["Product Owner","Program Manager","Quality Engineer"].includes(name)?["View","Create","Edit"]:["View"];for(const permission of grants)await tx.rolePermission.upsert({where:{roleId_resource_permission:{roleId:role.id,resource:"demand",permission}},update:{},create:{roleId:role.id,resource:"demand",permission}});}
+ const reviewer=await tx.user.findUnique({where:{email:"reviewer@eqip.example"}});
+ const owner=await tx.user.findUnique({where:{email:"admin@eqip.example"}});
+ for(const segment of await tx.segment.findMany()){
+ const portfolio=await tx.demandPortfolio.upsert({where:{segmentId_name:{segmentId:segment.id,name:segment.name}},update:{},create:{segmentId:segment.id,name:segment.name}});
+ await tx.demandTeam.upsert({where:{portfolioId_name:{portfolioId:portfolio.id,name:"Synthetic QE Squad"}},update:{},create:{portfolioId:portfolio.id,name:"Synthetic QE Squad"}});
+ if(segment.id===insuranceId&&reviewer)await tx.demandApprovalRoute.upsert({where:{portfolioId_reviewerId:{portfolioId:portfolio.id,reviewerId:reviewer.id}},update:{},create:{portfolioId:portfolio.id,reviewerId:reviewer.id,roleName:"Release Manager"}});
+ if(owner&&!await tx.demand.findUnique({where:{code:"EQIP-DEMO-DEMAND-"+segment.name}}))await tx.demand.create({data:{code:"EQIP-DEMO-DEMAND-"+segment.name,initiativeName:segment.name+" quality intake (synthetic)",requestType:"Test Automation Request",requestorId:owner.id,segmentId:segment.id,portfolioId:portfolio.id,businessPriority:"Medium",riskLevel:"Medium",requestedDate:new Date(),targetGoLiveDate:new Date(Date.now()+45*86400000),estimatedFte:"1.25",expectedValue:"Synthetic regression coverage"}});
  }
 }

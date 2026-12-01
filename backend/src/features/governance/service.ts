@@ -1,3 +1,4 @@
+import { applyApproval } from "../demand/service";
 /** Enforce scoped procedure policy, human routing, expiry and atomic audited transitions. */
 import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
@@ -372,6 +373,7 @@ export function decide(
       input.reason,
     );
     await audit(tx, "GovernanceDecided", requestId, current.userId, id);
+    if (kind === "approvals" && "demandId" in saved && saved.demandId) await applyApproval(tx, current, saved as typeof saved & {demandId:string;demandVersion:number|null;reviewerId:string;requesterId:string;status:string}, input.reason, requestId);
     await r.invalidate(tx, saved);
     return saved;
   }, actor);

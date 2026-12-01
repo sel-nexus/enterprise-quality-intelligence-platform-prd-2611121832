@@ -34,6 +34,7 @@ export function Shell({ children }) {
         <BrandLogo />
         <p>AI Native Enterprise Quality Platform</p>
         <nav aria-label="Workspace">
+          <Link to="/demand" aria-current={location.pathname === "/demand" ? "page" : undefined}>Demand Management</Link>
           <Link to="/graph" aria-current={location.pathname === "/graph" ? "page" : undefined}>Enterprise Knowledge Graph</Link>
           <Link to="/agents" aria-current={location.pathname === "/agents" ? "page" : undefined}>AI Agent Workforce</Link>
           <Link to="/intelligence" aria-current={location.pathname === "/intelligence" ? "page" : undefined}>Quality intelligence</Link>

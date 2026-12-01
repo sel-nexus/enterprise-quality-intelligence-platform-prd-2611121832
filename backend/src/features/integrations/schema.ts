@@ -18,6 +18,7 @@ export const triggers = [
   "Post Deployment Validation Failed",
   "AI Risk Alert",
   "AI Review Decision",
+  "Demand Status Change",
   "New Demand Intake",
   "Approval Required (Demand)",
   "Capacity Alert",

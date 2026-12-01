@@ -17221,6 +17221,976 @@
           }
         }
       }
+    },
+    "/demands": {
+      "get": {
+        "summary": "Demand get /demands",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "in": "query",
+            "name": "segmentId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "portfolioId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "applicationId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ownerId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New",
+                "In Review",
+                "Queued",
+                "Approved",
+                "In Progress",
+                "On Hold",
+                "Delivered",
+                "Closed"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "requestType",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New Application Onboarding",
+                "Test Automation Request",
+                "Test Data Request",
+                "Environment Request",
+                "Quality Dashboard Request",
+                "AI Experiment Request",
+                "Integration Request",
+                "Reporting Request",
+                "Governance Exception Request",
+                "Platform Enhancement Request",
+                "Resource Request (Employee / Fieldglass)"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "resourceSource",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Employee",
+                "Fieldglass"
+              ],
+              "default": "Employee"
+            }
+          },
+          {
+            "in": "query",
+            "name": "riskLevel",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "High",
+                "Medium",
+                "Low"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC ISO date-time with Z; from must not exceed to."
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC ISO date-time with Z; from must not exceed to."
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "all",
+                "portfolio",
+                "intake",
+                "queue",
+                "backlog",
+                "approved",
+                "roadmap",
+                "forecast",
+                "resource",
+                "fieldglass",
+                "insights",
+                "capacity"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "targetGoLiveDate",
+                "initiativeName",
+                "estimatedFte"
+              ],
+              "default": "createdAt"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      },
+      "post": {
+        "summary": "Demand post /demands",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Demand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandIntake"
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      }
+    },
+    "/demands/{id}": {
+      "get": {
+        "summary": "Demand get /demands/{id}",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      },
+      "patch": {
+        "summary": "Demand patch /demands/{id}",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Demand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandPatch"
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      }
+    },
+    "/demands/{id}/transition": {
+      "post": {
+        "summary": "Demand post /demands/{id}/transition",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Demand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandTransition"
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      }
+    },
+    "/demands/{id}/request-approval": {
+      "post": {
+        "summary": "Demand post /demands/{id}/request-approval",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Demand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandApprovalRequest"
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      }
+    },
+    "/demand/summary": {
+      "get": {
+        "summary": "Demand get /demand/summary",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "in": "query",
+            "name": "segmentId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "portfolioId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "applicationId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ownerId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New",
+                "In Review",
+                "Queued",
+                "Approved",
+                "In Progress",
+                "On Hold",
+                "Delivered",
+                "Closed"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "requestType",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "New Application Onboarding",
+                "Test Automation Request",
+                "Test Data Request",
+                "Environment Request",
+                "Quality Dashboard Request",
+                "AI Experiment Request",
+                "Integration Request",
+                "Reporting Request",
+                "Governance Exception Request",
+                "Platform Enhancement Request",
+                "Resource Request (Employee / Fieldglass)"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "resourceSource",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Employee",
+                "Fieldglass"
+              ],
+              "default": "Employee"
+            }
+          },
+          {
+            "in": "query",
+            "name": "riskLevel",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "High",
+                "Medium",
+                "Low"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC ISO date-time with Z; from must not exceed to."
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "UTC ISO date-time with Z; from must not exceed to."
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "all",
+                "portfolio",
+                "intake",
+                "queue",
+                "backlog",
+                "approved",
+                "roadmap",
+                "forecast",
+                "resource",
+                "fieldglass",
+                "insights",
+                "capacity"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "targetGoLiveDate",
+                "initiativeName",
+                "estimatedFte"
+              ],
+              "default": "createdAt"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing expired or revoked session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or routing denied; CSRF required for mutations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or hidden demand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale expected version, funding or lifecycle conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields, decimal effort or FK mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Current cookie session and independent demand grants are reloaded in transaction. Hidden detail IDs return 404; scope precedes counts. Unsafe requests require valid Origin and X-CSRF-Token. Unknown query/body keys rejected. List date filters use requestedDate inclusive UTC; summary next90 target window ignores from/to except recentIntake. View defaults apply only without explicit status/type/source overrides."
+      }
     }
   },
   "components": {
@@ -18407,6 +19377,15 @@
             },
             "maxItems": 50,
             "description": "Optional persisted technology IDs; joined through ApplicationTechnology with same-segment and visibility checks."
+          },
+          "demands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandRelated"
+            }
+          },
+          "demandAccess": {
+            "type": "boolean"
           }
         }
       },
@@ -38501,6 +39480,1719 @@
           "edges",
           "truncated"
         ]
+      },
+      "DemandIntake": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initiativeName",
+          "requestType",
+          "segmentId",
+          "portfolioId",
+          "businessPriority",
+          "riskLevel",
+          "requestedDate",
+          "targetGoLiveDate",
+          "estimatedFte",
+          "expectedValue"
+        ],
+        "properties": {
+          "initiativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "requestType": {
+            "type": "string",
+            "enum": [
+              "New Application Onboarding",
+              "Test Automation Request",
+              "Test Data Request",
+              "Environment Request",
+              "Quality Dashboard Request",
+              "AI Experiment Request",
+              "Integration Request",
+              "Reporting Request",
+              "Governance Exception Request",
+              "Platform Enhancement Request",
+              "Resource Request (Employee / Fieldglass)"
+            ]
+          },
+          "resourceSource": {
+            "type": "string",
+            "enum": [
+              "Employee",
+              "Fieldglass"
+            ],
+            "default": "Employee"
+          },
+          "businessPriority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "expectedValue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 3000,
+            "default": ""
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "default": null
+          },
+          "requestedDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targetGoLiveDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estimatedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "skillRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "riskReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Capacity shortage",
+                "Skilled resources",
+                "Multiple dependencies",
+                "Environment readiness",
+                "Manual testing bandwidth"
+              ]
+            },
+            "maxItems": 5,
+            "default": []
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "url"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9 _.-]{1,120}$"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Credential-free HTTPS metadata link only; never fetched"
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            }
+          }
+        }
+      },
+      "DemandPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "initiativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "requestType": {
+            "type": "string",
+            "enum": [
+              "New Application Onboarding",
+              "Test Automation Request",
+              "Test Data Request",
+              "Environment Request",
+              "Quality Dashboard Request",
+              "AI Experiment Request",
+              "Integration Request",
+              "Reporting Request",
+              "Governance Exception Request",
+              "Platform Enhancement Request",
+              "Resource Request (Employee / Fieldglass)"
+            ]
+          },
+          "resourceSource": {
+            "type": "string",
+            "enum": [
+              "Employee",
+              "Fieldglass"
+            ],
+            "default": "Employee"
+          },
+          "businessPriority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "expectedValue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 3000,
+            "default": ""
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "default": null
+          },
+          "requestedDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targetGoLiveDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estimatedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "skillRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "riskReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Capacity shortage",
+                "Skilled resources",
+                "Multiple dependencies",
+                "Environment readiness",
+                "Manual testing bandwidth"
+              ]
+            },
+            "maxItems": 5,
+            "default": []
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "url"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9 _.-]{1,120}$"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Credential-free HTTPS metadata link only; never fetched"
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "DemandTransition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "In Review",
+              "Queued",
+              "Approved",
+              "In Progress",
+              "On Hold",
+              "Delivered",
+              "Closed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "funded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DemandApprovalRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "reason"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "Demand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initiativeName",
+          "requestType",
+          "resourceSource",
+          "businessPriority",
+          "riskLevel",
+          "expectedValue",
+          "notes",
+          "segmentId",
+          "portfolioId",
+          "applicationId",
+          "requestedDate",
+          "targetGoLiveDate",
+          "estimatedFte",
+          "dependencies",
+          "skillRequirements",
+          "environmentRequirements",
+          "testDataRequirements",
+          "riskReasons",
+          "attachments",
+          "id",
+          "code",
+          "requestorId",
+          "ownerId",
+          "teamId",
+          "status",
+          "approvalStatus",
+          "funded",
+          "committedFte",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "portfolio",
+          "segment",
+          "application",
+          "requestor",
+          "owner",
+          "team",
+          "history",
+          "approvals"
+        ],
+        "properties": {
+          "initiativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "requestType": {
+            "type": "string",
+            "enum": [
+              "New Application Onboarding",
+              "Test Automation Request",
+              "Test Data Request",
+              "Environment Request",
+              "Quality Dashboard Request",
+              "AI Experiment Request",
+              "Integration Request",
+              "Reporting Request",
+              "Governance Exception Request",
+              "Platform Enhancement Request",
+              "Resource Request (Employee / Fieldglass)"
+            ]
+          },
+          "resourceSource": {
+            "type": "string",
+            "enum": [
+              "Employee",
+              "Fieldglass"
+            ],
+            "default": "Employee"
+          },
+          "businessPriority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "expectedValue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 3000,
+            "default": ""
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "default": null
+          },
+          "requestedDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targetGoLiveDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estimatedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "skillRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "riskReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Capacity shortage",
+                "Skilled resources",
+                "Multiple dependencies",
+                "Environment readiness",
+                "Manual testing bandwidth"
+              ]
+            },
+            "maxItems": 5,
+            "default": []
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "url"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9 _.-]{1,120}$"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Credential-free HTTPS metadata link only; never fetched"
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "requestorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "In Review",
+              "Queued",
+              "Approved",
+              "In Progress",
+              "On Hold",
+              "Delivered",
+              "Closed"
+            ]
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "Not Requested",
+              "Pending",
+              "Approved",
+              "Rejected"
+            ]
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/DemandPortfolio"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/DemandSegment"
+          },
+          "application": {
+            "$ref": "#/components/schemas/DemandPerson",
+            "nullable": true
+          },
+          "requestor": {
+            "$ref": "#/components/schemas/DemandPerson"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/DemandPerson",
+            "nullable": true
+          },
+          "team": {
+            "$ref": "#/components/schemas/DemandTeam",
+            "nullable": true
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandHistory"
+            }
+          },
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandApproval"
+            }
+          }
+        }
+      },
+      "DemandPerson": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DemandPortfolio": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "segmentId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DemandTeam": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "portfolioId",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DemandSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "DemandApproval": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "name",
+          "justification",
+          "segmentId",
+          "applicationId",
+          "releaseId",
+          "procedureId",
+          "procedureVersion",
+          "requesterId",
+          "reviewerId",
+          "status",
+          "expiresAt",
+          "decidedAt",
+          "decisionReason",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "demandId",
+          "demandVersion",
+          "reviewer"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "justification": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "procedureId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "procedureVersion": {
+            "type": "integer",
+            "nullable": true
+          },
+          "requesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Approved",
+              "Rejected"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decisionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "demandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "demandVersion": {
+            "type": "integer",
+            "nullable": true
+          },
+          "reviewer": {
+            "$ref": "#/components/schemas/DemandPerson"
+          }
+        }
+      },
+      "DemandHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "demandId",
+          "actorId",
+          "action",
+          "reason",
+          "version",
+          "snapshot",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "demandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "snapshot": {
+            "type": "object",
+            "description": "Immutable JSON snapshot of persisted demand scalar fields and joined portfolio/segment/application/requestor/owner/team, excluding approvals and history."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DemandDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initiativeName",
+          "requestType",
+          "resourceSource",
+          "businessPriority",
+          "riskLevel",
+          "expectedValue",
+          "notes",
+          "segmentId",
+          "portfolioId",
+          "applicationId",
+          "requestedDate",
+          "targetGoLiveDate",
+          "estimatedFte",
+          "dependencies",
+          "skillRequirements",
+          "environmentRequirements",
+          "testDataRequirements",
+          "riskReasons",
+          "attachments",
+          "id",
+          "code",
+          "requestorId",
+          "ownerId",
+          "teamId",
+          "status",
+          "approvalStatus",
+          "funded",
+          "committedFte",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "portfolio",
+          "segment",
+          "application",
+          "requestor",
+          "owner",
+          "team",
+          "history",
+          "approvals",
+          "allowedTransitions",
+          "canEdit",
+          "canReview"
+        ],
+        "properties": {
+          "initiativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "requestType": {
+            "type": "string",
+            "enum": [
+              "New Application Onboarding",
+              "Test Automation Request",
+              "Test Data Request",
+              "Environment Request",
+              "Quality Dashboard Request",
+              "AI Experiment Request",
+              "Integration Request",
+              "Reporting Request",
+              "Governance Exception Request",
+              "Platform Enhancement Request",
+              "Resource Request (Employee / Fieldglass)"
+            ]
+          },
+          "resourceSource": {
+            "type": "string",
+            "enum": [
+              "Employee",
+              "Fieldglass"
+            ],
+            "default": "Employee"
+          },
+          "businessPriority": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "High",
+              "Medium",
+              "Low"
+            ]
+          },
+          "expectedValue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 3000,
+            "default": ""
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portfolioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "default": null
+          },
+          "requestedDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targetGoLiveDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estimatedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "skillRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "environmentRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "testDataRequirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 30,
+            "uniqueItems": true,
+            "default": []
+          },
+          "riskReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Capacity shortage",
+                "Skilled resources",
+                "Multiple dependencies",
+                "Environment readiness",
+                "Manual testing bandwidth"
+              ]
+            },
+            "maxItems": 5,
+            "default": []
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "url"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9 _.-]{1,120}$"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Credential-free HTTPS metadata link only; never fetched"
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "requestorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "In Review",
+              "Queued",
+              "Approved",
+              "In Progress",
+              "On Hold",
+              "Delivered",
+              "Closed"
+            ]
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "Not Requested",
+              "Pending",
+              "Approved",
+              "Rejected"
+            ]
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/DemandPortfolio"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/DemandSegment"
+          },
+          "application": {
+            "$ref": "#/components/schemas/DemandPerson",
+            "nullable": true
+          },
+          "requestor": {
+            "$ref": "#/components/schemas/DemandPerson"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/DemandPerson",
+            "nullable": true
+          },
+          "team": {
+            "$ref": "#/components/schemas/DemandTeam",
+            "nullable": true
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandHistory"
+            }
+          },
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandApproval"
+            }
+          },
+          "allowedTransitions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "New",
+                "In Review",
+                "Queued",
+                "Approved",
+                "In Progress",
+                "On Hold",
+                "Delivered",
+                "Closed"
+              ]
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DemandContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "segmentId",
+          "applicationId"
+        ],
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "DemandOwnerChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "contexts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contexts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandContext"
+            }
+          }
+        }
+      },
+      "DemandPortfolioChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "segmentId",
+          "teams"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandTeam"
+            }
+          }
+        }
+      },
+      "DemandApplicationChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "segmentId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "segmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DemandChoices": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "portfolios",
+          "applications",
+          "owners"
+        ],
+        "properties": {
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandPortfolioChoice"
+            }
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandApplicationChoice"
+            }
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandOwnerChoice"
+            }
+          }
+        }
+      },
+      "DemandPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "choices",
+          "canCreate"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Demand"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "choices": {
+            "$ref": "#/components/schemas/DemandChoices"
+          },
+          "canCreate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DemandPipelineStage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "count",
+          "fte",
+          "percentage"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "fte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "percentage": {
+            "type": "string",
+            "description": "FTE / total FTE \u00d7 100 rounded to two decimal places; null with zero denominator.",
+            "nullable": true
+          }
+        }
+      },
+      "DemandPortfolioRank": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "fte"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          }
+        }
+      },
+      "DemandSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "window",
+          "totalFte",
+          "deltaFte",
+          "committedFte",
+          "pipeline",
+          "portfolios",
+          "atRisk",
+          "recentIntake",
+          "capacity"
+        ],
+        "properties": {
+          "window": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "totalFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "deltaFte": {
+            "type": "string",
+            "description": "Signed next90 minus prior90 decimal FTE"
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandPipelineStage"
+            }
+          },
+          "portfolios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DemandPortfolioRank"
+            }
+          },
+          "atRisk": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Demand"
+            }
+          },
+          "recentIntake": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Demand"
+            }
+          },
+          "capacity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "reason"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Unavailable"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "DemandRelated": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "initiativeName",
+          "status",
+          "approvalStatus",
+          "estimatedFte",
+          "committedFte",
+          "targetGoLiveDate",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "initiativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "New",
+              "In Review",
+              "Queued",
+              "Approved",
+              "In Progress",
+              "On Hold",
+              "Delivered",
+              "Closed"
+            ]
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "Not Requested",
+              "Pending",
+              "Approved",
+              "Rejected"
+            ]
+          },
+          "estimatedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "committedFte": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,5})(\\.\\d{1,2})?$",
+            "description": "Decimal FTE; maximum two fraction digits, estimate must be positive."
+          },
+          "targetGoLiveDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
       }
     }
   }

@@ -447,7 +447,7 @@ export async function invalidate(tx: Transaction, row: Scope) {
 export function validReview(
   row: Omit<
     Awaited<ReturnType<typeof releaseReviews>>["approvals"][number],
-    "procedureVersion"
+    "procedureVersion" | "demandId" | "demandVersion"
   >,
   permission = "Approve",
   now = new Date(),

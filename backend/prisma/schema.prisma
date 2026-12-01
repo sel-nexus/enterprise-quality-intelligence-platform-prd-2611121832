@@ -34,6 +34,9 @@ model RolePermission {
   @@map("role_permissions")
 }
 model Segment {
+  demandPortfolios DemandPortfolio[]
+  demands Demand[]
+
   integrations Integration[]
   notificationEvents NotificationEvent[]
   notifications Notification[]
@@ -83,6 +86,8 @@ enum AssessmentStatus {
   NotApplicable
 }
 model Application {
+  demands Demand[]
+
  graphContexts GraphContext[]
   graphNodes GraphNode[] @relation("GraphApplication")
   agents Agent[]
@@ -187,6 +192,11 @@ model ApplicationDependency {
   @@map("application_dependencies")
 }
 model User {
+  demandRequests Demand[] @relation("DemandRequestor")
+  demandOwned Demand[] @relation("DemandOwner")
+  demandHistory DemandHistory[]
+  demandRoutes DemandApprovalRoute[]
+
   graphNodes GraphNode[] @relation("GraphUser")
   promptVersions PromptVersion[]
   agentRuns AgentRun[]
@@ -1312,6 +1322,11 @@ model Procedure {
 }
 
 model Approval {
+  demandId String? @map("demand_id") @db.Uuid
+  demandVersion Int? @map("demand_version")
+  demand Demand? @relation(fields:[demandId],references:[id],onDelete:Restrict)
+  @@index([demandId])
+
  id String @id @default(uuid()) @db.Uuid
  code String @unique
  name String
@@ -2097,4 +2112,101 @@ model GraphEdge {
  @@unique([sourceId,targetId,kind])
  @@index([targetId,kind])
  @@map("graph_edges")
+}
+
+// Keep portfolio routing and squad ownership authoritative independently of capacity snapshots.
+model DemandPortfolio {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ segmentId String @map("segment_id") @db.Uuid
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ teams DemandTeam[]
+ demands Demand[]
+ routes DemandApprovalRoute[]
+ @@unique([segmentId,name])
+ @@map("demand_portfolios")
+}
+model DemandTeam {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ portfolioId String @map("portfolio_id") @db.Uuid
+ active Boolean @default(true)
+ portfolio DemandPortfolio @relation(fields:[portfolioId],references:[id],onDelete:Restrict)
+ demands Demand[]
+ @@unique([portfolioId,name])
+ @@map("demand_teams")
+}
+model DemandApprovalRoute {
+ id String @id @default(uuid()) @db.Uuid
+ portfolioId String @map("portfolio_id") @db.Uuid
+ reviewerId String @map("reviewer_id") @db.Uuid
+ roleName String @map("role_name")
+ active Boolean @default(true)
+ portfolio DemandPortfolio @relation(fields:[portfolioId],references:[id],onDelete:Restrict)
+ reviewer User @relation(fields:[reviewerId],references:[id],onDelete:Restrict)
+ @@unique([portfolioId,reviewerId])
+ @@index([reviewerId])
+ @@map("demand_approval_routes")
+}
+model Demand {
+ id String @id @default(uuid()) @db.Uuid
+ code String @unique
+ initiativeName String @map("initiative_name")
+ requestType String @map("request_type")
+ resourceSource String @default("Employee") @map("resource_source")
+ requestorId String @map("requestor_id") @db.Uuid
+ segmentId String @map("segment_id") @db.Uuid
+ portfolioId String @map("portfolio_id") @db.Uuid
+ applicationId String? @map("application_id") @db.Uuid
+ businessPriority String @map("business_priority")
+ riskLevel String @map("risk_level")
+ riskReasons String[] @default([]) @map("risk_reasons")
+ requestedDate DateTime @map("requested_date") @db.Timestamptz(6)
+ targetGoLiveDate DateTime @map("target_go_live_date") @db.Timestamptz(6)
+ status String @default("New")
+ ownerId String? @map("owner_id") @db.Uuid
+ teamId String? @map("team_id") @db.Uuid
+ estimatedFte Decimal @map("estimated_fte") @db.Decimal(10,2)
+ committedFte Decimal @default(0) @map("committed_fte") @db.Decimal(10,2)
+ funded Boolean @default(false)
+ expectedValue String @map("expected_value")
+ approvalStatus String @default("Not Requested") @map("approval_status")
+ dependencies String[] @default([])
+ skillRequirements String[] @default([]) @map("skill_requirements")
+ environmentRequirements String[] @default([]) @map("environment_requirements")
+ testDataRequirements String[] @default([]) @map("test_data_requirements")
+ notes String @default("")
+ attachments Json @default("[]")
+ version Int @default(1)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+ requestor User @relation("DemandRequestor",fields:[requestorId],references:[id],onDelete:Restrict)
+ owner User? @relation("DemandOwner",fields:[ownerId],references:[id],onDelete:Restrict)
+ segment Segment @relation(fields:[segmentId],references:[id],onDelete:Restrict)
+ portfolio DemandPortfolio @relation(fields:[portfolioId],references:[id],onDelete:Restrict)
+ application Application? @relation(fields:[applicationId],references:[id],onDelete:Restrict)
+ team DemandTeam? @relation(fields:[teamId],references:[id],onDelete:Restrict)
+ approvals Approval[]
+ history DemandHistory[]
+ @@index([segmentId,portfolioId,status,targetGoLiveDate])
+ @@index([applicationId])
+ @@index([requestorId])
+ @@index([ownerId])
+ @@index([teamId])
+ @@map("demands")
+}
+model DemandHistory {
+ id String @id @default(uuid()) @db.Uuid
+ demandId String @map("demand_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ action String
+ reason String
+ version Int
+ snapshot Json
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ demand Demand @relation(fields:[demandId],references:[id],onDelete:Restrict)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ @@unique([demandId,version])
+ @@index([actorId])
+ @@map("demand_history")
 }

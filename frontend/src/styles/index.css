@@ -406,3 +406,13 @@
 .graph-page li { border-bottom: 1px solid var(--border); padding: 16px 0; }
 .graph-page li button { color: var(--primary); background: var(--surface); border: 1px solid var(--border); padding: 8px; }
 @media(max-width:700px) { .graph-node-grid { grid-template-columns: repeat(2,minmax(120px,1fr)); } .graph-topology svg { display:none; } }
+
+/* Keep demand planning density responsive within inherited tokens. */
+.demand-nav { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:24px; }
+.demand-nav [aria-current="page"] { font-weight:600; }
+.demand-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+.demand-form .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+.demand-page .field { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
+.demand-page table { min-width:800px; }
+.demand-page .table-wrap { overflow:auto; }
+.demand-page strong { font-variant-numeric:tabular-nums; font-size:24px; }
