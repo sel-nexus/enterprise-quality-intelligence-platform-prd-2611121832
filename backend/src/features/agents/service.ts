@@ -30,25 +30,26 @@ export function list(
   raw: unknown,
 ) {
   const q = s.filters.parse(raw);
-  return r.transaction(async (tx) => {
-    const actor = await r.current(tx, a);
+  return r.readTransaction(async (tx) => {
+    const actor = await r.current(tx, a, false);
     const result = await r.list(tx, actor, kind, q);
+    const batch =
+      kind === "agents"
+        ? await r.catalogMetrics(
+            tx,
+            actor,
+            q,
+            result.items as { id: string; applicationId: string }[],
+          )
+        : null;
     return {
       ...result,
       items:
         kind === "agents"
-          ? await Promise.all(
-              result.items.map(async (row) => ({
-                ...row,
-                metrics: await r.metrics(tx, actor, {
-                  agentId: row.id,
-                  applicationId:
-                    "applicationId" in row
-                      ? (row.applicationId as string)
-                      : undefined,
-                }),
-              })),
-            )
+          ? result.items.map((row) => ({
+              ...row,
+              metrics: batch!.byAgent.get(row.id),
+            }))
           : await Promise.all(
               result.items.map(async (row) => {
                 if (kind === "runs" && "applicationId" in row)
@@ -71,7 +72,7 @@ export function list(
         ? {
             catalog: s.catalog,
             capabilities: s.capabilities,
-            metrics: await r.metrics(tx, actor, q),
+            metrics: batch!.metrics,
           }
         : {}),
     };
@@ -79,8 +80,8 @@ export function list(
 }
 /** Read agent configuration, real metrics and immutable prompt versions. */
 export function detail(a: Actor, id: string) {
-  return r.transaction(async (tx) => {
-    const actor = await r.current(tx, a),
+  return r.readTransaction(async (tx) => {
+    const actor = await r.current(tx, a, false),
       row = await find(tx, actor, id);
     return {
       ...row,
@@ -243,8 +244,8 @@ export function submit(a: Actor, raw: unknown, requestId: string) {
 }
 /** Read persisted inference, proposal and actual policy critic results. */
 export function runDetail(a: Actor, id: string) {
-  return r.transaction(async (tx) => {
-    const actor = await r.current(tx, a),
+  return r.readTransaction(async (tx) => {
+    const actor = await r.current(tx, a, false),
       row = await r.run(tx, actor, s.id.parse(id));
     if (!row) throw new AppError(404, "NOT_FOUND", "Run not found");
     return r.projectHistory(tx, actor, row, row.applicationId);

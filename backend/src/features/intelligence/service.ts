@@ -327,8 +327,9 @@ export async function configure(
   authorize(a, "Configure", data.segmentId, data.applicationId);
   if (new Set(data.sourcePrecedence).size !== data.sourcePrecedence.length)
     throw new AppError(422, "SOURCE", "Sources must be unique.");
+  const presented = a;
   return r.mutationTransaction(async (tx) => {
-    const presented = a;
+    let a = presented;
     a = await r.sessionActor(tx, presented);
     authorize(a, "Configure", data.segmentId, data.applicationId);
     let current = await tx.metricDefinition.findUnique({ where: { id } });
@@ -453,8 +454,9 @@ export async function configure(
 export async function observe(a: Actor, input: unknown, requestId: string) {
   authorize(a, "View");
   const data = s.observation.parse(input);
+  const presented = a;
   return r.mutationTransaction(async (tx) => {
-    const presented = a;
+    let a = presented;
     const initialApp = await tx.application.findUnique({
       where: { id: data.applicationId },
     });

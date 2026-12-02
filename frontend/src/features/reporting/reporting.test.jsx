@@ -2,7 +2,7 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import ReportsPage from "./ReportsPage";
 import * as client from "./client";
 vi.mock("../../context/SessionContext", () => ({
@@ -49,14 +49,108 @@ beforeEach(() => {
   });
   client.download.mockResolvedValue();
 });
-function mount() {
+/** Expose the router URL so filter tests verify shareable state. */
+function ReportLocation() {
+  const location = useLocation();
+  return (
+    <pre aria-label="Report URL">
+      {location.pathname + location.search}
+    </pre>
+  );
+}
+function mount(entry = "/reports") {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <ReportsPage />
+      <ReportLocation />
     </MemoryRouter>,
   );
 }
 describe("reporting interactions", () => {
+  it("selects and clears inventory source in the URL while preserving scope and dates", async () => {
+    const user = userEvent.setup();
+    const preserved = {
+      segmentId: "segment",
+      applicationId: "application",
+      from: "2026-11-01T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+      pageSize: "20",
+    };
+    mount(
+      `/reports?category=demand-capacity&format=csv&page=3&${new URLSearchParams(preserved)}`,
+    );
+    await screen.findByText("Persisted initiative");
+    const source = screen.getByRole("combobox", { name: "Inventory source" });
+    expect(source).toHaveValue("");
+    for (const inventoryKind of ["demand", "capacity", ""]) {
+      await user.selectOptions(source, inventoryKind);
+      const expectedFilters = inventoryKind
+        ? { ...preserved, inventoryKind }
+        : preserved;
+      await waitFor(() =>
+        expect(client.reports).toHaveBeenLastCalledWith(
+          "demand-capacity",
+          expectedFilters,
+          expect.any(AbortSignal),
+        ),
+      );
+      const url = new URL(
+        screen.getByLabelText("Report URL").textContent,
+        "https://eqip.example",
+      );
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        category: "demand-capacity",
+        format: "csv",
+        ...expectedFilters,
+      });
+      expect(source).toHaveValue(inventoryKind);
+    }
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Queue export" }),
+      ).toBeEnabled(),
+    );
+    await user.click(screen.getByRole("button", { name: "Queue export" }));
+    expect(client.submit).toHaveBeenCalledWith({
+      category: "demand-capacity",
+      format: "csv",
+      filters: preserved,
+    });
+  });
+  it("restores inventory source from a URL and clears it when category changes", async () => {
+    const user = userEvent.setup();
+    mount(
+      "/reports?category=demand-capacity&inventoryKind=demand&metricPage=2&q=initiative&status=New&automationStatus=Manual&page=3&segmentId=segment&format=csv",
+    );
+    await screen.findByText("Persisted initiative");
+    expect(
+      screen.getByRole("combobox", { name: "Inventory source" }),
+    ).toHaveValue("demand");
+    await user.selectOptions(
+      screen.getByLabelText("Report category"),
+      "application",
+    );
+    await waitFor(() =>
+      expect(client.reports).toHaveBeenLastCalledWith(
+        "application",
+        { segmentId: "segment" },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(
+      screen.queryByRole("combobox", { name: "Inventory source" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Report URL")).toHaveTextContent(
+      "/reports?category=application&segmentId=segment&format=csv",
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Report category"),
+      "demand-capacity",
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Inventory source" }),
+    ).toHaveValue("");
+  });
   it("renders real client rows and changes category/format before queue/status/download", async () => {
     const user = userEvent.setup();
     mount();
@@ -132,6 +226,52 @@ describe("reporting interactions", () => {
     client.reports.mockReturnValue(new Promise(() => {}));
     mount();
     expect(screen.getByRole("status")).toHaveTextContent("Loading report");
+    expect(screen.getByRole("button", { name: "Queue export" })).toBeDisabled();
+  });
+  it("preserves demand inventory dates for export only after server permission resolves", async () => {
+    const user = userEvent.setup();
+    const filters = {
+      inventoryKind: "demand",
+      from: "2026-11-01T00:00:00.000Z",
+      to: "2026-12-02T00:00:00.000Z",
+    };
+    let resolveReport;
+    client.reports.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveReport = resolve;
+      }),
+    );
+    mount(
+      `/reports?category=demand-capacity&format=csv&${new URLSearchParams(filters)}`,
+    );
+    const queue = screen.getByRole("button", { name: "Queue export" });
+    expect(queue).toBeDisabled();
+    expect(client.reports).toHaveBeenCalledWith(
+      "demand-capacity",
+      filters,
+      expect.any(AbortSignal),
+    );
+    resolveReport(report);
+    await waitFor(() => expect(queue).toBeEnabled());
+    expect(screen.getByText("Source selection: demand")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Demand inventory dates select requestedDate; until is inclusive/,
+      ),
+    ).toBeInTheDocument();
+    await user.click(queue);
+    await screen.findByText("Export queued on the server.");
+    expect(client.submit).toHaveBeenCalledWith({
+      category: "demand-capacity",
+      format: "csv",
+      filters,
+    });
+    client.reports.mockResolvedValue({ ...report, canExport: false });
+    await user.click(screen.getByRole("button", { name: "Reload report" }));
+    await screen.findByText("Export permission is required for this scope.");
+    expect(queue).toBeDisabled();
+    await user.click(queue);
+    expect(client.submit).toHaveBeenCalledTimes(1);
   });
 });
 

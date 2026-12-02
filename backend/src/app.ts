@@ -25,6 +25,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import { config } from "./config";
+import { db } from "./db/client";
 import { applicationsRoutes } from "./features/applications/routes";
 import { identityRoutes } from "./features/identity/routes";
 import { errorHandler, AppError } from "./middleware/errors";
@@ -47,6 +48,21 @@ export function createApp() {
   app.use(cookieParser());
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
+  });
+  /** Readiness is separate from dependency-free liveness and exposes no worker identities. */
+  app.get("/api/ready", async (_req, res) => {
+    try {
+      await db.$queryRaw`SELECT 1`;
+      const worker = await db.workerHeartbeat.findFirst({
+        where: {
+          status: "Running",
+          seenAt: { gte: new Date(Date.now() - Math.max(15000, config.WORKER_POLL_MS * 3)) },
+        },
+      });
+      res.status(worker ? 200 : 503).json({ status: worker ? "ready" : "not-ready" });
+    } catch {
+      res.status(503).json({ status: "not-ready" });
+    }
   });
   app.use(captureUsage);
   app.use("/api/v1", identityRoutes());

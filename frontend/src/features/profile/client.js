@@ -1,9 +1,14 @@
 /** Use the credentialed backend for all personal workspace state. */
 import { http } from "../../api/http";
-export const profile = () => http("/profile", { authenticated: true });
-export const preferences = () => http("/preferences", { authenticated: true });
-export const bookmarks = (query = {}) =>
-  http("/bookmarks?" + new URLSearchParams(query), { authenticated: true });
+export const profile = (signal) =>
+  http("/profile", { authenticated: true, signal });
+export const preferences = (signal) =>
+  http("/preferences", { authenticated: true, signal });
+export const bookmarks = (query = {}, signal) =>
+  http("/bookmarks?" + new URLSearchParams(query), {
+    authenticated: true,
+    signal,
+  });
 export const saveProfile = (body) =>
   http("/profile", { method: "PATCH", body, authenticated: true });
 export const savePreferences = (body) =>

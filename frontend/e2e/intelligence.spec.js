@@ -1,9 +1,9 @@
 /** Deliver real clicked isolated intelligence journeys; the lead owns execution. */
-import { test, expect } from "./fixtures";
+import { test, expect, expectHttpDiagnostic, collectBrowserErrors } from "./bounded-diagnostics";
 
 /** Sign in through the actual cookie/CSRF flow. */
 async function login(page) {
-  await page.goto("/login");
+  await expect(page.getByRole("form", { name: "Sign in", exact: true })).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill("admin@eqip.example");
   await page
     .getByLabel("Password", { exact: true })
@@ -22,6 +22,12 @@ async function applicationFixture(page, purpose) {
   await page
     .getByRole("button", { name: "Add application", exact: true })
     .click();
+  const meResponse = await page.request.get("/api/v1/auth/me");
+  expect(meResponse.status()).toBe(200);
+  const me = await meResponse.json();
+  const insurance = me.scopes.find((scope) => scope.segmentName === "Insurance" && !scope.applicationId);
+  expect(insurance, "Admin must have actual Insurance segment scope").toBeTruthy();
+  await page.locator("#app-segmentId").selectOption(insurance.segmentId);
   const code = `INTEL-${purpose}-${Date.now()}`;
   await page.getByLabel("Application ID", { exact: true }).fill(code);
   await page
@@ -35,6 +41,7 @@ async function applicationFixture(page, purpose) {
   expect(saved.status()).toBe(201);
   const app = await saved.json();
   expect(app.code).toBe(code);
+  expect(app.segmentId).toBe(insurance.segmentId);
   return app;
 }
 
@@ -46,10 +53,11 @@ async function openMetric(page, app, start, end) {
   await page.getByRole("link", { name: "adoption", exact: true }).click();
   await expect(
     page
-      .getByLabel("Application", { exact: true })
+      .getByRole("combobox", { name: "Application", exact: true })
       .locator(`option[value="${app.id}"]`),
   ).toHaveCount(1);
-  await page.getByLabel("Application", { exact: true }).selectOption(app.id);
+  await page.getByRole("combobox", { name: "Application", exact: true }).selectOption(app.id);
+  await page.locator("summary").filter({ hasText: /^Advanced filters · Details$/ }).click();
   await page.getByLabel("Start date (UTC)").fill(start);
   await page.getByLabel("End date (exclusive) (UTC)").fill(end);
   const response = page.waitForResponse(
@@ -85,6 +93,7 @@ async function registry(page) {
 test("records an explicitly synthetic observation in an isolated application and survives reload", async ({
   page,
 }) => {
+  await page.goto("/login");
   await login(page);
   const app = await applicationFixture(page, "observation");
   const before = await registry(page);
@@ -170,6 +179,7 @@ test("records an explicitly synthetic observation in an isolated application and
 test("configures a separate application variant and preserves global definition and history", async ({
   page,
 }) => {
+  await page.goto("/login");
   await login(page);
   const app = await applicationFixture(page, "configuration");
   const before = await registry(page);
@@ -231,25 +241,42 @@ test("configures a separate application variant and preserves global definition 
 
 test("shows an actual missing scoped record error and recovers through clicked retry", async ({
   page,
+  browserErrors,
+  expectedHttpErrors,
 }) => {
+  await page.goto("/login");
   await login(page);
-  // A generated nonexistent UUID is a negative fixture, not an arbitrary selector input or network mock.
-  const missing = "00000000-0000-4000-8000-000000000099";
-  const probe = await page.request.get(
-    `/api/v1/intelligence/adoption?applicationId=${missing}`,
-  );
-  expect(probe.status()).toBe(404);
-  await page.goto(`/intelligence?view=adoption&applicationId=${missing}`);
-  await expect(page.getByRole("alert")).toContainText(
-    "Application not found in scope",
-  );
-  const retry = page.waitForResponse(
-    (r) => r.url().includes("/intelligence/adoption") && r.status() === 404,
-  );
-  await page.getByRole("button", { name: "Retry intelligence" }).click();
-  await retry;
-  await page.getByRole("link", { name: "Clear filters", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Adoption evidence" }),
-  ).toBeVisible();
+  // The negative deep link is this authenticated tab's initial entry.
+  const deepPage = await page.context().newPage();
+  const finishDeepErrors = collectBrowserErrors(deepPage, browserErrors, expectedHttpErrors);
+  try {
+    page = deepPage;
+    // A generated nonexistent UUID is a negative fixture, not an arbitrary selector input or network mock.
+    const missing = "00000000-0000-4000-8000-000000000099";
+    const probe = await page.request.get(
+      `/api/v1/intelligence/adoption?applicationId=${missing}`,
+    );
+    expect(probe.status()).toBe(404);
+    expect((await probe.json()).error.code).toBe("NOT_FOUND");
+    expectHttpDiagnostic(expectedHttpErrors, `/api/v1/intelligence/adoption?applicationId=${missing}`, "GET", 404,
+      "NOT_FOUND", "Application not found in scope.", 2);
+    await page.goto(`/intelligence?view=adoption&applicationId=${missing}`);
+    await expect(page.getByRole("alert")).toContainText(
+      "Application not found in scope",
+    );
+    const retry = page.waitForResponse(
+      (r) => r.url().includes("/intelligence/adoption") && r.status() === 404,
+    );
+    await page.getByRole("button", { name: "Retry intelligence" }).click();
+    await retry;
+    const recovered = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/intelligence/adoption" && !new URL(r.url()).searchParams.has("applicationId"));
+    await page.getByRole("link", { name: "Clear filters", exact: true }).click();
+    expect((await recovered).status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Adoption intelligence", exact: true })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Application", exact: true })).toHaveValue("");
+  } finally {
+    await finishDeepErrors();
+    await deepPage.close();
+  }
 });

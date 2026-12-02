@@ -136,8 +136,13 @@ it("covers persistent HTTP CRUD and all lifecycle endpoints including run", asyn
   expect(queued.body.simulated).toBe(true);
   await run((await claim("api"))!);
   expect(
-    (await call(f, "get", `/schedules?applicationId=${f.input.applicationId}`))
-      .body.items[0].executions[0].results[0].status,
+    (
+      await call(
+        f,
+        "get",
+        `/schedules?applicationId=${f.input.applicationId}`,
+      ).expect(200)
+    ).body.items[0].executions[0].results[0].status,
   ).toBe("PASSED");
   expect(
     (
@@ -145,7 +150,7 @@ it("covers persistent HTTP CRUD and all lifecycle endpoints including run", asyn
         f,
         "get",
         `/automation/summary?applicationId=${f.input.applicationId}`,
-      )
+      ).expect(200)
     ).body.automationPassRate.value,
   ).toBe(100);
   expect(
@@ -156,6 +161,7 @@ it("covers persistent HTTP CRUD and all lifecycle endpoints including run", asyn
     (await call(f, "delete", `/schedules/${id}`).send({ version: 6 })).status,
   ).toBe(409);
   const unused = await call(f, "post", "/schedules").send(f.input);
+  expect(unused.status).toBe(201);
   expect(
     (
       await call(f, "delete", `/schedules/${unused.body.id}`).send({
@@ -164,23 +170,158 @@ it("covers persistent HTTP CRUD and all lifecycle endpoints including run", asyn
     ).status,
   ).toBe(204);
 });
-it("rejects missing invalid bounds zones rules references and stale versions", async () => {
+type ScheduleInput = Awaited<ReturnType<typeof fixture>>["input"];
+const requiredScheduleFields = [
+  "name",
+  "applicationId",
+  "suiteId",
+  "ownerId",
+  "environment",
+  "frequency",
+  "timezone",
+  "startTime",
+] as const;
+it.each([
+  ...requiredScheduleFields.flatMap((field) => [
+    {
+      name: `omitted ${field}`,
+      input: (input: ScheduleInput) =>
+        Object.fromEntries(
+          Object.entries(input).filter(([key]) => key !== field),
+        ),
+      status: 422,
+      code: "VALIDATION_ERROR",
+      fields: [field],
+    },
+    {
+      name: `wrong type for ${field}`,
+      input: (input: ScheduleInput) => ({ ...input, [field]: 123 }),
+      status: 422,
+      code: "VALIDATION_ERROR",
+      fields: [field],
+    },
+  ]),
+  {
+    name: "missing required fields",
+    input: (_input: ScheduleInput) => ({}),
+    status: 422,
+    code: "VALIDATION_ERROR",
+    fields: [
+      "name",
+      "applicationId",
+      "suiteId",
+      "ownerId",
+      "environment",
+      "frequency",
+      "timezone",
+      "startTime",
+    ],
+  },
+  {
+    name: "invalid time zone",
+    input: (input: ScheduleInput) => ({ ...input, timezone: "Moon/Sea" }),
+    status: 422,
+    code: "VALIDATION_ERROR",
+    fields: ["timezone"],
+  },
+  {
+    name: "retry limit above maximum",
+    input: (input: ScheduleInput) => ({ ...input, retryLimit: 5 }),
+    status: 422,
+    code: "VALIDATION_ERROR",
+    fields: ["retryLimit"],
+  },
+  {
+    name: "retry delay below minimum",
+    input: (input: ScheduleInput) => ({ ...input, retryDelayMs: 0 }),
+    status: 422,
+    code: "VALIDATION_ERROR",
+    fields: ["retryDelayMs"],
+  },
+  {
+    name: "unknown notification rule",
+    input: (input: ScheduleInput) => ({
+      ...input,
+      notificationRules: ["SendSecrets"],
+    }),
+    status: 422,
+    code: "VALIDATION_ERROR",
+    fields: ["notificationRules"],
+  },
+  {
+    name: "start in the past",
+    input: (input: ScheduleInput) => ({
+      ...input,
+      startTime: "2020-01-01T00:00:00Z",
+    }),
+    status: 422,
+    code: "TIME_RANGE",
+    fields: [],
+  },
+  {
+    name: "end equal to start",
+    input: (input: ScheduleInput) => ({ ...input, endTime: input.startTime }),
+    status: 422,
+    code: "TIME_RANGE",
+    fields: [],
+  },
+  {
+    name: "nonexistent suite",
+    input: (input: ScheduleInput) => ({ ...input, suiteId: randomUUID() }),
+    status: 422,
+    code: "INVALID_REFERENCE",
+    fields: [],
+  },
+  {
+    // Owners supply worker authority: currentActor denies missing/inactive users
+    // with 403 FORBIDDEN, rather than treating them as an ordinary suite reference.
+    name: "nonexistent owner lacks worker authority",
+    input: (input: ScheduleInput) => ({ ...input, ownerId: randomUUID() }),
+    status: 403,
+    code: "FORBIDDEN",
+    fields: [],
+  },
+  {
+    name: "unsupported frequency",
+    input: (input: ScheduleInput) => ({ ...input, frequency: "Cron" }),
+    status: 422,
+    code: "VALIDATION_ERROR",
+    fields: ["frequency"],
+  },
+])("rejects $name with $status/$code without writes", async (testCase) => {
   const f = await fixture();
-  for (const input of [
-    {},
-    { ...f.input, timezone: "Moon/Sea" },
-    { ...f.input, retryLimit: 5 },
-    { ...f.input, retryDelayMs: 0 },
-    { ...f.input, notificationRules: ["SendSecrets"] },
-    { ...f.input, startTime: "2020-01-01T00:00:00Z" },
-    { ...f.input, endTime: f.input.startTime },
-    { ...f.input, suiteId: randomUUID() },
-    { ...f.input, ownerId: randomUUID() },
-    { ...f.input, frequency: "Cron" },
-  ])
-    expect(
-      (await call(f, "post", "/schedules").send(input)).status,
-    ).toBeGreaterThanOrEqual(400);
+  const before = {
+    schedules: await db.schedule.findMany({ orderBy: { id: "asc" } }),
+    audits: await db.auditEvent.findMany({ orderBy: { id: "asc" } }),
+    jobs: await db.job.findMany({ orderBy: { id: "asc" } }),
+    executions: await db.execution.count(),
+  };
+  const response = await call(f, "post", "/schedules").send(
+    testCase.input(f.input),
+  );
+  expect(response.status).toBe(testCase.status);
+  expect(response.body.error.code).toBe(testCase.code);
+  if (testCase.code === "VALIDATION_ERROR") {
+    expect(Object.keys(response.body.error.fields).sort()).toEqual(
+      testCase.fields.toSorted(),
+    );
+    for (const field of testCase.fields) {
+      expect(response.body.error.fields[field].length).toBeGreaterThan(0);
+    }
+  }
+  expect(await db.schedule.findMany({ orderBy: { id: "asc" } })).toEqual(
+    before.schedules,
+  );
+  expect(await db.auditEvent.findMany({ orderBy: { id: "asc" } })).toEqual(
+    before.audits,
+  );
+  expect(await db.job.findMany({ orderBy: { id: "asc" } })).toEqual(
+    before.jobs,
+  );
+  expect(await db.execution.count()).toBe(before.executions);
+});
+it("rejects missing references and stale versions", async () => {
+  const f = await fixture();
   for (const op of ["pause", "resume", "disable", "run"])
     expect(
       (
@@ -205,7 +346,8 @@ it("rejects missing invalid bounds zones rules references and stale versions", a
   expect((await call(f, "get", "/automation/summary?unknown=1")).status).toBe(
     422,
   );
-  const row = (await call(f, "post", "/schedules").send(f.input)).body;
+  const row = (await call(f, "post", "/schedules").send(f.input).expect(201))
+    .body;
   expect(
     (await call(f, "post", `/schedules/${row.id}/pause`).send({ version: 99 }))
       .status,
@@ -231,7 +373,8 @@ it("enforces unauthenticated, origin/CSRF, separate grants and scope for every e
   );
   const rf = { ...f, auth: reader };
   expect((await call(rf, "post", "/schedules").send(f.input)).status).toBe(403);
-  const row = (await call(f, "post", "/schedules").send(f.input)).body;
+  const row = (await call(f, "post", "/schedules").send(f.input).expect(201))
+    .body;
   for (const op of ["pause", "resume", "disable", "run"])
     expect(
       (
@@ -258,8 +401,13 @@ it("enforces unauthenticated, origin/CSRF, separate grants and scope for every e
     data: { segmentId: other.id },
   });
   expect(
-    (await call(rf, "get", `/schedules?applicationId=${f.input.applicationId}`))
-      .body.total,
+    (
+      await call(
+        rf,
+        "get",
+        `/schedules?applicationId=${f.input.applicationId}`,
+      ).expect(200)
+    ).body.total,
   ).toBe(0);
   expect(
     (
@@ -267,7 +415,7 @@ it("enforces unauthenticated, origin/CSRF, separate grants and scope for every e
         rf,
         "get",
         `/automation/summary?applicationId=${f.input.applicationId}`,
-      )
+      ).expect(200)
     ).body.automatedTestCount,
   ).toBe(0);
   for (const op of ["pause", "resume", "disable", "run"])
@@ -417,4 +565,158 @@ it("returns empty reads for missing scope and denied View, and authenticates eve
       data: { roleId: user.roleId, resource: "scheduling", permission: "View" },
     });
   }
+});
+
+it("filters automation observations by framework and inclusive dates without filtering current inventory counts", async () => {
+  const f = await fixture();
+  const other = await fixture();
+  const { id: _id, code: _code, ...template } = f.test;
+  const manual = await db.testCase.create({
+    data: {
+      ...template,
+      code: randomUUID(),
+      name: "Manual candidate",
+      automationStatus: "Manual",
+    },
+  });
+  await db.testCase.create({
+    data: { ...template, code: randomUUID(), status: "Retired" },
+  });
+  await db.testCase.create({
+    data: { ...template, code: randomUUID(), automationStatus: "NotRequired" },
+  });
+  const frameworkDecoy = await db.testCase.create({
+    data: { ...template, code: randomUUID(), framework: "Playwright" },
+  });
+  const start = "2025-01-02T00:00:00.000Z";
+  const end = "2025-01-04T00:00:00.000Z";
+  // Persist real result snapshots: dates apply to execution creation, not result creation.
+  async function observation(
+    context: typeof f,
+    test: typeof f.test,
+    date: string,
+    status: string,
+    automationStatus = "Automated",
+  ) {
+    const execution = await db.execution.create({
+      data: {
+        suiteId: context.input.suiteId,
+        applicationId: context.input.applicationId,
+        segmentId: insuranceId,
+        actorId: context.actor.userId,
+        triggerType: "Automated",
+        browser: "None",
+        testingType: "API",
+        businessUnit: "",
+        vp: "",
+        squad: "",
+        buildNumber: "fixture",
+        commitId: "",
+        description: "Summary observation",
+        scenario: "passed",
+        status: "Passed",
+        createdAt: new Date(date),
+      },
+    });
+    await db.executionResult.create({
+      data: {
+        executionId: execution.id,
+        applicationId: context.input.applicationId,
+        testId: test.id,
+        testVersion: 1,
+        testKey: test.code,
+        testSummary: test.name,
+        automationStatus,
+        requiredArtifacts: [],
+        status,
+        duration: 10,
+      },
+    });
+    return execution.id;
+  }
+  const before = await observation(
+    f,
+    f.test,
+    "2025-01-01T00:00:00.000Z",
+    "FAILED",
+  );
+  const atStart = await observation(f, f.test, start, "PASSED");
+  const atEnd = await observation(f, f.test, end, "ERROR");
+  const after = await observation(
+    f,
+    f.test,
+    "2025-01-05T00:00:00.000Z",
+    "FAILED",
+  );
+  await observation(f, frameworkDecoy, "2025-01-03T00:00:00.000Z", "FAILED");
+  await observation(other, other.test, "2025-01-03T00:00:00.000Z", "FAILED");
+  await observation(f, manual, "2025-01-03T00:00:00.000Z", "FAILED", "Manual");
+  await observation(f, f.test, "2025-01-03T00:00:00.000Z", "NOT_EXECUTED");
+  const base = `/automation/summary?applicationId=${f.input.applicationId}&framework=Vitest`;
+  for (const [query, ids, passed] of [
+    ["", [before, atStart, atEnd, after], 1],
+    [`&startDate=${start}`, [atStart, atEnd, after], 1],
+    [`&endDate=${end}`, [before, atStart, atEnd], 1],
+    [`&startDate=${start}&endDate=${end}`, [atStart, atEnd], 1],
+  ] as const) {
+    const response = await call(f, "get", base + query);
+    expect(response.status).toBe(200);
+    expect(
+      response.body.details
+        .map((x: { executionId: string }) => x.executionId)
+        .sort(),
+    ).toEqual([...ids].sort());
+    expect(response.body.automatedTestCount).toBe(1);
+    expect(response.body.manualTestCount).toBe(1);
+    expect(response.body.automationCoverage).toMatchObject({
+      value: 50,
+      numerator: 1,
+      denominator: 2,
+    });
+    expect(response.body.automationPassRate).toMatchObject({
+      numerator: passed,
+      denominator: ids.length,
+      value: (100 * passed) / ids.length,
+    });
+    expect(response.body.automationFailureRate).toMatchObject({
+      numerator: ids.length - passed,
+      denominator: ids.length,
+    });
+    expect(response.body.definitions).toMatchObject({
+      excluded: 1,
+      notExecuted: 1,
+    });
+    expect(
+      response.body.automationCandidates.map((x: { id: string }) => x.id),
+    ).toEqual([manual.id]);
+  }
+  const unfiltered = await call(
+    f,
+    "get",
+    `/automation/summary?applicationId=${f.input.applicationId}`,
+  );
+  expect(unfiltered.status).toBe(200);
+  expect(unfiltered.body.automatedTestCount).toBe(2);
+  expect(unfiltered.body.automationPassRate.denominator).toBe(5);
+  const absent = await call(f, "get", base + "Missing");
+  expect(absent.status).toBe(200);
+  expect(absent.body.automatedTestCount).toBe(0);
+  expect(absent.body.automationPassRate).toMatchObject({
+    value: null,
+    numerator: 0,
+    denominator: 0,
+  });
+});
+
+it.each([
+  "framework=" + "x".repeat(201),
+  "startDate=not-a-date",
+  "endDate=not-a-date",
+  "startDate=2025-01-04T00:00:00Z&endDate=2025-01-02T00:00:00Z",
+  "startDate=2025-01-02T00:00:00Z&endDate=2025-01-02T00:00:00Z",
+])("rejects invalid automation filter %s with exact 422", async (query) => {
+  const f = await fixture();
+  const response = await call(f, "get", `/automation/summary?${query}`);
+  expect(response.status).toBe(422);
+  expect(response.body.error.code).toBe("VALIDATION_ERROR");
 });

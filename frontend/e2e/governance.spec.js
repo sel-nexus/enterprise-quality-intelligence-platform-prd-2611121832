@@ -2,7 +2,7 @@
 import { test, expect } from "./fixtures";
 /** Authenticate through the actual form and return persisted session identity. */
 async function signIn(page, email) {
-  await page.goto("/login");
+  await expect(page.getByRole("form", { name: "Sign in", exact: true })).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page
     .getByLabel("Password", { exact: true })
@@ -20,9 +20,10 @@ async function read(page, path) {
   return response.json();
 }
 /** Create a unique release using an actual active application with scoped reviewer authority. */
-async function releaseFixture(page) {
+async function releaseFixture(page, executable = false) {
   const admin = await signIn(page, "admin@eqip.example");
   const applications = await read(page, "/applications?pageSize=100");
+  const suites = executable ? await read(page, "/suites?pageSize=100") : { items: [] };
   let app;
   let reviewer;
   for (const candidate of applications.items.filter(
@@ -32,7 +33,7 @@ async function releaseFixture(page) {
       page,
       `/governance/reviewers?segmentId=${candidate.segmentId}&applicationId=${candidate.id}&permission=Waive&pageSize=100`,
     );
-    if (choices.items.length) {
+    if (choices.items.length && (!executable || suites.items.some((suite) => suite.applicationId === candidate.id && suite.testIds.length > 0))) {
       app = candidate;
       reviewer = choices.items[0];
       break;
@@ -80,9 +81,11 @@ async function releaseFixture(page) {
 }
 /** Click complete request creation and verify its exact persisted target. */
 async function requestReview(page, kind, release, reviewer, extra = {}) {
-  await page.goto(
-    `/governance?kind=${kind}&releaseId=${release.id}&applicationId=${release.applicationId}&segmentId=${release.segmentId}`,
-  );
+  await page.getByRole("link", { name: "Governance & Compliance", exact: true }).click();
+  await page.getByRole("button", { name: kind, exact: true }).click();
+  await page.getByLabel("Filter releaseId", { exact: true }).fill(release.id);
+  await page.getByLabel("Filter applicationId", { exact: true }).fill(release.applicationId);
+  await page.getByLabel("Filter segmentId", { exact: true }).fill(release.segmentId);
   await page.getByRole("button", { name: "New record" }).click();
   const code = "REQUEST-" + Date.now();
   const values = {
@@ -117,7 +120,10 @@ async function approve(page, kind, record, reviewer) {
     process.env.E2E_REVIEWER_EMAIL ?? "reviewer@eqip.example",
   );
   expect(me.user.id).toBe(reviewer.id);
-  await page.goto(`/governance?kind=${kind}&id=${record.id}`);
+  await page.getByRole("link", { name: "Governance & Compliance", exact: true }).click();
+  await page.getByRole("button", { name: kind, exact: true }).click();
+  await page.getByLabel("Filter q", { exact: true }).fill(record.code);
+  await page.getByRole("link", { name: record.name, exact: true }).click();
   await page
     .getByLabel("Decision reason")
     .fill("Reviewed compensating controls and bounded expiry");
@@ -150,7 +156,10 @@ async function approve(page, kind, record, reviewer) {
 async function evaluate(page, release) {
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await signIn(page, "admin@eqip.example");
-  await page.goto(`/releases?id=${release.id}`);
+  await page.getByRole("link", { name: "Release readiness", exact: true }).click();
+  await page.getByLabel("Search releases", { exact: true }).fill(release.code);
+  await page.getByRole("button", { name: "Apply filters", exact: true }).click();
+  await page.getByRole("link", { name: release.name, exact: true }).click();
   await expect(
     page.getByRole("heading", { name: release.name, exact: true }),
   ).toBeVisible();
@@ -171,10 +180,15 @@ async function evaluate(page, release) {
 test("clicked distinct reviewer waiver, immutable history and persisted release reevaluation", async ({
   page,
 }) => {
+  await page.goto("/login");
   const { release, reviewer } = await releaseFixture(page);
   const gate = release.gates.find((g) => g.rule === "planning");
   expect(gate).toBeTruthy();
-  await page.goto(`/releases?id=${release.id}&tab=gates`);
+  await page.getByRole("link", { name: "Release readiness", exact: true }).click();
+  await page.getByLabel("Search releases", { exact: true }).fill(release.code);
+  await page.getByRole("button", { name: "Apply filters", exact: true }).click();
+  await page.getByRole("link", { name: release.name, exact: true }).click();
+  await page.getByRole("link", { name: "gates", exact: true }).click();
   const editor = page
     .locator("form")
     .filter({
@@ -210,7 +224,8 @@ test("clicked distinct reviewer waiver, immutable history and persisted release 
 test("separate clicked release approval with actual execution evidence and persisted review measurement", async ({
   page,
 }) => {
-  const { release, reviewer } = await releaseFixture(page);
+  await page.goto("/login");
+  const { release, reviewer } = await releaseFixture(page, true);
   const eligible = await read(
     page,
     `/governance/reviewers?segmentId=${release.segmentId}&applicationId=${release.applicationId}&permission=Approve&pageSize=100`,
@@ -218,7 +233,7 @@ test("separate clicked release approval with actual execution evidence and persi
   expect(eligible.items.some((x) => x.id === reviewer.id)).toBe(true);
   const approval = await requestReview(page, "approvals", release, reviewer);
   // Choose a real same-application suite; queued run creates its own evidence, no guessed seed artifact.
-  await page.goto("/executions");
+  await page.getByRole("link", { name: "HTH executions", exact: true }).click();
   const suiteOptions = page.getByLabel("Test suite").locator("option");
   await expect(suiteOptions).not.toHaveCount(1);
   let suiteId;
@@ -226,7 +241,7 @@ test("separate clicked release approval with actual execution evidence and persi
     const id = await option.getAttribute("value");
     if (!id) continue;
     const suite = await read(page, "/suites/" + id);
-    if (suite.applicationId === release.applicationId) {
+    if (suite.applicationId === release.applicationId && suite.testIds.length > 0) {
       suiteId = id;
       break;
     }
@@ -263,7 +278,10 @@ test("separate clicked release approval with actual execution evidence and persi
     artifact,
     "Worker must produce actual validated evidence",
   ).toBeTruthy();
-  await page.goto(`/governance?kind=approvals&id=${approval.id}`);
+  await page.getByRole("link", { name: "Governance & Compliance", exact: true }).click();
+  await page.getByRole("button", { name: "approvals", exact: true }).click();
+  await page.getByLabel("Filter q", { exact: true }).fill(approval.code);
+  await page.getByRole("link", { name: approval.name, exact: true }).click();
   await page.getByLabel("Evidence UUID").fill(artifact.id);
   await page
     .getByLabel("Evidence reason")

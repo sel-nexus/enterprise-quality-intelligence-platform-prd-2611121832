@@ -9,9 +9,11 @@ test("operator configures a simulated failure, syncs, polls history, saves prefe
     .getByLabel("Password")
     .fill(process.env.E2E_PASSWORD || "EqipDemo!2026");
   await page.getByRole("button", { name: /Sign in/ }).click();
-  await page.goto("/integrations?q=Workday");
+  await expect(page).toHaveURL(/overview/);
+  await page.getByRole("link", { name: "Integrations and notifications", exact: true }).click();
+  await page.getByLabel("Search integrations", { exact: true }).fill("Workday");
   await page.getByLabel("Sort integrations").selectOption("errorCount");
-  await page.getByLabel("Sort direction", { exact: true }).selectOption("desc");
+  await page.getByRole("combobox", { name: "Sort direction", exact: true }).selectOption("desc");
   await expect(page).toHaveURL(/sort=errorCount/);
   await expect(page).toHaveURL(/direction=desc/);
   await page.reload();
@@ -24,7 +26,7 @@ test("operator configures a simulated failure, syncs, polls history, saves prefe
   const before = await (
     await page.request.get(`/api/v1/integrations/${id}/history?pageSize=100`)
   ).json();
-  await page.getByLabel("Simulation scenario").selectOption("failure");
+  await page.getByRole("combobox", { name: "Simulation scenario", exact: true }).selectOption("failure");
   await page.getByLabel("Retry limit").fill("0");
   await page.getByRole("button", { name: "Save configuration" }).click();
   await expect(page.getByText("Simulation configuration saved")).toBeVisible();
@@ -42,7 +44,9 @@ test("operator configures a simulated failure, syncs, polls history, saves prefe
     (await (await page.request.get("/api/v1/notification-preferences")).json())
       .channels,
   ).toContain("Email");
-  await page.getByRole("button", { name: "Sync simulated connection" }).click();
+  const syncResponse = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/v1/integrations/${id}/sync` && r.request().method() === "POST");
+  await page.getByRole("button", { name: /^(Sync simulated connection|Retry failed sync)$/ }).click();
+  expect((await syncResponse).status()).toBe(202);
   await expect
     .poll(async () => {
       const h = await (
@@ -103,7 +107,7 @@ test("operator configures a simulated failure, syncs, polls history, saves prefe
     detail.auditLogs.some((x) => x.action === "IntegrationConfigured"),
   ).toBe(true);
   // Restore through clicked controls rather than hidden API-only mutations.
-  await page.getByLabel("Simulation scenario").selectOption("success");
+  await page.getByRole("combobox", { name: "Simulation scenario", exact: true }).selectOption("success");
   await page.getByLabel("Retry limit").fill("2");
   await page.getByRole("button", { name: "Save configuration" }).click();
   await expect(page.getByText("Simulation configuration saved")).toBeVisible();

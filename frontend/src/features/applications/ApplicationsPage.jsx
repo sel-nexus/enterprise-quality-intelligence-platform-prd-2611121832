@@ -247,7 +247,7 @@ function ApplicationForm({
           </label>
           {Object.entries(selectFields).map(([key, options]) => (
             <label className="field" htmlFor={`app-${key}`} key={key}>
-              {selectLabels[key]}
+              <span id={`label-${key}`}>{selectLabels[key]}</span>
               <select
                 id={`app-${key}`}
                 aria-labelledby={`label-${key}`}

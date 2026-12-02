@@ -2,6 +2,7 @@
 import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
 import { Prisma } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 export type Tx = Prisma.TransactionClient;
 export const nodeInclude = {
   application: true,
@@ -70,7 +71,9 @@ export async function sync(tx: Tx, applicationId: string, actor: Actor) {
   }
 
   const nodes = new Map<string, string>();
-  /** Upsert a domain identity with safe display metadata. */
+  /** Atomically reconcile the exact source identity, advancing its version only on change.
+   * Notes: The column is selected exclusively from this internal allowlist, never user input.
+   */
   async function put(
     kind: string,
     field: string,
@@ -78,30 +81,38 @@ export async function sync(tx: Tx, applicationId: string, actor: Actor) {
     label: string,
     version: number,
     resource: string,
+    scopeId = applicationId,
   ) {
-    const where = { applicationId, kind, [field]: id };
-    const old = await tx.graphNode.findFirst({ where });
-    const data = {
-      applicationId,
-      kind,
-      [field]: id,
-      label: label.slice(0, 160),
-      sourceVersion: version,
-      sourceResource: resource,
+    const columns: Record<string, string> = {
+      applicationRefId: "application_ref_id",
+      apiServiceId: "api_service_id",
+      requirementId: "requirement_id",
+      storyId: "story_id",
+      testCaseId: "test_case_id",
+      suiteId: "suite_id",
+      executionId: "execution_id",
+      defectId: "defect_id",
+      environmentId: "environment_id",
+      dataSetId: "data_set_id",
+      releaseId: "release_id",
+      deploymentId: "deployment_id",
+      incidentId: "incident_id",
+      personId: "person_id",
+      contactId: "contact_id",
+      policyId: "policy_id",
+      contextId: "context_id",
     };
-    const row = old
-      ? await tx.graphNode.update({
-          where: { id: old.id },
-          data: {
-            ...data,
-            ...(old.sourceVersion !== version
-              ? { version: { increment: 1 } }
-              : {}),
-          },
-        })
-      : await tx.graphNode.create({
-          data: data as Prisma.GraphNodeUncheckedCreateInput,
-        });
+    const column = columns[field];
+    if (!column) throw new Error("Unsupported graph source identity");
+    const sourceColumn = Prisma.raw('"' + column + '"');
+    const [row] = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+      INSERT INTO graph_nodes (id, application_id, kind, ${sourceColumn}, label, source_version, source_resource, updated_at)
+      VALUES (${randomUUID()}::uuid, ${scopeId}::uuid, ${kind}, ${id}::uuid, ${label.slice(0, 160)}, ${version}, ${resource}, now())
+      ON CONFLICT (${sourceColumn}, application_id, kind) DO UPDATE
+      SET label = EXCLUDED.label, source_version = EXCLUDED.source_version,
+          source_resource = EXCLUDED.source_resource, updated_at = now(),
+          version = graph_nodes.version + CASE WHEN graph_nodes.source_version <> EXCLUDED.source_version THEN 1 ELSE 0 END
+      RETURNING id`);
     nodes.set(kind + ":" + id, row.id);
     return row.id;
   }
@@ -294,18 +305,11 @@ export async function sync(tx: Tx, applicationId: string, actor: Actor) {
     if (!sourceId || !targetId || sourceId === targetId) return;
     const key = sourceId + ":" + targetId + ":" + kind;
     desired.add(key);
-    await tx.graphEdge.upsert({
-      where: { sourceId_targetId_kind: { sourceId, targetId, kind } },
-      update: {},
-      create: {
-        sourceId,
-        targetId,
-        kind,
-        provenance: "domain-v1",
-        reason:
-          "Recorded source foreign-key association; causality not established",
-      },
-    });
+    await tx.$executeRaw(Prisma.sql`
+      INSERT INTO graph_edges (id, source_id, target_id, kind, provenance, reason, updated_at)
+      VALUES (${randomUUID()}::uuid, ${sourceId}::uuid, ${targetId}::uuid, ${kind}, 'domain-v1',
+        'Recorded source foreign-key association; causality not established', now())
+      ON CONFLICT (source_id, target_id, kind) DO NOTHING`);
   }
   for (const [base, field, resource, rows] of groups) {
     if (rows.length > 200) {
@@ -557,25 +561,15 @@ export async function sync(tx: Tx, applicationId: string, actor: Actor) {
       "source-application-dependencies-limit",
     )) {
       const dependency = mapping.dependency;
-      const node = await tx.graphNode.upsert({
-        where: {
-          applicationRefId_applicationId_kind: {
-            applicationRefId: dependency.id,
-            applicationId: dependency.id,
-            kind: "Application",
-          },
-        },
-        update: { label: dependency.name, sourceVersion: dependency.version },
-        create: {
-          applicationId: dependency.id,
-          applicationRefId: dependency.id,
-          kind: "Application",
-          label: dependency.name,
-          sourceVersion: dependency.version,
-          sourceResource: "applications",
-        },
-      });
-      nodes.set("Application:" + dependency.id, node.id);
+      await put(
+        "Application",
+        "applicationRefId",
+        dependency.id,
+        dependency.name,
+        dependency.version,
+        "applications",
+        dependency.id,
+      );
       await edge(
         "Application:" + app.id,
         "Application:" + dependency.id,
@@ -584,18 +578,14 @@ export async function sync(tx: Tx, applicationId: string, actor: Actor) {
     }
     /** Persist metadata identities for pipeline references, never assert a live pipeline. */
     async function pipeline(key: string, executionId?: string) {
-      const context = await tx.graphContext.upsert({
-        where: {
-          applicationId_kind_key: { applicationId, kind: "Pipeline", key },
-        },
-        update: {},
-        create: {
-          applicationId,
-          kind: "Pipeline",
-          key,
-          name: "Recorded pipeline reference (not live)",
-        },
-      });
+      const [context] = await tx.$queryRaw<
+        { id: string; name: string; version: number }[]
+      >(Prisma.sql`
+        INSERT INTO graph_contexts (id, application_id, kind, key, name, updated_at)
+        VALUES (${randomUUID()}::uuid, ${applicationId}::uuid, 'Pipeline', ${key},
+          'Recorded pipeline reference (not live)', now())
+        ON CONFLICT (application_id, kind, key) DO UPDATE SET key = EXCLUDED.key
+        RETURNING id, name, version`);
       await put(
         "Pipeline",
         "contextId",

@@ -1,5 +1,5 @@
 import { useWorkspace } from "../context/WorkspaceContext";
-import { visibleNavigation, commonFilters } from "./navigation";
+import { navigation, visibleNavigation, commonFilters } from "./navigation";
 import * as personal from "../features/profile/client";
 import { notifications } from "../features/integrations/client";
 /** Provide the minimum responsive identity shell without dangling feature navigation. */
@@ -16,6 +16,30 @@ export function Shell({ children }) {
   const params = new URLSearchParams(location.search);
   const supported = commonFilters(location.pathname);
   const [filterPage, setFilterPage] = useState(1);
+  const [search, setSearch] = useState(params.get("q") ?? "");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia) {
+      setDesktop(true);
+      return;
+    }
+    const media = window.matchMedia("(min-width: 768px)");
+    const update = () => setDesktop(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    setSearch(new URLSearchParams(location.search).get("q") ?? "");
+  }, [location.search]);
+  useEffect(() => {
+    const label =
+      navigation.find(
+        ([path]) => path.split("?")[0] === location.pathname,
+      )?.[1] ?? "Workspace";
+    document.title = `${label} | EQIP`;
+  }, [location.pathname]);
   const [viewName, setViewName] = useState("");
   async function saveView(bookmark) {
     setError(null);
@@ -38,20 +62,26 @@ export function Shell({ children }) {
     }
   }
 
-  const { session, logout, refresh } = useSession();
+  const { session, logout, refresh, readSignal } = useSession();
   const [unread, setUnread] = useState(null);
   const [notificationError, setNotificationError] = useState("");
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    readSignal?.addEventListener("abort", abort, { once: true });
+    if (readSignal?.aborted) abort();
     async function update() {
+      if (!active || controller.signal.aborted) return;
       try {
-        const result = await notifications({ pageSize: 1 });
-        if (active) {
+        const result = await notifications({ pageSize: 1 }, controller.signal);
+        if (active && !controller.signal.aborted) {
           setUnread(result.unreadCount);
           setNotificationError("");
         }
       } catch (e) {
-        if (active) setNotificationError(e.message);
+        if (active && !controller.signal.aborted && e.name !== "AbortError")
+          setNotificationError(e.message);
       }
     }
     update();
@@ -59,10 +89,12 @@ export function Shell({ children }) {
     window.addEventListener("eqip:notifications-changed", update);
     return () => {
       active = false;
+      controller.abort();
+      readSignal?.removeEventListener("abort", abort);
       clearInterval(timer);
       window.removeEventListener("eqip:notifications-changed", update);
     };
-  }, [session.user.id]);
+  }, [session.user.id, readSignal]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -95,7 +127,6 @@ export function Shell({ children }) {
               {label}
             </Link>
           ))}
-
         </nav>
       </aside>
       <div>
@@ -141,9 +172,12 @@ export function Shell({ children }) {
           </Button>
         </header>
         {workspace && (
-          <section className="page stack" aria-label="Workspace controls">
+          <section
+            className="workspace-toolbar"
+            aria-label="Workspace controls"
+          >
             {workspace.error && <p role="alert">{workspace.error}</p>}
-            <label>
+            <label className="workspace-segment">
               Active segment
               <select
                 disabled={!supported.segment}
@@ -167,143 +201,168 @@ export function Shell({ children }) {
                 ))}
               </select>
             </label>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                workspace.filters({
-                  q: new FormData(e.currentTarget).get("q"),
-                });
+            <details
+              className="workspace-filters"
+              open={desktop || filtersOpen}
+              onToggle={(e) => {
+                if (!desktop) setFiltersOpen(e.currentTarget.open);
               }}
             >
-              <label>
-                Global search
-                <input
-                  key={params.get("q")}
-                  disabled={!supported.search}
-                  name="q"
-                  defaultValue={params.get("q") ?? ""}
-                  maxLength={100}
-                />
-              </label>
-              <Button
-                disabled={!supported.search}
-                type="submit"
-                variant="secondary"
-              >
-                Search workspace
-              </Button>
-            </form>
-            <label>
-              From date
-              <input
-                type="date"
-                disabled={!supported.dates.length}
-                value={params.get(supported.dates[0])?.slice(0, 10) ?? ""}
-                onChange={(e) =>
-                  workspace.filters({ startDate: e.target.value })
-                }
-              />
-            </label>
-            <label>
-              Until date (exclusive)
-              <input
-                type="date"
-                disabled={!supported.dates.length}
-                value={params.get(supported.dates[1])?.slice(0, 10) ?? ""}
-                min={params.get(supported.dates[0])?.slice(0, 10) ?? undefined}
-                onChange={(e) => workspace.filters({ endDate: e.target.value })}
-              />
-            </label>
-            <p>
-              Unsupported here:{" "}
-              {[
-                !supported.segment && "segment",
-                !supported.search && "search",
-                !supported.dates.length && "date range",
-              ]
-                .filter(Boolean)
-                .join(", ") || "none"}
-              . Dates apply only to the feature sources that support them
-              (scheduling: automation summary).
-            </p>
-            <label>
-              Saved view name
-              <input
-                value={viewName}
-                onChange={(e) => setViewName(e.target.value)}
-                maxLength={100}
-              />
-            </label>
-            <Button
-              variant="secondary"
-              disabled={!viewName || !workspace.preferences}
-              busy={busy}
-              onClick={() => saveView(false)}
-            >
-              Save active filters
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={!viewName}
-              busy={busy}
-              onClick={() => saveView(true)}
-            >
-              Bookmark active view
-            </Button>
-            {workspace.preferences?.savedFilters
-              .slice((filterPage - 1) * 10, filterPage * 10)
-              .map((v, i) => (
-                <Link key={i} to={v.path}>
-                  {v.name}
-                </Link>
-              ))}
-            <Button
-              variant="secondary"
-              disabled={filterPage <= 1}
-              onClick={() => setFilterPage((p) => p - 1)}
-            >
-              Previous saved filters
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={
-                filterPage * 10 >=
-                (workspace.preferences?.savedFilters.length ?? 0)
-              }
-              onClick={() => setFilterPage((p) => p + 1)}
-            >
-              Next saved filters
-            </Button>
-            {workspace.preferences?.favoriteApplicationIds.map((id) => (
-              <Link key={id} to={"/applications?detail=" + id}>
-                Favorite application {id}
-              </Link>
-            ))}
-            {workspace.preferences?.favoriteSegmentIds.map((id) => (
-              <Link key={id} to={"/applications?segmentId=" + id}>
-                Favorite segment {id}
-              </Link>
-            ))}
-            {workspace.preferences?.ai.enabled &&
-              visibleNavigation(session).some(
-                ([path]) => path === "/agents",
-              ) && (
-                <Link to={"/agents?tab=agents"}>
-                  Ask EQIP — {workspace.preferences.ai.verbosity}
-                </Link>
-              )}
-            <details>
-              <summary>Workspace help</summary>
-              <p>
-                Filters are shareable URLs. Save personal views and defaults in
-                My Profile. All access is rechecked by the server; stale edits
-                require reload.
-              </p>
-              <Link to="/profile">Manage personal settings</Link>
+              <summary>Filters</summary>
+              <div className="workspace-filter-fields">
+                <form
+                  className="workspace-search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    workspace.filters({
+                      q: new FormData(e.currentTarget).get("q"),
+                    });
+                  }}
+                >
+                  <label>
+                    Global search
+                    <input
+                      disabled={!supported.search}
+                      name="q"
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      maxLength={100}
+                    />
+                  </label>
+                  <Button
+                    disabled={!supported.search}
+                    type="submit"
+                    variant="secondary"
+                  >
+                    <span className="workspace-search-label">
+                      Search workspace
+                    </span>
+                    <span aria-hidden="true">Search</span>
+                  </Button>
+                </form>
+                <label>
+                  From date
+                  <input
+                    type="date"
+                    disabled={!supported.dates.length}
+                    value={params.get(supported.dates[0])?.slice(0, 10) ?? ""}
+                    onChange={(e) =>
+                      workspace.filters({ startDate: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Until date (exclusive)
+                  <input
+                    type="date"
+                    disabled={!supported.dates.length}
+                    value={params.get(supported.dates[1])?.slice(0, 10) ?? ""}
+                    min={
+                      params.get(supported.dates[0])?.slice(0, 10) ?? undefined
+                    }
+                    onChange={(e) =>
+                      workspace.filters({ endDate: e.target.value })
+                    }
+                  />
+                </label>
+              </div>
             </details>
-            <Button variant="secondary" onClick={workspace.reload}>
-              Refresh workspace data
-            </Button>
+            <details className="workspace-advanced">
+              <summary>Saved views &amp; workspace options</summary>
+              <div className="workspace-options">
+                <p className="workspace-support">
+                  Unsupported here:{" "}
+                  {[
+                    !supported.segment && "segment",
+                    !supported.search && "search",
+                    !supported.dates.length && "date range",
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "none"}
+                  . Dates apply only to the feature sources that support them
+                  (scheduling: automation summary).
+                </p>
+                <label>
+                  Saved view name
+                  <input
+                    value={viewName}
+                    onChange={(e) => setViewName(e.target.value)}
+                    maxLength={100}
+                  />
+                </label>
+                <Button
+                  variant="secondary"
+                  disabled={!viewName || !workspace.preferences}
+                  busy={busy}
+                  onClick={() => saveView(false)}
+                >
+                  Save active filters
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={!viewName}
+                  busy={busy}
+                  onClick={() => saveView(true)}
+                >
+                  Bookmark active view
+                </Button>
+                {workspace.preferences?.savedFilters
+                  .slice((filterPage - 1) * 10, filterPage * 10)
+                  .map((v, i) => (
+                    <Link key={i} to={v.path}>
+                      {v.name}
+                    </Link>
+                  ))}
+                <Button
+                  variant="secondary"
+                  disabled={filterPage <= 1}
+                  onClick={() => setFilterPage((p) => p - 1)}
+                >
+                  Previous saved filters
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={
+                    filterPage * 10 >=
+                    (workspace.preferences?.savedFilters.length ?? 0)
+                  }
+                  onClick={() => setFilterPage((p) => p + 1)}
+                >
+                  Next saved filters
+                </Button>
+                {workspace.preferences?.favoriteApplicationIds.map((id) => (
+                  <Link key={id} to={"/applications?detail=" + id}>
+                    Favorite application {id}
+                  </Link>
+                ))}
+                {workspace.preferences?.favoriteSegmentIds.map((id) => (
+                  <Link key={id} to={"/applications?segmentId=" + id}>
+                    Favorite segment {id}
+                  </Link>
+                ))}
+                {workspace.preferences?.ai.enabled &&
+                  visibleNavigation(session).some(
+                    ([path]) => path === "/agents",
+                  ) && (
+                    <Link to={"/agents?tab=agents"}>
+                      Ask EQIP — {workspace.preferences.ai.verbosity}
+                    </Link>
+                  )}
+                <details>
+                  <summary>Workspace help</summary>
+                  <p>
+                    Filters are shareable URLs. Save personal views and defaults
+                    in My Profile. All access is rechecked by the server; stale
+                    edits require reload.
+                  </p>
+                  <Link to="/profile">Manage personal settings</Link>
+                </details>
+                <Button variant="secondary" onClick={workspace.reload}>
+                  Refresh workspace data
+                </Button>
+              </div>
+            </details>
           </section>
         )}
         {error && (

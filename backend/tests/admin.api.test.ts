@@ -60,11 +60,13 @@ describe("administration API", () => {
         await request(app)
           .get("/api/v1/users/" + id)
           .set("Cookie", a.cookie)
+          .expect(200)
       ).body.email,
     ).toBe(body.email);
     const list = await request(app)
       .get("/api/v1/users?q=" + body.email)
       .set("Cookie", a.cookie);
+    expect(list.status).toBe(200);
     expect(list.body.total).toBe(1);
     expect(
       (
@@ -155,6 +157,7 @@ describe("administration API", () => {
     const list = await request(app)
       .get("/api/v1/roles")
       .set("Cookie", a.cookie);
+    expect(list.status).toBe(200);
     expect(list.body.items).toHaveLength(25);
     expect(list.body.classes).toHaveLength(10);
     const id = list.body.items[0].id;
@@ -289,118 +292,148 @@ describe("administration API", () => {
   it("writes bounded settings, categorized audit and measured health", async () => {
     const a = await session();
     const key = "repository-import";
-    await db.adminSetting.deleteMany({ where: { kind: "feature-flags", key } });
-    expect(
-      (
-        await mutate(a, "/configuration/feature-flags", {
-          key,
-          label: "Synthetic feature",
-          enabled: false,
-          version: 0,
-        })
-      ).status,
-    ).toBe(201);
-    const list = await request(app)
-      .get("/api/v1/configuration/feature-flags")
-      .set("Cookie", a.cookie);
-    expect(list.body.items.some((x: { key: string }) => x.key === key)).toBe(
-      true,
-    );
-    const audit = await request(app)
-      .get("/api/v1/audit?category=Configuration")
-      .set("Cookie", a.cookie);
-    expect(
-      audit.body.items.some(
-        (x: { action: string }) => x.action === "ConfigurationChanged",
-      ),
-    ).toBe(true);
-    expect(JSON.stringify(audit.body)).not.toMatch(
-      /passwordHash|tokenHash|csrfHash/,
-    );
-    const health = await request(app)
-      .get("/api/v1/platform/health")
-      .set("Cookie", a.cookie);
-    expect(health.status).toBe(200);
-    expect(health.body.database.latencyMs).toBeGreaterThanOrEqual(0);
-    expect(
-      (
-        await mutate(a, "/configuration/retention", {
-          key: "audit-history",
-          label: "Retention",
-          enabled: true,
-          retentionDays: 20,
-          version: 0,
-        })
-      ).status,
-    ).toBe(422);
-    expect((await mutate(a, "/configuration/arbitrary", {})).status).toBe(404);
+    const previous = await db.adminSetting.findFirst({
+      where: { kind: "feature-flags", key },
+    });
+    try {
+      await db.adminSetting.deleteMany({
+        where: { kind: "feature-flags", key },
+      });
+      expect(
+        (
+          await mutate(a, "/configuration/feature-flags", {
+            key,
+            label: "Synthetic feature",
+            enabled: false,
+            version: 0,
+          })
+        ).status,
+      ).toBe(201);
+      const list = await request(app)
+        .get("/api/v1/configuration/feature-flags")
+        .set("Cookie", a.cookie);
+      expect(list.status).toBe(200);
+      expect(list.body.items.some((x: { key: string }) => x.key === key)).toBe(
+        true,
+      );
+      const audit = await request(app)
+        .get("/api/v1/audit?category=Configuration")
+        .set("Cookie", a.cookie);
+      expect(audit.status).toBe(200);
+      expect(
+        audit.body.items.some(
+          (x: { action: string }) => x.action === "ConfigurationChanged",
+        ),
+      ).toBe(true);
+      expect(JSON.stringify(audit.body)).not.toMatch(
+        /passwordHash|tokenHash|csrfHash/,
+      );
+      const health = await request(app)
+        .get("/api/v1/platform/health")
+        .set("Cookie", a.cookie);
+      expect(health.status).toBe(200);
+      expect(health.body.database.latencyMs).toBeGreaterThanOrEqual(0);
+      expect(
+        (
+          await mutate(a, "/configuration/retention", {
+            key: "audit-history",
+            label: "Retention",
+            enabled: true,
+            retentionDays: 20,
+            version: 0,
+          })
+        ).status,
+      ).toBe(422);
+      expect((await mutate(a, "/configuration/arbitrary", {})).status).toBe(
+        404,
+      );
+    } finally {
+      await db.adminSetting.deleteMany({
+        where: { kind: "feature-flags", key },
+      });
+      if (previous) await db.adminSetting.create({ data: previous });
+    }
   });
   it("restricts delegated administrator to held scopes and prohibits escalation", async () => {
     const a = await session(),
       role = await db.role.findUniqueOrThrow({
         where: { name: "Program Manager" },
       });
-    await db.rolePermission.createMany({
-      data: ["View", "Administer"].map((permission) => ({
-        roleId: role.id,
-        resource: "admin",
-        permission,
-      })),
-      skipDuplicates: true,
-    });
-    const created = await mutate(a, "/users", {
-      ...(await userInput()),
-      roleId: role.id,
-      scopes: [
-        { roleId: role.id, segmentId: insuranceId, applicationId: null },
-      ],
-    });
-    expect(created.status).toBe(201);
-    const login = await request(app)
-      .post("/api/v1/auth/login")
-      .set("Origin", origin)
-      .send({ email: created.body.email, password: config.DEV_PASSWORD });
-    const scoped = {
-      cookie: login.headers["set-cookie"][0],
-      proof: login.body.csrfToken,
-    };
-    const list = await request(app)
-      .get("/api/v1/users")
-      .set("Cookie", scoped.cookie);
-    expect(list.status).toBe(200);
-    expect(
-      list.body.items.some(
-        (x: { role: string }) => x.role === "Platform Administrator",
-      ),
-    ).toBe(false);
-    expect(
-      (
-        await request(app)
-          .get("/api/v1/users?segmentId=10000000-0000-4000-8000-000000000002")
-          .set("Cookie", scoped.cookie)
-      ).status,
-    ).toBe(403);
-    expect(
-      (
-        await mutate(scoped, "/users", {
-          ...(await userInput()),
-          scopes: [
-            {
-              roleId: role.id,
-              segmentId: "10000000-0000-4000-8000-000000000002",
-              applicationId: null,
-            },
-          ],
-        })
-      ).status,
-    ).toBe(403);
-    await db.rolePermission.deleteMany({
+    const previousGrants = await db.rolePermission.findMany({
       where: { roleId: role.id, resource: "admin" },
     });
-    expect(
-      (await request(app).get("/api/v1/users").set("Cookie", scoped.cookie))
-        .status,
-    ).toBe(403);
+    try {
+      await db.rolePermission.createMany({
+        data: ["View", "Administer"].map((permission) => ({
+          roleId: role.id,
+          resource: "admin",
+          permission,
+        })),
+        skipDuplicates: true,
+      });
+      const created = await mutate(a, "/users", {
+        ...(await userInput()),
+        roleId: role.id,
+        scopes: [
+          { roleId: role.id, segmentId: insuranceId, applicationId: null },
+        ],
+      });
+      expect(created.status).toBe(201);
+      const login = await request(app)
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: created.body.email, password: config.DEV_PASSWORD });
+      expect(login.status).toBe(200);
+      const scoped = {
+        cookie: login.headers["set-cookie"][0],
+        proof: login.body.csrfToken,
+      };
+      const list = await request(app)
+        .get("/api/v1/users")
+        .set("Cookie", scoped.cookie);
+      expect(list.status).toBe(200);
+      expect(
+        list.body.items.some(
+          (x: { role: string }) => x.role === "Platform Administrator",
+        ),
+      ).toBe(false);
+      expect(
+        (
+          await request(app)
+            .get("/api/v1/users?segmentId=10000000-0000-4000-8000-000000000002")
+            .set("Cookie", scoped.cookie)
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await mutate(scoped, "/users", {
+            ...(await userInput()),
+            scopes: [
+              {
+                roleId: role.id,
+                segmentId: "10000000-0000-4000-8000-000000000002",
+                applicationId: null,
+              },
+            ],
+          })
+        ).status,
+      ).toBe(403);
+      await db.rolePermission.deleteMany({
+        where: { roleId: role.id, resource: "admin" },
+      });
+      expect(
+        (await request(app).get("/api/v1/users").set("Cookie", scoped.cookie))
+          .status,
+      ).toBe(403);
+    } finally {
+      await db.$transaction(async (tx) => {
+        await tx.rolePermission.deleteMany({
+          where: { roleId: role.id, resource: "admin" },
+        });
+        if (previousGrants.length)
+          await tx.rolePermission.createMany({ data: previousGrants });
+      });
+    }
   });
 });
 
@@ -608,7 +641,7 @@ describe("delegated configuration final acceptance", () => {
       }
       const body = { id, version, ...change };
       const edited = await mutate(a, "/configuration/" + kind, body);
-      expect(edited.status, JSON.stringify(edited.body)).toBe(201);
+      expect(edited.status).toBe(201);
       expect(edited.body).toMatchObject({
         id,
         version: version + 1,
@@ -636,7 +669,7 @@ describe("delegated configuration final acceptance", () => {
       const detail = await request(app)
         .get("/api/v1/configuration/" + kind + "/" + id + "?q=absent&page=99")
         .set("Cookie", a.cookie);
-      expect(detail.status, JSON.stringify(detail.body)).toBe(200);
+      expect(detail.status).toBe(200);
       expect(detail.body).toMatchObject({
         id,
         version: version + 1,
@@ -669,9 +702,7 @@ describe("delegated configuration final acceptance", () => {
           ...body,
           version: version + 1,
         });
-        expect([403, 404], JSON.stringify(denied.body)).toContain(
-          denied.status,
-        );
+        expect(denied.status).toBe(403);
         expect(await db.auditEvent.count()).toBe(count);
       } finally {
         await db.rolePermission.create({ data: grant });
@@ -679,6 +710,7 @@ describe("delegated configuration final acceptance", () => {
       const after = await request(app)
         .get("/api/v1/configuration/" + kind + "/" + id)
         .set("Cookie", a.cookie);
+      expect(after.status).toBe(200);
       expect(after.body).toMatchObject({ version: version + 1, ...change });
     },
   );
@@ -717,6 +749,7 @@ describe("delegated configuration final acceptance", () => {
           await request(app)
             .get(url + "?page=100&q=absent")
             .set("Cookie", a.cookie)
+            .expect(200)
         ).body.id,
       ).toBe(row.id);
       expect(
@@ -745,4 +778,226 @@ describe("delegated configuration final acceptance", () => {
       ).toBe(404);
     },
   );
+});
+
+/** PATCH role contracts go through auth, Origin, CSRF and real PostgreSQL. */
+describe("role grant mutation HTTP API", () => {
+  it("persists replacement grants, increments version, audits, revokes sessions and rejects stale writes", async () => {
+    const a = await session();
+    const role = await db.role.findUniqueOrThrow({
+      where: { name: "Developer" },
+      include: { permissions: true },
+    });
+    const user = await db.user.findUniqueOrThrow({
+      where: { email: "reader@eqip.example" },
+    });
+    const affectedSessions = await db.session.findMany({
+      where: {
+        user: {
+          OR: [{ roleId: role.id }, { scopes: { some: { roleId: role.id } } }],
+        },
+      },
+    });
+    const permissions = [{ resource: "applications", permission: "View" }];
+    try {
+      await db.user.update({
+        where: { id: user.id },
+        data: { roleId: role.id },
+      });
+      const affected = await session(user.email);
+      const before = await db.auditEvent.count({
+        where: { action: "RoleChanged", entityId: role.id },
+      });
+      const edited = await mutate(
+        a,
+        "/roles/" + role.id,
+        { version: role.version, permissions },
+        "patch",
+      );
+      expect(edited.status).toBe(200);
+      expect(edited.body).toEqual({
+        id: role.id,
+        name: role.name,
+        version: role.version + 1,
+        permissions: permissions.map((g) => ({ ...g, roleId: role.id })),
+      });
+      expect(
+        await db.role.findUniqueOrThrow({
+          where: { id: role.id },
+          include: { permissions: true },
+        }),
+      ).toEqual(edited.body);
+      expect(
+        await db.auditEvent.count({
+          where: {
+            action: "RoleChanged",
+            entityId: role.id,
+            requestId: edited.headers["x-request-id"],
+          },
+        }),
+      ).toBe(1);
+      expect(
+        await db.auditEvent.count({
+          where: { action: "RoleChanged", entityId: role.id },
+        }),
+      ).toBe(before + 1);
+      expect(
+        (
+          await request(app)
+            .get("/api/v1/auth/me")
+            .set("Cookie", affected.cookie)
+        ).status,
+      ).toBe(401);
+      const sessions = await db.session.findMany({
+        where: { userId: user.id },
+      });
+      expect(sessions.length).toBeGreaterThan(0);
+      expect(sessions.every((x) => x.revokedAt !== null)).toBe(true);
+      const stale = await mutate(
+        a,
+        "/roles/" + role.id,
+        {
+          version: role.version,
+          permissions: [],
+        },
+        "patch",
+      );
+      expect(stale.status).toBe(409);
+      expect(stale.body.error.code).toBe("CONFLICT");
+      expect(
+        await db.role.findUniqueOrThrow({
+          where: { id: role.id },
+          include: { permissions: true },
+        }),
+      ).toEqual(edited.body);
+      expect(
+        await db.auditEvent.count({
+          where: { action: "RoleChanged", entityId: role.id },
+        }),
+      ).toBe(before + 1);
+    } finally {
+      await db.$transaction(async (tx) => {
+        await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
+        if (role.permissions.length)
+          await tx.rolePermission.createMany({ data: role.permissions });
+        await tx.role.update({
+          where: { id: role.id },
+          data: { version: role.version },
+        });
+        await tx.session.deleteMany({ where: { userId: user.id } });
+        await tx.user.update({ where: { id: user.id }, data: user });
+        for (const row of affectedSessions)
+          await tx.session.update({
+            where: { id: row.id },
+            data: { revokedAt: row.revokedAt },
+          });
+      });
+    }
+    expect(
+      await db.role.findUniqueOrThrow({
+        where: { id: role.id },
+        include: { permissions: true },
+      }),
+    ).toEqual(role);
+    expect(await db.user.findUniqueOrThrow({ where: { id: user.id } })).toEqual(
+      user,
+    );
+  });
+
+  it("rejects invalid, denied, unauthenticated, unsafe and missing role commands without mutation or audit", async () => {
+    const a = await session(),
+      denied = await session("reader@eqip.example");
+    const role = await db.role.findUniqueOrThrow({
+      where: { name: "Developer" },
+      include: { permissions: true },
+    });
+    const path = "/roles/" + role.id;
+    const body = {
+      version: role.version,
+      permissions: [{ resource: "applications", permission: "View" }],
+    };
+    const before = await db.auditEvent.count({
+      where: { action: "RoleChanged" },
+    });
+    for (const invalid of [
+      { ...body, version: 0 },
+      { ...body, unknown: true },
+      { ...body, permissions: [{ resource: "unknown", permission: "View" }] },
+      {
+        ...body,
+        permissions: [{ resource: "applications", permission: "Root" }],
+      },
+      { ...body, permissions: [...body.permissions, ...body.permissions] },
+      { permissions: body.permissions },
+    ]) {
+      const response = await mutate(a, path, invalid, "patch");
+      expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    }
+    const forbidden = await mutate(denied, path, body, "patch");
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body.error.code).toBe("FORBIDDEN");
+    expect(
+      (
+        await request(app)
+          .patch("/api/v1" + path)
+          .send(body)
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await request(app)
+          .patch("/api/v1" + path)
+          .set("Cookie", a.cookie)
+          .set("Origin", origin)
+          .send(body)
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .patch("/api/v1" + path)
+          .set("Cookie", a.cookie)
+          .set("Origin", "https://evil.example")
+          .set("X-CSRF-Token", a.proof)
+          .send(body)
+      ).status,
+    ).toBe(403);
+    const missing = await mutate(a, "/roles/" + randomUUID(), body, "patch");
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe("NOT_FOUND");
+    expect((await mutate(a, "/roles/not-a-uuid", body, "patch")).status).toBe(
+      422,
+    );
+    const readerRole = await db.role.findUniqueOrThrow({
+      where: { name: "Read Only User" },
+      include: { permissions: true },
+    });
+    const readOnly = await mutate(
+      a,
+      "/roles/" + readerRole.id,
+      {
+        version: readerRole.version,
+        permissions: [{ resource: "applications", permission: "Edit" }],
+      },
+      "patch",
+    );
+    expect(readOnly.status).toBe(422);
+    expect(readOnly.body.error.code).toBe("READ_ONLY");
+    expect(
+      await db.role.findUniqueOrThrow({
+        where: { id: role.id },
+        include: { permissions: true },
+      }),
+    ).toEqual(role);
+    expect(
+      await db.role.findUniqueOrThrow({
+        where: { id: readerRole.id },
+        include: { permissions: true },
+      }),
+    ).toEqual(readerRole);
+    expect(
+      await db.auditEvent.count({ where: { action: "RoleChanged" } }),
+    ).toBe(before);
+  });
 });

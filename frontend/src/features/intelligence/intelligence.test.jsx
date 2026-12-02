@@ -1,6 +1,6 @@
 /** Verify visible metric workflows, URL filters and retry/conflict states. */
 import { it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import IntelligencePage from "./IntelligencePage";
@@ -111,6 +111,7 @@ it("shows grouped unavailable values and definition context", async () => {
 it("applies shareable scope and date filters to backend requests", async () => {
   mount();
   await screen.findByText("Adoption evidence");
+  await userEvent.click(screen.getByText("Advanced filters · Details"));
   await userEvent.selectOptions(
     screen.getByRole("combobox", { name: "Application" }),
     "app",
@@ -236,7 +237,8 @@ it("renders heterogeneous app variants and opens the exact variant", async () =>
     ],
   });
   mount();
-  expect(await screen.findByText("Not pooled")).toBeInTheDocument();
+  await screen.findByText("Heterogeneous definitions");
+  expect(within(screen.getByRole("article")).getByText("Not pooled")).toBeInTheDocument();
   await userEvent.click(
     screen.getByRole("button", {
       name: "Definition and inputs for this application",
@@ -336,6 +338,7 @@ it("shows source denied and advisory threshold reasons without historical interp
 it("rejects unordered date ranges locally", async () => {
   mount();
   await screen.findByText("Adoption evidence");
+  await userEvent.click(screen.getByText("Advanced filters · Details"));
   await userEvent.type(
     screen.getByLabelText("Start date (UTC)"),
     "2026-01-03T00:00",
@@ -582,5 +585,42 @@ it("renders backend agentMetrics ratios and null denominators", async () => {
   ).toHaveTextContent("2/4");
   expect(screen.getByText(/Human acceptance: Unavailable/)).toHaveTextContent(
     "0/0",
+  );
+});
+
+it("leads with scoped metrics and keeps advanced filters accessible through Details", async () => {
+  mount("/intelligence?view=adoption&riskLevel=High");
+  const scorecard = await screen.findByRole("region", {
+    name: "Intelligence at a glance",
+  });
+  const toggle = screen.getByText("Advanced filters · Details");
+  const details = toggle.closest("details");
+  expect(details).not.toHaveAttribute("open");
+  expect(
+    scorecard.compareDocumentPosition(details) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Segment" })).toBeInTheDocument();
+  const nav = screen.getByRole("navigation", { name: "Intelligence views" });
+  expect(nav).toHaveAttribute("tabindex", "0");
+  expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  await userEvent.click(toggle);
+  expect(details).toHaveAttribute("open");
+  expect(screen.getByRole("combobox", { name: "Risk level" })).toHaveValue(
+    "High",
+  );
+  await userEvent.selectOptions(
+    screen.getByRole("combobox", { name: "Risk level" }),
+    "Low",
+  );
+  await userEvent.click(toggle);
+  expect(details).not.toHaveAttribute("open");
+  await userEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+  await waitFor(() =>
+    expect(client.dashboard).toHaveBeenLastCalledWith(
+      "adoption",
+      { riskLevel: "Low" },
+      expect.any(AbortSignal),
+    ),
   );
 });

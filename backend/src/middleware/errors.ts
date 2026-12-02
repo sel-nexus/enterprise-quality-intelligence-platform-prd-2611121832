@@ -54,14 +54,31 @@ export const errorHandler: ErrorRequestHandler = (
     code = "PAYLOAD_TOO_LARGE";
     message = "The request body is too large.";
   }
-  res
-    .status(status)
-    .json({
-      error: {
-        code,
-        message,
-        ...(fields ? { fields } : {}),
+  if (status >= 500) {
+    // Correlate failures without logging bodies, credentials, SQL, or stack traces.
+    console.error(
+      JSON.stringify({
+        event: "request_failed",
         requestId: req.requestId,
-      },
-    });
+        errorType: error instanceof Error ? error.name : "UnknownError",
+        ...(error instanceof Prisma.PrismaClientKnownRequestError
+          ? {
+              databaseCode: error.code,
+              ...(typeof error.meta?.code === "string" &&
+              /^[0-9A-Z]{5}$/.test(error.meta.code)
+                ? { sqlState: error.meta.code }
+                : {}),
+            }
+          : {}),
+      }),
+    );
+  }
+  res.status(status).json({
+    error: {
+      code,
+      message,
+      ...(fields ? { fields } : {}),
+      requestId: req.requestId,
+    },
+  });
 };

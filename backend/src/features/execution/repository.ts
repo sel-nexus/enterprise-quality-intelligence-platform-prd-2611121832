@@ -43,23 +43,45 @@ export function scope(actor: Actor): Prisma.ApplicationWhereInput {
     }));
   return visibleScopes.length ? { OR: visibleScopes } : { id: { in: [] } };
 }
-/** Keep audit and business writes atomic; surface stale writes as conflicts. */
+/** Keep business writes atomic and retry only recognized serialization/deadlock failures.
+ * Notes: Replay the complete callback in a fresh snapshot, at most three attempts.
+ *   Callbacks must keep effects inside the transaction. Business/version errors are never retried.
+ */
 export async function transaction<T>(
   work: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  try {
-    return await db.$transaction(work, { isolationLevel: "Serializable" });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      ["P2002", "P2003", "P2025", "P2034"].includes(error.code)
-    )
-      throw new AppError(
-        409,
-        "CONFLICT",
-        "Concurrent or duplicate change. Reload and retry.",
-      );
-    throw error;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await db.$transaction(work, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        ["P2002", "P2003", "P2025", "P2034"].includes(error.code)
+      ) {
+        const retry = error.code === "P2034" && attempt < 3;
+        // Allow only bounded database identifiers; never log messages, queries or payloads.
+        const identifier = (value: unknown) =>
+          typeof value === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(value)
+            ? value : null;
+        console.warn(JSON.stringify({
+          event: "execution_transaction_conflict",
+          code: error.code,
+          constraint: identifier(error.meta?.constraint ?? error.meta?.field_name),
+          target: Array.isArray(error.meta?.target)
+            ? error.meta.target.map(identifier).filter(Boolean) : null,
+          sqlState: typeof error.meta?.code === "string" && /^[0-9A-Z]{5}$/.test(error.meta.code)
+            ? error.meta.code : null,
+          attempt,
+          retry,
+        }));
+        if (retry) {
+          await new Promise(resolve => setTimeout(resolve, attempt * 10));
+          continue;
+        }
+        throw new AppError(409, "CONFLICT", "Concurrent or duplicate change. Reload and retry.");
+      }
+      throw error;
+    }
   }
 }
 /** Calculate required completion from matching validated per-result evidence only. */

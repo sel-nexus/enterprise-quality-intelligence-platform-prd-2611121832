@@ -3,11 +3,25 @@ import { preferences } from "../features/profile/client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import * as client from "../features/identity/client";
-import { setCsrfToken } from "../api/http";
+import { setCsrfToken, setSessionReadSignal } from "../api/http";
 const SessionContext = createContext(null);
 /** Own current server identity, restoration failures, and lifecycle actions. */
 export function SessionProvider({ children }) {
   const generation = useRef(0);
+  const reads = useRef(new AbortController());
+  const signingOut = useRef(false);
+  const [readSignal, setReadSignal] = useState(reads.current.signal);
+  /** Invalidate stale continuations before changing the server session. */
+  function cancelReads() {
+    generation.current += 1;
+    reads.current.abort();
+  }
+  /** Resume reads only with a fresh lifecycle, never an aborted signal. */
+  function resumeReads() {
+    reads.current = new AbortController();
+    setSessionReadSignal(reads.current.signal);
+    setReadSignal(reads.current.signal);
+  }
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -18,22 +32,28 @@ export function SessionProvider({ children }) {
   }
   /** Refresh identity; distinguish unauthenticated state from server outage. */
   async function refresh() {
+    if (signingOut.current) return;
+    const current = generation.current;
     setLoading(true);
     setError(null);
     try {
-      accept(await client.me());
+      const value = await client.me(true, reads.current.signal);
+      if (current === generation.current) accept(value);
     } catch (failure) {
+      if (current !== generation.current || failure.name === "AbortError")
+        return;
       accept(null);
       if (failure.status !== 401) setError(failure.message);
     } finally {
-      setLoading(false);
+      if (current === generation.current) setLoading(false);
     }
   }
   useEffect(() => {
     let active = true;
+    resumeReads();
     const initialGeneration = generation.current;
     client
-      .me(false)
+      .me(false, reads.current.signal)
       .then((value) => {
         if (active && initialGeneration === generation.current) accept(value);
       })
@@ -41,7 +61,8 @@ export function SessionProvider({ children }) {
         if (
           active &&
           initialGeneration === generation.current &&
-          failure.status !== 401
+          failure.status !== 401 &&
+          failure.name !== "AbortError"
         )
           setError(failure.message);
       })
@@ -49,28 +70,52 @@ export function SessionProvider({ children }) {
         if (active && initialGeneration === generation.current)
           setLoading(false);
       });
-    const expire = () => accept(null);
+    const expire = () => {
+      cancelReads();
+      accept(null);
+      setLoading(false);
+    };
     window.addEventListener("eqip:session-expired", expire);
     return () => {
       active = false;
+      cancelReads();
+      setSessionReadSignal(null);
       window.removeEventListener("eqip:session-expired", expire);
     };
   }, []);
   /** Authenticate and apply only the server-returned role and assignments. */
   async function login(data) {
-    generation.current += 1;
+    if (signingOut.current) throw new Error("Sign out is still in progress.");
+    cancelReads();
+    resumeReads();
+    const current = generation.current;
     const value = await client.login(data);
+    if (current !== generation.current)
+      throw new DOMException("Login cancelled", "AbortError");
     setError(null);
     setLoading(false);
     setCsrfToken(value.csrfToken);
-    const settings = await preferences();
+    const settings = await preferences(reads.current.signal);
+    if (current !== generation.current)
+      throw new DOMException("Login cancelled", "AbortError");
     accept({ ...value, defaultLandingPage: settings.defaultLandingPage });
     return settings;
   }
   /** Clear identity only after persisted logout or confirmed expiry. */
   async function logout() {
-    await client.logout();
-    accept(null);
+    if (signingOut.current) return;
+    signingOut.current = true;
+    cancelReads();
+    setLoading(false);
+    try {
+      await client.logout();
+      accept(null);
+    } catch (failure) {
+      resumeReads();
+      throw failure;
+    } finally {
+      signingOut.current = false;
+    }
   }
   /** Apply only the server-confirmed own display name without replacing authority. */
   function updateProfile(profile) {
@@ -82,7 +127,16 @@ export function SessionProvider({ children }) {
   }
   return (
     <SessionContext.Provider
-      value={{ session, loading, error, refresh, login, logout, updateProfile }}
+      value={{
+        session,
+        loading,
+        error,
+        readSignal,
+        refresh,
+        login,
+        logout,
+        updateProfile,
+      }}
     >
       {children}
     </SessionContext.Provider>

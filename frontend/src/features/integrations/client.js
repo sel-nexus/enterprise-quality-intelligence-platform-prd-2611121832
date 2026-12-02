@@ -19,8 +19,8 @@ export const sync = (id, version) =>
     body: { version },
     authenticated: true,
   });
-export const notifications = (q) =>
-  http(`/notifications?${query(q)}`, { authenticated: true });
+export const notifications = (q, signal) =>
+  http(`/notifications?${query(q)}`, { authenticated: true, signal });
 export const readState = (body) =>
   http("/notifications", { method: "PATCH", body, authenticated: true });
 export const preferences = () =>

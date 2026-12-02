@@ -142,7 +142,7 @@ describe("profile API", () => {
     "//external.test",
     "/overview?next=https://evil.test",
     "/overview?q=%3Cscript%3E",
-    "/reports",
+    "/reports?next=https://evil.test",
     "/overview?applicationId=bad",
   ])("rejects unsafe bookmark %s", async (path) => {
     expect(
@@ -228,6 +228,8 @@ describe("profile API", () => {
     "/capacity?skill=Automation&from=2026-01-01T00%3A00%3A00.000Z",
     "/graph?mode=search&query=claims&depth=2&limit=10",
     "/integrations?tab=notifications&notificationunread=true&notificationpage=2",
+    "/reports",
+    "/reports?category=executive&format=pdf&pageSize=10",
   ])("persists actual feature query vocabulary %s", async path => {
     const result = await call("post", "/bookmarks").send({name:"Feature view",path});
     expect(result.status).toBe(201);
@@ -241,6 +243,7 @@ describe("profile API", () => {
     "/applications?tab=Map", "/applications?detail=invalid", "/demand?view=invalid",
     "/repository?status=invalid", "/applications?pageSize=101", "/sprint?pi=0",
     "/applications?q=a&q=b", "/overview?q=ignored",
+    "/reports?unsupported=true",
   ])("rejects invalid or unsupported route query %s without writing", async path => {
     expect((await call("post", "/bookmarks").send({name:"Invalid",path})).status).toBe(422);
     expect(await db.bookmark.count({where:{userId}})).toBe(0);

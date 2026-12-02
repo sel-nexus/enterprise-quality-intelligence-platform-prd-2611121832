@@ -467,7 +467,7 @@ export default function TestDataPage() {
             </div>
           </section>
         )}
-        {detail && (
+        {detail && detail.id === params.get("id") && (
           <section className="card stack">
             <h2>{detail.name}</h2>
             <dl>

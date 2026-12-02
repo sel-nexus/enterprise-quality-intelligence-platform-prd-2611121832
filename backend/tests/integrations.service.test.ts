@@ -371,7 +371,7 @@ it("denies foreign readstate, hidden scope and mutations without Configure or Ex
     ),
   ).toThrow();
 });
-it("claims ready jobs exclusively and preserves staged Workday and Fieldglass capacity outputs", async () => {
+it("claims ready jobs exclusively and preserves processed Workday and Fieldglass capacity outputs", async () => {
   for (const name of ["Workday", "Fieldglass"]) {
     const f = await fixture();
     const catalog = await db.integration.findUniqueOrThrow({ where: { name } });
@@ -390,9 +390,17 @@ it("claims ready jobs exclusively and preserves staged Workday and Fieldglass ca
       where: { syncRecord: { jobId: q.jobId } },
     });
     expect(snapshots).toHaveLength(1);
-    expect(snapshots[0].status).toBe("Staged");
+    expect(snapshots[0].status).toBe("Processed");
     expect(snapshots[0].availableFte.toString()).toBe("5");
     expect(snapshots[0].source).toBe(name);
+    const converted = await db.capacitySnapshot.findMany({
+      where: { stagingId: snapshots[0].id },
+    });
+    expect(converted).toHaveLength(1);
+    expect(converted[0].availableFte.toString()).toBe("5");
+    expect(converted[0].committedFte.toString()).toBe("3");
+    expect(converted[0].source).toBe(name);
+    expect(converted[0].sourceKey).toBe("sync:" + snapshots[0].id);
   }
   const f = await fixture();
   const q = await service.sync(f.actor, f.row.id, { version: 1 }, randomUUID());

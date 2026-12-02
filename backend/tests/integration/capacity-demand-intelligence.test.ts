@@ -14,7 +14,8 @@ it("demand home and real registry consume authoritative capacity without modifyi
     randomUUID(),
   );
   const actor = (await resolveSession(auth.token)).actor;
-  const application = await db.application.findFirstOrThrow();
+  const seedSegment = await db.segment.findFirstOrThrow({ where: { name: "Insurance" } });
+  const application = await db.application.create({ data: { code: randomUUID(), name: "Capacity registry", segmentId: seedSegment.id } });
   const p = await db.demandPortfolio.findFirstOrThrow({
     where: { segmentId: application.segmentId },
     include: { teams: { where: { active: true } } },
@@ -87,15 +88,12 @@ it("demand home and real registry consume authoritative capacity without modifyi
       await db.capacitySnapshot.findUniqueOrThrow({ where: { id: actual.id } })
     ).availableFte.toFixed(2),
   ).toBe("1.00");
-  const unsupported = await intelligence.dashboard(actor, "application", {
+  await expect(intelligence.dashboard(actor, "application", {
     applicationId: application.id,
     productArea: "Unsupported capacity cohort",
     startDate: from.toISOString(),
     endDate: now.toISOString(),
-  });
-  expect(
-    unsupported.metrics.find((x) => x.key === "capacity_utilization")?.value,
-  ).toBeNull();
+  })).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
 });
 
 it("exposes capacity-derived Demand Home and registry values through the HTTP boundary", async () => {
@@ -167,7 +165,7 @@ it("exposes capacity-derived Demand Home and registry values through the HTTP bo
   const definitions = await get("/metrics/definitions");
   expect(definitions.status).toBe(200);
   const dashboard = await get(
-    `/intelligence/application?applicationId=${application.id}&startDate=${encodeURIComponent(from.toISOString())}&endDate=${encodeURIComponent(to.toISOString())}`,
+    `/intelligence/application?applicationId=${application.id}&startDate=${encodeURIComponent(from.toISOString())}&endDate=${encodeURIComponent(now.toISOString())}`,
   );
   expect(dashboard.status).toBe(200);
   for (const key of [
@@ -180,7 +178,12 @@ it("exposes capacity-derived Demand Home and registry values through the HTTP bo
       (x: { key: string }) => x.key === key,
     );
     expect(metric).toBeTruthy();
-    expect(metric.source).toBe("internal");
+    if (key === "skill_coverage") {
+      expect(metric.value).toBeNull();
+      expect(metric.status).toBe("Unavailable");
+    } else {
+      expect(metric.source).toBe("internal");
+    }
     expect(metric.drilldown).toContain("/capacity");
   }
   expect(

@@ -1,5 +1,20 @@
 /** Maintain connected assets through real clicks and assert backend persistence; parent executes. */
-import { test, expect } from "./fixtures";
+import { test as base, expect, collectBrowserErrors } from "./fixtures";
+const test = base.extend({
+  browserErrors: [async ({ page }, use) => {
+    const errors = [];
+    errors.expectedConflicts = [];
+    const finish = collectBrowserErrors(page, errors);
+    try { await use(errors); } finally { await finish(); }
+    for (const diagnostic of errors.expectedConflicts) {
+      const index = errors.indexOf(diagnostic);
+      expect(index, "The precisely asserted conflict diagnostic must be collected").toBeGreaterThanOrEqual(0);
+      errors.splice(index, 1);
+    }
+    delete errors.expectedConflicts;
+    expect(errors, "No unexpected browser errors are allowed").toEqual([]);
+  }, { auto: true }],
+});
 /** Wait for the exact asset mutation response without intercepting or mocking it. */
 function response(page, method, kind, id = "") {
   return page.waitForResponse((r) => {
@@ -20,10 +35,15 @@ async function signIn(page) {
       new URL(r.url()).pathname === "/api/v1/auth/login" &&
       r.request().method() === "POST",
   );
+  const preferences = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/preferences" && r.request().method() === "GET");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const result = await login;
   expect(result.status()).toBe(200);
-  return result.json();
+  const identity = await result.json();
+  const settings = await preferences;
+  expect(settings.status()).toBe(200);
+  await expect(page).toHaveURL(new URL((await settings.json()).defaultLandingPage, page.url()).href);
+  return identity;
 }
 /** Create test-owned application context through the inventory editor. */
 async function createApplication(page, suffix) {
@@ -31,9 +51,10 @@ async function createApplication(page, suffix) {
     .getByRole("link", { name: "Application Master", exact: true })
     .click();
   await page.getByRole("button", { name: "Add application" }).click();
-  const code = `ASSET-${suffix}-${Date.now()}`;
+  const code = `ASSET-${suffix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   await page.getByLabel("Application ID", { exact: true }).fill(code);
   await page.getByLabel("Application name", { exact: true }).fill(code);
+  await page.getByRole("region", { name: "Add application", exact: true }).getByRole("combobox", { name: "Segment", exact: true }).selectOption({ label: "Insurance" });
   const pending = page.waitForResponse(
     (r) =>
       new URL(r.url()).pathname === "/api/v1/applications" &&
@@ -54,10 +75,11 @@ async function save(page, method, kind, id = "") {
   await page.getByRole("button", { name: "Save asset" }).click();
   const result = await pending;
   expect(result.status()).toBe(method === "POST" ? 201 : 200);
+  const saved = await result.json();
   await expect(
     page.getByRole("status").filter({ hasText: "Asset saved." }),
   ).toBeVisible();
-  return result.json();
+  return saved;
 }
 /** Read persisted state over the authenticated HTTP boundary without browser interception. */
 async function persisted(page, kind, id) {
@@ -67,13 +89,11 @@ async function persisted(page, kind, id) {
   expect(result.status()).toBe(200);
   return result.json();
 }
-/** Reload a shareable selection and verify its independent detail response and rendering. */
+/** Reload a shareable selection and verify persisted detail through HTTP and real rendering. */
 async function reloadDetail(page, kind, asset, text) {
-  const pending = response(page, "GET", kind, asset.id);
-  await page.reload();
-  const result = await pending;
-  expect(result.status()).toBe(200);
-  expect(await result.json()).toMatchObject(asset);
+  // Start the independent read after the new document loads, not from an old in-flight response.
+  await page.reload({ waitUntil: "load" });
+  expect(await persisted(page, kind, asset.id)).toMatchObject(asset);
   await expect(
     page
       .getByRole("region", { name: "Asset detail" })
@@ -81,8 +101,9 @@ async function reloadDetail(page, kind, asset, text) {
   ).toBeVisible();
 }
 /** Confirm deletion through clicks, then prove the detail no longer exists. */
-async function deleteAsset(page, kind, id, status = 204) {
+async function deleteAsset(page, kind, id, status = 204, browserErrors) {
   await page.getByRole("button", { name: "Delete asset" }).click();
+  const allow = status === 409 ? expectedConflict(page, browserErrors, `/api/v1/application-assets/${kind}/${id}`, "DELETE") : null;
   const pending = response(page, "DELETE", kind, id);
   await page.getByRole("button", { name: "Confirm delete" }).click();
   const result = await pending;
@@ -97,49 +118,42 @@ async function deleteAsset(page, kind, id, status = 204) {
       ).status(),
     ).toBe(404);
   } else {
-    expect((await result.json()).error.code).toBe("RELATED_RECORDS");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await allow(result, "RELATED_RECORDS");
     await expect(page.getByRole("alert")).toContainText(
       "Remove application mappings and references",
     );
   }
 }
-/** Allow only transport diagnostics for the exact expected HTTP conflicts; retain all runtime errors. */
-function accountForConflicts(browserErrors, maximum) {
-  let allowed = 0;
-  for (let i = browserErrors.length - 1; i >= 0; i--) {
-    if (
-      allowed < maximum &&
-      /^Failed to load resource: the server responded with a status of 409 \(Conflict\)$/.test(
-        browserErrors[i],
-      )
-    ) {
-      browserErrors.splice(i, 1);
-      allowed++;
+/** Allow one diagnostic only from this asserted endpoint/method conflict, never unrelated HTTP/runtime errors. */
+function expectedConflict(page, browserErrors, path, method) {
+  const diagnostics = [];
+  const started = Date.now();
+  const capture = message => {
+    if (message.type() === "error" &&
+        message.text() === "Failed to load resource: the server responded with a status of 409 (Conflict)" &&
+        message.args().length === 0 && message.location().lineNumber === 0 && message.location().columnNumber === 0 &&
+        message.location().url === new URL(path, page.url()).href && Date.now() - started <= 1000) {
+      diagnostics.push(message.text());
     }
-  }
+  };
+  page.on("console", capture);
+  return async (result, code) => {
+    try {
+      expect(new URL(result.url()).pathname).toBe(path);
+      expect(result.request().method()).toBe(method);
+      expect(result.status()).toBe(409);
+      expect((await result.json()).error.code).toBe(code);
+      expect(diagnostics.length).toBeLessThanOrEqual(1);
+      browserErrors.expectedConflicts.push(...diagnostics);
+    } finally { page.off("console", capture); }
+  };
 }
 test("create, edit, inspect, search and delete connected assets", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: /sign in/i }).click();
-  await page.getByLabel("Email").fill("admin@eqip.example");
-  await page.getByLabel("Password").fill("EqipDemo!2026");
-  await page.getByRole("button", { name: /sign in/i }).click();
-  await page.getByRole("link", { name: "Application Master" }).click();
-  await page.getByRole("button", { name: "Add application" }).click();
-  const code = `ASSET-E2E-${Date.now()}`;
-  await page.getByLabel("Application ID", { exact: true }).fill(code);
-  await page.getByLabel("Application name", { exact: true }).fill(code);
-  const applicationResponse = page.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/v1/applications") &&
-      r.request().method() === "POST",
-  );
-  await page.getByRole("button", { name: "Save application" }).click();
-  const appResult = await applicationResponse;
-  expect(appResult.status()).toBe(201);
-  const application = await appResult.json();
+  await signIn(page);
+  const application = await createApplication(page, "TECH");
   await page
     .getByRole("navigation", { name: "Connected assets" })
     .getByRole("link", { name: "Technologies & Frameworks" })
@@ -175,7 +189,9 @@ test("create, edit, inspect, search and delete connected assets", async ({
   const unlinkResponse = response(page, "PATCH", "technologies", asset.id);
   await page.getByRole("button", { name: "Save asset" }).click();
   expect((await unlinkResponse).status()).toBe(200);
-  await page.getByLabel("Application", { exact: true }).selectOption("");
+  const unscoping = response(page, "GET", "technologies");
+  await page.getByRole("combobox", { name: "Application", exact: true }).selectOption("");
+  expect((await unscoping).status()).toBe(200);
   await page.getByLabel("Search assets").fill(name);
   const searchResponse = response(page, "GET", "technologies");
   await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -278,7 +294,7 @@ test("contact edits persist and mapped deletion is restricted until unlinked", a
     version: 2,
   });
   await reloadDetail(page, "contacts", edited, edited.phone);
-  await deleteAsset(page, "contacts", asset.id, 409);
+  await deleteAsset(page, "contacts", asset.id, 409, browserErrors);
   expect(await persisted(page, "contacts", asset.id)).toMatchObject(edited);
   await page.getByRole("button", { name: "Reload assets" }).click();
   await page.getByRole("button", { name: "Edit asset" }).click();
@@ -287,7 +303,6 @@ test("contact edits persist and mapped deletion is restricted until unlinked", a
   expect(unlinked).toMatchObject({ applicationIds: [], version: 3 });
   expect(await persisted(page, "contacts", asset.id)).toMatchObject(unlinked);
   await deleteAsset(page, "contacts", asset.id);
-  accountForConflicts(browserErrors, 1);
 });
 
 test("dependency create, edit, reload, reject reverse cycle and delete preserve the graph", async ({
@@ -335,11 +350,12 @@ test("dependency create, edit, reload, reject reverse cycle and delete preserve 
   await page
     .getByLabel("Description", { exact: true })
     .fill("Rejected reverse cycle");
+  const allowCycle = expectedConflict(page, browserErrors, "/api/v1/application-assets/dependencies", "POST");
   const rejected = response(page, "POST", "dependencies");
   await page.getByRole("button", { name: "Save asset" }).click();
   const result = await rejected;
-  expect(result.status()).toBe(409);
-  expect((await result.json()).error.code).toBe("DEPENDENCY_CYCLE");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await allowCycle(result, "DEPENDENCY_CYCLE");
   await expect(page.getByRole("alert")).toContainText(
     "Dependency would create a cycle",
   );
@@ -359,5 +375,4 @@ test("dependency create, edit, reload, reject reverse cycle and delete preserve 
   );
   expect(empty.status()).toBe(200);
   expect((await empty.json()).items).toEqual([]);
-  accountForConflicts(browserErrors, 1);
 });

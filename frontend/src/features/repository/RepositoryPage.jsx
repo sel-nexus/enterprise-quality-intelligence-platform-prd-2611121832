@@ -315,19 +315,35 @@ function Editor({ kind, initial, onSave, onCancel, busy, errors, apps }) {
               key={key}
               id={`repo-${key}`}
               label={label}
-              required={!Array.isArray(defaults[key]) && !["framework", "linkedRequirementId", "linkedStoryId", "linkedReleaseId"].includes(key)}
+              required={
+                !Array.isArray(defaults[key]) &&
+                ![
+                  "framework",
+                  "linkedRequirementId",
+                  "linkedStoryId",
+                  "linkedReleaseId",
+                ].includes(key)
+              }
               error={
                 Array.isArray(errors[key])
                   ? errors[key].join("; ")
                   : errors[key]
               }
               value={
-                Array.isArray(data[key]) ? data[key].join(", ") : data[key] ?? ""
+                Array.isArray(data[key])
+                  ? data[key].join(", ")
+                  : (data[key] ?? "")
               }
               onChange={(e) =>
                 setData({
                   ...data,
-                  [key]: ["linkedRequirementId", "linkedStoryId", "linkedReleaseId"].includes(key) ? e.target.value || null : e.target.value,
+                  [key]: [
+                    "linkedRequirementId",
+                    "linkedStoryId",
+                    "linkedReleaseId",
+                  ].includes(key)
+                    ? e.target.value || null
+                    : e.target.value,
                 })
               }
             />
@@ -367,7 +383,9 @@ function Editor({ kind, initial, onSave, onCancel, busy, errors, apps }) {
         ))}
       </div>
       <p>
-        Requirement and story IDs link real records in the same application, portfolio and project. Release and execution evidence remain unavailable.
+        Requirement and story IDs link real records in the same application,
+        portfolio and project. Release and execution evidence remain
+        unavailable.
       </p>
       <Button busy={busy} type="submit">
         Save {kind === "tests" ? "test" : "suite"}
@@ -394,7 +412,15 @@ export default function RepositoryPage() {
   const kind = params.get("tab") === "suites" ? "suites" : "tests";
   const id = params.get("id");
   const [result, setResult] = useState(null);
-  const [selected, setSelected] = useState(null);
+  const [selection, setSelection] = useState(null);
+  // URL changes render before effects run; never reuse a different detail DTO.
+  const selected =
+    selection &&
+    selection.kind === kind &&
+    selection.id === id &&
+    selection.detail.id === id
+      ? selection.detail
+      : null;
   const [apps, setApps] = useState([]);
   const [editor, setEditor] = useState(null);
   const [history, setHistory] = useState(null);
@@ -426,7 +452,8 @@ export default function RepositoryPage() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    setSelected(null);
+    setResult(null);
+    setSelection(null);
     setHistory(null);
     Promise.all([
       client.list(kind, query, controller.signal),
@@ -434,12 +461,14 @@ export default function RepositoryPage() {
       id ? client.detail(kind, id, controller.signal) : Promise.resolve(null),
     ])
       .then(([page, applications, detail]) => {
+        if (controller.signal.aborted) return;
         setResult(page);
         setApps(applications.items);
-        setSelected(detail);
+        setSelection(detail ? { kind, id, detail } : null);
       })
       .catch((failure) => {
-        if (failure.name !== "AbortError") setError(failure);
+        if (!controller.signal.aborted && failure.name !== "AbortError")
+          setError(failure);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -667,7 +696,11 @@ export default function RepositoryPage() {
               Import tests
             </Button>
           )}
-          <InventoryExport category="test-repository" inventoryKind={kind} params={params} />
+          <InventoryExport
+            category="test-repository"
+            inventoryKind={kind}
+            params={params}
+          />
         </div>
         {editor && (
           <Editor
@@ -730,6 +763,18 @@ export default function RepositoryPage() {
                       "includedTests",
                       "memberships",
                     ].includes(key) &&
+                    !(
+                      kind === "suites" &&
+                      [
+                        "executions",
+                        "executionHistory",
+                        "passRate",
+                        "failureRate",
+                        "averageDuration",
+                        "lastExecutionResult",
+                        "executionAvailability",
+                      ].includes(key)
+                    ) &&
                     (value === null ||
                       typeof value !== "object" ||
                       Array.isArray(value)),
@@ -764,10 +809,80 @@ export default function RepositoryPage() {
                   Suite approval is derived from all non-retired included tests;
                   it is not a separate approval snapshot.
                 </p>
-                <p>
-                  Pass rate, failure rate, average duration and execution
-                  history: unavailable until execution workspace.
-                </p>
+                <section aria-label="Suite execution metrics">
+                  <h3>Suite execution metrics</h3>
+                  <p>{selected.executionAvailability}</p>
+                  <dl className="repository-fields">
+                    <div>
+                      <dt>Pass rate</dt>
+                      <dd>{percentage(selected.passRate)}</dd>
+                    </div>
+                    <div>
+                      <dt>Failure rate</dt>
+                      <dd>{percentage(selected.failureRate)}</dd>
+                    </div>
+                    <div>
+                      <dt>Average duration</dt>
+                      <dd>
+                        {selected.averageDuration == null
+                          ? "Unavailable: no recorded durations"
+                          : `${selected.averageDuration} ms`}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Last execution result</dt>
+                      <dd>
+                        {selected.lastExecutionResult ?? "No executions yet"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <h3>Execution history</h3>
+                  <p>
+                    Metrics summarize the latest 25 persisted suite executions.
+                  </p>
+                  {!selected.executionHistory?.length ? (
+                    <p>
+                      No execution history for this suite. Queue a run in HTH
+                      executions.
+                    </p>
+                  ) : (
+                    <div className="repository-table">
+                      <table>
+                        <caption>Suite execution history</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Execution</th>
+                            <th scope="col">Build</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Started</th>
+                            <th scope="col">Ended</th>
+                            <th scope="col">Duration</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selected.executionHistory.map((run) => (
+                            <tr key={run.id}>
+                              <th scope="row">
+                                <Link to={`/executions?id=${run.id}`}>
+                                  {run.code}
+                                </Link>
+                              </th>
+                              <td>{run.buildNumber}</td>
+                              <td>{run.status}</td>
+                              <td>{run.startTime ?? "Not started"}</td>
+                              <td>{run.endTime ?? "Not ended"}</td>
+                              <td>
+                                {run.duration == null
+                                  ? "Unavailable"
+                                  : `${run.duration} ms`}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
               </>
             )}
             {granted("Edit") && selected.status !== "Retired" && (

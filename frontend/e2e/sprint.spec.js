@@ -14,9 +14,17 @@ test("creates requirement and story, links a repository test, and closes a defec
   await page
     .getByRole("link", { name: "In-sprint quality", exact: true })
     .click();
-  const options = page.locator("#sprint-app option");
-  await expect(options).not.toHaveCount(1);
-  const appId = await options.nth(1).getAttribute("value");
+  const meResponse = await page.request.get("/api/v1/auth/me");
+  expect(meResponse.status()).toBe(200);
+  const me = await meResponse.json();
+  const appsResponse = await page.request.get("/api/v1/applications?pageSize=100");
+  expect(appsResponse.status()).toBe(200);
+  const apps = (await appsResponse.json()).items;
+  const app = apps.find((candidate) => candidate.lifecycleStatus === "Active" &&
+    candidate.segment.name === "Insurance" && me.scopes.some((scope) =>
+      scope.segmentId === candidate.segmentId && (!scope.applicationId || scope.applicationId === candidate.id)));
+  expect(app, "Require an active application in the owner's actual Insurance assignment").toBeTruthy();
+  const appId = app.id;
   await page.locator("#sprint-app").selectOption(appId);
   for (const [label, value] of [
     ["Filter Portfolio (CTO)", "E2E CTO"],
@@ -39,7 +47,9 @@ test("creates requirement and story, links a repository test, and closes a defec
     (r) => r.url().endsWith("/requirements") && r.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Save requirement" }).click();
-  const req = await (await reqResponse).json();
+  const reqSaved = await reqResponse;
+  expect(reqSaved.status(), await reqSaved.text()).toBe(201);
+  const req = await reqSaved.json();
   expect(req.id).toBeTruthy();
   await page.getByRole("button", { name: "stories", exact: true }).click();
   await page.getByRole("button", { name: "Create story", exact: true }).click();
@@ -55,7 +65,9 @@ test("creates requirement and story, links a repository test, and closes a defec
     (r) => r.url().endsWith("/stories") && r.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Save story" }).click();
-  const story = await (await storyResponse).json();
+  const storySaved = await storyResponse;
+  expect(storySaved.status(), await storySaved.text()).toBe(201);
+  const story = await storySaved.json();
   expect(story.requirementId).toBe(req.id);
   await page
     .getByRole("link", { name: `Link tests for Story ${stamp}` })
@@ -78,7 +90,9 @@ test("creates requirement and story, links a repository test, and closes a defec
     (r) => r.url().endsWith("/tests") && r.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Save test" }).click();
-  const linked = await (await testResponse).json();
+  const linkedSaved = await testResponse;
+  expect(linkedSaved.status(), await linkedSaved.text()).toBe(201);
+  const linked = await linkedSaved.json();
   expect(linked.linkedStoryId).toBe(story.id);
   await page
     .getByRole("link", { name: "In-sprint quality", exact: true })
@@ -109,12 +123,14 @@ test("creates requirement and story, links a repository test, and closes a defec
     (r) => r.url().endsWith("/defects") && r.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Save defect" }).click();
-  const defect = await (await defectResponse).json();
+  const defectSaved = await defectResponse;
+  expect(defectSaved.status(), await defectSaved.text()).toBe(201);
+  const defect = await defectSaved.json();
   expect(defect.acherId).toBeNull();
   expect(defect.storyId).toBe(story.id);
   await page.getByRole("button", { name: `Edit Defect ${stamp}` }).click();
   await page.getByLabel("Acher ID", { exact: true }).fill(`ACH-${stamp}`);
-  await page.getByLabel("Status", { exact: true }).selectOption("Closed");
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("Closed");
   const closeResponse = page.waitForResponse(
     (r) =>
       r.url().endsWith(`/defects/${defect.id}`) &&

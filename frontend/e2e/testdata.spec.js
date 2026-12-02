@@ -1,7 +1,48 @@
 /** Deliver a clicked real-HTTP journey; lead runs against supplied mapped resources. */
-import { test, expect } from "./fixtures";
+import { test as base, expect, collectBrowserErrors } from "./fixtures";
+const test = base.extend({
+  browserErrors: [async ({ page }, use) => {
+    const errors = [];
+    errors.expectedConflicts = [];
+    const finish = collectBrowserErrors(page, errors);
+    try { await use(errors); } finally { await finish(); }
+    for (const diagnostic of errors.expectedConflicts) {
+      const index = errors.indexOf(diagnostic);
+      expect(index, "The precisely asserted conflict diagnostic must be collected").toBeGreaterThanOrEqual(0);
+      errors.splice(index, 1);
+    }
+    delete errors.expectedConflicts;
+    expect(errors, "No unexpected browser errors are allowed").toEqual([]);
+  }, { auto: true }],
+});
+/** Allow one diagnostic only from this asserted endpoint/method conflict, never unrelated HTTP/runtime errors. */
+function expectedConflict(page, browserErrors, path, method) {
+  const diagnostics = [];
+  const started = Date.now();
+  const capture = message => {
+    if (message.type() === "error" &&
+        message.text() === "Failed to load resource: the server responded with a status of 409 (Conflict)" &&
+        message.args().length === 0 && message.location().lineNumber === 0 && message.location().columnNumber === 0 &&
+        message.location().url === new URL(path, page.url()).href && Date.now() - started <= 1000) {
+      diagnostics.push(message.text());
+    }
+  };
+  page.on("console", capture);
+  return async (result, code) => {
+    try {
+      expect(new URL(result.url()).pathname).toBe(path);
+      expect(result.request().method()).toBe(method);
+      expect(result.status()).toBe(409);
+      expect((await result.json()).error.code).toBe(code);
+      expect(diagnostics.length).toBeLessThanOrEqual(1);
+      browserErrors.expectedConflicts.push(...diagnostics);
+    } finally { page.off("console", capture); }
+  };
+}
+
 test("request fulfill provision mask refresh retire and real conflict", async ({
   page,
+  browserErrors,
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill("admin@eqip.example");
@@ -15,8 +56,15 @@ test("request fulfill provision mask refresh retire and real conflict", async ({
   ).json();
   const env = envs.items.find((x) => x.applicationIds.length);
   expect(env).toBeTruthy();
-  page.on("dialog", (dialog) => dialog.accept());
-  await page.goto("/testdata?tab=requests");
+  const dialogs = [];
+  page.on("dialog", async dialog => {
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toMatch(/^(Fulfill|Provision|Mask|Refresh|Retire) Synthetic E2E \d+\? This audited operation persists metadata and retains history\.$/);
+    dialogs.push(dialog.message().split(" ")[0]);
+    await dialog.accept();
+  });
+  await page.getByRole("link", { name: "Test data operations", exact: true }).click();
+  await page.getByRole("link", { name: "Requests", exact: true }).click();
   await page.getByRole("button", { name: "Request test data" }).click();
   const name = `Synthetic E2E ${Date.now()}`;
   for (const [label, value] of [
@@ -40,7 +88,9 @@ test("request fulfill provision mask refresh retire and real conflict", async ({
     r.url().endsWith(`/data-requests/${request.id}/action`),
   );
   await page.getByRole("button", { name: "Fulfill", exact: true }).click();
-  const fulfilled = await (await fulfilling).json();
+  const fulfilledResponse = await fulfilling;
+  expect(fulfilledResponse.status()).toBe(200);
+  const fulfilled = await fulfilledResponse.json();
   expect(fulfilled.datasetId).toBeTruthy();
   await expect(
     page.getByRole("link", { name: "Fulfilled dataset" }),
@@ -53,7 +103,13 @@ test("request fulfill provision mask refresh retire and real conflict", async ({
         .endsWith(`/datasets/${fulfilled.datasetId}/${action.toLowerCase()}`),
     );
     await page.getByRole("button", { name: action, exact: true }).click();
-    expect((await done).status()).toBe(200);
+    const actionResponse = await done;
+    expect(actionResponse.status()).toBe(200);
+    const updated = await actionResponse.json();
+    expect(updated.id).toBe(fulfilled.datasetId);
+    expect(updated.provisioningStatus).toBe(action === "Retire" ? "Retired" : "Available");
+    if (["Mask", "Refresh", "Retire"].includes(action)) expect(updated.maskingStatus).toBe("Masked");
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: action, exact: true }),
     ).toBeEnabled();
@@ -64,10 +120,17 @@ test("request fulfill provision mask refresh retire and real conflict", async ({
   expect(row.provisioningStatus).toBe("Retired");
   expect(row.maskingStatus).toBe("Masked");
   expect(row.operations).toHaveLength(5);
+  expect(dialogs).toEqual(["Fulfill", "Provision", "Mask", "Refresh", "Retire"]);
+  const allowRetired = expectedConflict(page, browserErrors, `/api/v1/datasets/${row.id}/provision`, "POST");
   const rejected = page.waitForResponse((r) =>
     r.url().endsWith(`/datasets/${row.id}/provision`),
   );
   await page.getByRole("button", { name: "Provision", exact: true }).click();
-  expect((await rejected).status()).toBe(409);
+  const rejectedResponse = await rejected;
+  await allowRetired(rejectedResponse, "INVALID_TRANSITION");
+  expect(dialogs).toEqual(["Fulfill", "Provision", "Mask", "Refresh", "Retire", "Provision"]);
+  const unchanged = await page.request.get(`/api/v1/datasets/${row.id}`);
+  expect(unchanged.status()).toBe(200);
+  expect((await unchanged.json()).version).toBe(row.version);
   await expect(page.getByRole("alert")).toContainText("Reload");
 });

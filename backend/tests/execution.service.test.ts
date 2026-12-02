@@ -911,3 +911,20 @@ it("runner revalidates environment after start transaction and before committing
     await db.$executeRawUnsafe(`DROP FUNCTION completion_readiness_fixture()`);
   }
 });
+
+it("bounds real PostgreSQL serialization retries and rolls back every failed attempt", async () => {
+  const r = await import("../src/features/execution/repository");
+  const f = await fixture();
+  const q = await service.create(f.actor, f.input, "bounded-retry");
+  let attempts = 0;
+  await expect(r.transaction(async tx => {
+    attempts++;
+    const row = await r.findExecution(tx, f.actor, q.executionId);
+    await db.execution.update({where: {id: q.executionId}, data: {version: {increment: 1}}});
+    await tx.auditEvent.create({data: {action: "SerializationRollbackProof", requestId: "bounded", entityId: q.executionId}});
+    await r.advanceExecutionVersion(tx, q.executionId, row!.version);
+  })).rejects.toMatchObject({status: 409, code: "CONFLICT"});
+  expect(attempts).toBe(3);
+  expect(await db.auditEvent.count({where: {entityId: q.executionId, action: "SerializationRollbackProof"}})).toBe(0);
+  expect((await service.detail(f.actor, q.executionId)).version).toBe(4);
+});

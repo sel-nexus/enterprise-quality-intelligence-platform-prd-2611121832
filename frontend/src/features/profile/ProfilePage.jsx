@@ -1,5 +1,5 @@
 /** Manage own details, readonly role context and persisted personal workspace settings. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useSession } from "../../context/SessionContext";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -10,7 +10,12 @@ import * as client from "./client";
 import { listApplications } from "../applications/client";
 /** Provide retryable load, conflict and save states without browser business storage. */
 export default function ProfilePage() {
-  const { session, loading: sessionLoading, updateProfile } = useSession();
+  const {
+    session,
+    loading: sessionLoading,
+    updateProfile,
+    readSignal,
+  } = useSession();
   const workspace = useWorkspace();
   const [applications, setApplications] = useState([]);
   const [appPage, setAppPage] = useState(1);
@@ -25,31 +30,61 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const loadController = useRef(null);
+  const mounted = useRef(false);
+  /** Cancel superseded reads and stop the dependent application request after cleanup. */
   async function load() {
+    if (!mounted.current || !session || readSignal?.aborted) return;
+    loadController.current?.abort();
+    const controller = new AbortController();
+    loadController.current = controller;
+    const abort = () => controller.abort();
+    readSignal?.addEventListener("abort", abort, { once: true });
+    const current = () => mounted.current && !controller.signal.aborted;
     setError("");
     try {
       const [p, b] = await Promise.all([
-        client.profile(),
-        client.bookmarks({ page: bookmarkPage, pageSize: 20 }),
+        client.profile(controller.signal),
+        client.bookmarks(
+          { page: bookmarkPage, pageSize: 20 },
+          controller.signal,
+        ),
       ]);
+      if (!current()) return;
       setProfile(p);
       setProfileDraft(p);
       setBookmarks(b.items);
       setBookmarkTotal(b.total ?? b.items.length);
       try {
-        const apps = await listApplications({ page: appPage, pageSize: 100 });
+        const apps = await listApplications(
+          { page: appPage, pageSize: 100 },
+          controller.signal,
+        );
+        if (!current()) return;
         setApplications(apps.items);
         setAppTotal(apps.total ?? apps.items.length);
       } catch (failure) {
-        if (failure.status !== 403) setError(failure.message);
+        if (
+          current() &&
+          failure.name !== "AbortError" &&
+          failure.status !== 403
+        )
+          setError(failure.message);
       }
     } catch (e) {
-      setError(e.message);
+      if (current() && e.name !== "AbortError") setError(e.message);
+    } finally {
+      readSignal?.removeEventListener("abort", abort);
     }
   }
   useEffect(() => {
+    mounted.current = true;
     if (session) load();
-  }, [session?.user.id, appPage, bookmarkPage]);
+    return () => {
+      mounted.current = false;
+      loadController.current?.abort();
+    };
+  }, [session?.user.id, appPage, bookmarkPage, readSignal]);
   useEffect(() => {
     if (workspace?.preferences) setDraft(workspace.preferences);
   }, [workspace?.preferences]);

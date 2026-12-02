@@ -2,7 +2,13 @@
 import { it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import { db } from "../src/db/client";
-import { insuranceId } from "../prisma/seed";
+import {
+  syntheticAssetApps,
+  syntheticAppMarker,
+  seedAssets,
+  seedRepository,
+  insuranceId,
+} from "../prisma/seed";
 import { login, resolveSession } from "../src/features/identity/service";
 import { config } from "../src/config";
 import * as graph from "../src/features/graph/service";
@@ -728,4 +734,70 @@ it("excludes hidden cross-application reconciliation targets before the 5000-edg
       where: { sourceId: f.root.id, target: { applicationId: hidden.id } },
     }),
   ).toBe(5001);
+}, 60000);
+
+it("concurrent cold seed materialization and grounding retain one identity and stable versions", async () => {
+  const auth = await login(
+    { email: "admin@eqip.example", password: config.DEV_PASSWORD },
+    undefined,
+    randomUUID(),
+  );
+  const actor = (await resolveSession(auth.token)).actor;
+  for (const reserved of syntheticAssetApps)
+    await db.application.create({
+      data: {
+        ...reserved,
+        description: syntheticAppMarker,
+        segmentId: insuranceId,
+        businessOwnerId: actor.userId,
+      },
+    });
+  await db.$transaction(async (tx) => {
+    await seedAssets(tx);
+    await seedRepository(tx);
+  });
+  const app = await db.application.findFirstOrThrow({
+    where: { code: "EQIP-DEMO-CLAIMS" },
+  });
+  await db.graphEdge.deleteMany();
+  await db.graphNode.deleteMany();
+  const results = await Promise.allSettled(
+    Array.from({ length: 4 }, (_, i) =>
+      i === 3
+        ? db.$transaction(
+            (tx) => graph.grounding(tx, actor, app.id, "claims"),
+            { timeout: 60000 },
+          )
+        : graph.query(actor, { applicationId: app.id, depth: 0 }),
+    ),
+  );
+  const failures = results.filter((r) => r.status === "rejected");
+  for (const result of failures)
+    if (result.status === "rejected") {
+      console.info(
+        JSON.stringify({
+          event: "graph_concurrency_constraint",
+          code: result.reason.code,
+          model: result.reason.meta?.modelName,
+          target: result.reason.meta?.target,
+        }),
+      );
+    }
+  expect(failures).toEqual([]);
+  const before = await db.graphNode.findMany({
+    where: { applicationId: app.id },
+    orderBy: { id: "asc" },
+  });
+  await Promise.all(
+    Array.from({ length: 4 }, () =>
+      graph.query(actor, { applicationId: app.id, depth: 0 }),
+    ),
+  );
+  const after = await db.graphNode.findMany({
+    where: { applicationId: app.id },
+    orderBy: { id: "asc" },
+  });
+  expect(after.map((n) => [n.id, n.version, n.sourceVersion])).toEqual(
+    before.map((n) => [n.id, n.version, n.sourceVersion]),
+  );
 }, 60000);

@@ -1,6 +1,31 @@
-# EQIP — identity and application context
+# Enterprise Quality Intelligence Platform (EQIP)
 
-Sessions, scoped identity, pending access requests, application inventory and segment CRUD are implemented here, not the full Release 1–7 application. SSO is simulated; PostgreSQL session, audit, and intake operations are real.
+A React/Vite JavaScript workspace with an Express TypeScript API, durable worker, and Prisma/PostgreSQL persistence. Implements the planned Release 1–7 workflows across identity, application assets, test repository, sprint quality, executions, scheduling, resources, releases, governance, integrations, production feedback, intelligence, governed agents, knowledge graph, demand, capacity, administration, personal settings, and controlled exports.
+
+**Local simulation boundary:** SSO, third-party integrations, runner outcomes, AI analysis and Power BI handoff are explicitly simulated. Records, approvals, background jobs, audits, relationships, and export files persist. This is not production compliance/security/availability certification. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) for human-accepted residual dependency advisories.
+
+## Recommended local deployment
+
+1. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`; keep them uncommitted. Supply local dummy credentials and use `NODE_ENV=development`, `COOKIE_SECURE=false`, and synthetic seeding for this HTTP-only simulation.
+2. From the repository root: `docker compose --env-file backend/.env config --quiet`.
+3. `docker compose --env-file backend/.env up --build -d`.
+4. Open `http://localhost` (or set `COMPOSE_FRONTEND_PORT` and matching `COMPOSE_CORS_ORIGINS`). nginx routes `/api` to the backend and provides SPA history fallback.
+5. Check `/healthz`, `/api/health`, and `/api/ready`. Readiness requires a real database and recent worker heartbeat.
+
+Compose has frontend, backend, worker, and PostgreSQL 16 services. Only nginx is host-exposed. API and worker share a private exports volume; PostgreSQL has its own named volume. `docker compose --env-file backend/.env stop` preserves data. Do not remove volumes unless intentionally discarding local data. Startup applies the committed additive migrations and an ownership-aware synthetic seed; its bounded transaction preserves existing edits and fails atomically.
+
+## Final verification commands
+
+- Backend: `AUTH_RATE_LIMIT=500 TEST_DB_NAME=eqip_release_verification_test node node_modules/vitest/vitest.mjs run` in `backend/` (real PostgreSQL must be running).
+- Frontend: `node node_modules/vitest/vitest.mjs run` and `npm run test:diagnostics` in `frontend/`.
+- Backend compile: `node node_modules/typescript/bin/tsc` in `backend/`.
+- Frontend build: `node node_modules/vite/bin/vite.js build` in `frontend/`.
+- Browser discovery: `node node_modules/@playwright/test/cli.js test --list` in `frontend/`.
+- Browser suite: `node node_modules/@playwright/test/cli.js test` in `frontend/`, with an isolated development database, PostgreSQL running, and the matching Playwright browser cache. The config owns API/worker/Vite startup and teardown. Build the backend first.
+
+Test databases must end in `_test` and differ from development data. Each backend test file uses a unique real PostgreSQL schema and removes only that schema. Playwright is pinned to 1.64.1, Chromium channel. Browser tests assert real API responses, durable state, clicked navigation, and errors; only precisely paired expected negative-response diagnostics are exempted.
+
+The sections below retain feature implementation and policy history. Statements about a later slice being pending describe that earlier slice's handoff, **not the current integrated application**. Current API contracts and inferred policy definitions are in `backend/docs/openapi.yaml` and `backend/docs/policies.md`. Final runtime results and remaining limits are supplied in the stage test report.
 
 ## Run locally
 

@@ -68,6 +68,7 @@ export const resources = [
   "graph",
   "demand",
   "capacity",
+  "reporting",
 ] as const;
 export const categories = [
   "Access",

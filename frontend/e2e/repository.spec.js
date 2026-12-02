@@ -1,8 +1,16 @@
 /** Exercise real clicked repository persistence without API mocks. */
+import { randomUUID } from "node:crypto";
 import { test, expect } from "./fixtures";
 /** Authenticate using the visible simulated SSO form. */
 async function login(page, email) {
-  await page.goto("/login");
+  // A click does not await persisted logout or the subsequent identity render.
+  await expect(page).toHaveURL(/\/login$/, { timeout: 30000 });
+  await expect(
+    page.getByRole("heading", { name: "Sign in to EQIP", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("form", { name: "Sign in", exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page
     .getByLabel("Password")
@@ -12,7 +20,10 @@ async function login(page, email) {
 }
 test("creates, links, edits, clones, imports and retires real test assets", async ({
   page,
-}) => {
+}, testInfo) => {
+  // Budget the full multi-login, cross-feature journey, not global waits.
+  testInfo.setTimeout(120000);
+  await page.goto("/login");
   await login(page, "admin@eqip.example");
   await page
     .getByRole("link", { name: "Test repository", exact: true })
@@ -28,11 +39,13 @@ test("creates, links, edits, clones, imports and retires real test assets", asyn
     apps.length,
     "Parent must provision a real Insurance application fixture",
   ).toBeGreaterThan(0);
-  const code = `E2E-REPO-${Date.now()}`;
+  // Keep UUID uniqueness without numeric runs that name PII masking can redact.
+  const code = `E2E-REPO-${randomUUID().replace(/\d/g, (digit) => "ghijklmnop"[Number(digit)])}`;
   await page.getByRole("button", { name: "Create test", exact: true }).click();
   await page.getByLabel("Code", { exact: true }).fill(code);
   await page.getByLabel("Name", { exact: true }).fill(code);
   await page.locator("#repo-application").selectOption(apps[0].id);
+  await page.locator("#repo-status").selectOption("Active");
   await page
     .getByLabel("Coverage area", { exact: true })
     .fill("Synthetic claims");
@@ -48,6 +61,8 @@ test("creates, links, edits, clones, imports and retires real test assets", asyn
   expect(created.status()).toBe(201);
   const test = await created.json();
   expect(test.code).toBe(code);
+  // Retained inventory can push this record beyond the name-sorted first page.
+  await page.getByLabel("Search", { exact: true }).fill(code);
   await page.getByRole("link", { name: code, exact: true }).click();
   await page.getByRole("button", { name: "Edit test", exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill(`${code}-edited`);
@@ -68,7 +83,11 @@ test("creates, links, edits, clones, imports and retires real test assets", asyn
   expect((await clonedResponse).status()).toBe(200);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await login(page, "reviewer@eqip.example");
-  await page.goto(`/repository?id=${test.id}`);
+  await page
+    .getByRole("link", { name: "Test repository", exact: true })
+    .click();
+  await page.getByLabel("Search", { exact: true }).fill(code);
+  await page.getByRole("link", { name: `${code}-edited`, exact: true }).click();
   await page.getByRole("button", { name: "approve", exact: true }).click();
   await page
     .getByLabel("Reason", { exact: true })
@@ -82,7 +101,11 @@ test("creates, links, edits, clones, imports and retires real test assets", asyn
   expect((await approved.json()).approvalStatus).toBe("Approved");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await login(page, "admin@eqip.example");
-  await page.goto(`/repository?id=${test.id}`);
+  await page
+    .getByRole("link", { name: "Test repository", exact: true })
+    .click();
+  await page.getByLabel("Search", { exact: true }).fill(code);
+  await page.getByRole("link", { name: `${code}-edited`, exact: true }).click();
   await page
     .getByRole("button", { name: "Version history", exact: true })
     .click();
@@ -106,7 +129,14 @@ test("creates, links, edits, clones, imports and retires real test assets", asyn
       .get(`/api/v1/suites?applicationId=${apps[0].id}&q=${code}-suite`)
       .then((r) => r.json())
   ).items[0].id;
-  await page.goto(`/applications?detail=${apps[0].id}`);
+  await page
+    .getByRole("link", { name: "Application Master", exact: true })
+    .click();
+  await page
+    .getByLabel("Search applications, owners or exact technology")
+    .fill(apps[0].code);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: apps[0].name, exact: true }).click();
   await expect(
     page.getByRole("link", { name: `${code}-suite · ${code}-suite` }),
   ).toBeVisible();
@@ -126,10 +156,95 @@ test("creates, links, edits, clones, imports and retires real test assets", asyn
   await page
     .getByRole("link", { name: `${code}-suite · ${code}-suite` })
     .click();
-  await expect(page.getByText(/Pass rate, failure rate/)).toContainText(
-    "unavailable",
+  const suiteDetailResponse = await page.request.get(
+    `/api/v1/suites/${suiteId}`,
   );
-  await page.goto(`/repository?id=${test.id}`);
+  expect(suiteDetailResponse.ok()).toBeTruthy();
+  const suiteDetail = await suiteDetailResponse.json();
+  expect(suiteDetail.passRate).toBeNull();
+  expect(suiteDetail.failureRate).toBeNull();
+  expect(suiteDetail.averageDuration).toBeNull();
+  expect(suiteDetail.executionHistory).toEqual([]);
+  const metrics = page.getByRole("region", { name: "Suite execution metrics" });
+  await expect(metrics).toContainText(suiteDetail.executionAvailability);
+  await expect(metrics).toContainText("Pass rateUnavailable");
+  await expect(metrics).toContainText("Failure rateUnavailable");
+  await expect(metrics).toContainText(
+    "Average durationUnavailable: no recorded durations",
+  );
+  await expect(metrics).toContainText("No execution history for this suite.");
+  await expect(page.getByText(/until execution workspace/)).toHaveCount(0);
+
+  await page.getByRole("link", { name: "HTH executions", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: /^Test suite/ })
+    .selectOption(suiteId);
+  await page
+    .getByRole("combobox", { name: /^Scenario/ })
+    .selectOption("passed");
+  await page.getByLabel("Build number", { exact: true }).fill(`${code}-build`);
+  const queuedResponse = page.waitForResponse(
+    (r) => r.url().endsWith("/executions") && r.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", { name: "Queue execution", exact: true })
+    .click();
+  const queued = await queuedResponse;
+  expect(queued.status()).toBe(202);
+  const run = await queued.json();
+  expect(run.simulated).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const response = await page.request.get(`/api/v1/suites/${suiteId}`);
+        expect(response.ok()).toBeTruthy();
+        return (await response.json()).lastExecutionResult;
+      },
+      { timeout: 30000 },
+    )
+    .toBe("Passed");
+  const executedResponse = await page.request.get(`/api/v1/suites/${suiteId}`);
+  expect(executedResponse.ok()).toBeTruthy();
+  const executed = await executedResponse.json();
+  expect(executed.passRate).toBe(100);
+  expect(executed.failureRate).toBe(0);
+  expect(executed.averageDuration).toBeGreaterThan(0);
+  expect(executed.executionHistory).toHaveLength(1);
+  expect(executed.executionHistory[0].id).toBe(run.executionId);
+  await page
+    .getByRole("link", { name: "Test repository", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Suites", exact: true }).click();
+  await page.getByLabel("Search", { exact: true }).fill(`${code}-suite`);
+  await page.getByRole("link", { name: `${code}-suite`, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`tab=suites.*id=${suiteId}`));
+  await expect(metrics).toContainText("Pass rate100%");
+  await expect(metrics).toContainText("Failure rate0%");
+  await expect(metrics).toContainText(
+    `Average duration${executed.averageDuration} ms`,
+  );
+  const history = page.getByRole("table", { name: "Suite execution history" });
+  await expect(history).toContainText(executed.executionHistory[0].buildNumber);
+  await expect(history).toContainText(executed.executionHistory[0].status);
+  await expect(history).toContainText(executed.executionHistory[0].startTime);
+  await expect(history).toContainText(
+    `${executed.executionHistory[0].duration} ms`,
+  );
+  await expect(
+    history.getByRole("link", {
+      name: executed.executionHistory[0].code,
+      exact: true,
+    }),
+  ).toHaveAttribute("href", `/executions?id=${run.executionId}`);
+  await expect(
+    page.getByText(/No execution history for this suite/),
+  ).toHaveCount(0);
+  await expect(page.getByText(/until execution workspace/)).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Test repository", exact: true })
+    .click();
+  await page.getByLabel("Search", { exact: true }).fill(code);
+  await page.getByRole("link", { name: `${code}-edited`, exact: true }).click();
   await page.getByRole("button", { name: "retire", exact: true }).click();
   await page.getByLabel("Reason", { exact: true }).fill("Synthetic retirement");
   const retiredResponse = page.waitForResponse((r) =>

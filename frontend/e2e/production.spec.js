@@ -1,8 +1,8 @@
 /** Click real incident, lesson and feedback journeys; execute only in the lead-owned E2E phase. */
-import { test, expect } from "./fixtures";
+import { test, expect, expectHttpDiagnostic, collectBrowserErrors } from "./bounded-diagnostics";
 /** Obtain an authenticated browser and select only owned synthetic deployment fixtures. */
 async function login(page) {
-  await page.goto("/login");
+  await expect(page.getByRole("form", { name: "Sign in", exact: true })).toBeVisible();
   await page.getByLabel("Email").fill("admin@eqip.example");
   await page
     .getByLabel("Password", { exact: true })
@@ -13,6 +13,7 @@ async function login(page) {
 test("records an incident and lesson, creates feedback test and rechecks backend provenance", async ({
   page,
 }) => {
+  await page.goto("/login");
   await login(page);
   const response = await page.request.get(
     "/api/v1/deployments?applicationId=20000000-0000-4000-8000-000000000001",
@@ -23,7 +24,9 @@ test("records an incident and lesson, creates feedback test and rechecks backend
   );
   expect(deployment).toBeTruthy();
   const suffix = Date.now();
-  await page.goto(`/production?tab=events&deploymentId=${deployment.id}`);
+  await page.getByRole("link", { name: "Production quality", exact: true }).click();
+  await page.getByRole("button", { name: "events", exact: true }).click();
+  await page.getByLabel("Filter Deployment UUID", { exact: true }).fill(deployment.id);
   await page
     .getByRole("button", { name: "Create events", exact: true })
     .click();
@@ -46,7 +49,8 @@ test("records an incident and lesson, creates feedback test and rechecks backend
   );
   const event = (await eventResponse.json()).items[0];
   expect(event.kind).toBe("Incident");
-  await page.goto(`/production?tab=lessons&deploymentId=${deployment.id}`);
+  await page.getByRole("button", { name: "lessons", exact: true }).click();
+  await page.getByLabel("Filter Deployment UUID", { exact: true }).fill(deployment.id);
   await page.getByRole("button", { name: "Create lessons" }).click();
   await page.getByLabel("Code", { exact: true }).fill(`E2E-LESSON-${suffix}`);
   await page.getByLabel("Event UUID", { exact: true }).fill(event.id);
@@ -91,18 +95,41 @@ test("records an incident and lesson, creates feedback test and rechecks backend
 });
 test("shows a real missing-record error fixture and recovers without request interception", async ({
   page,
+  browserErrors,
+  expectedHttpErrors,
 }) => {
-  await login(page);
-  await page.goto(
-    "/production?tab=events&detail=ffffffff-ffff-4fff-8fff-ffffffffffff",
-  );
-  await expect(page.getByRole("alert")).toContainText(
-    "Production record not found",
-  );
-  await page.goto(
-    "/production?tab=events&q=nonexistent-production-errorfixture",
-  );
-  await expect(
-    page.getByText("No observations match this scope."),
-  ).toBeVisible();
+  // Establish a real server cookie before mounting the negative-case page.
+  // Public restore probes may be aborted by StrictMode before their bodies can
+  // justify a diagnostic exception; this case tests authenticated production.
+  const authenticated = await page.context().request.post("/api/v1/auth/login", {
+    headers: { Origin: new URL(process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173").origin },
+    data: {
+      email: "admin@eqip.example",
+      password: process.env.DEV_PASSWORD ?? "EqipDemo!2026",
+    },
+  });
+  expect(authenticated.status()).toBe(200);
+  const restored = await page.context().request.get("/api/v1/auth/me");
+  expect(restored.status()).toBe(200);
+  // The negative deep link is this authenticated tab's initial entry.
+  const deepPage = await page.context().newPage();
+  const finishDeepErrors = collectBrowserErrors(deepPage, browserErrors, expectedHttpErrors);
+  try {
+    page = deepPage;
+    expectHttpDiagnostic(expectedHttpErrors, "/api/v1/production-events/ffffffff-ffff-4fff-8fff-ffffffffffff", "GET", 404,
+      "NOT_FOUND", "Production record not found.");
+    await page.goto(
+      "/production?tab=events&detail=ffffffff-ffff-4fff-8fff-ffffffffffff",
+    );
+    await expect(page.getByRole("alert")).toContainText(
+      "Production record not found",
+    );
+    await page.getByLabel("Filter q", { exact: true }).fill("nonexistent-production-errorfixture");
+    await expect(
+      page.getByText("No observations match this scope."),
+    ).toBeVisible();
+  } finally {
+    await finishDeepErrors();
+    await deepPage.close();
+  }
 });

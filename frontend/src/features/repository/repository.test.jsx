@@ -2,7 +2,7 @@
 import { it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import RepositoryPage from "./RepositoryPage";
 import ApplicationsPage from "../applications/ApplicationsPage";
 import * as applications from "../applications/client";
@@ -97,9 +97,96 @@ function open(path = "/repository") {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <RepositoryPage />
+      <RouteState />
     </MemoryRouter>,
   );
 }
+it("clears selected test detail when clicking Suites before the new inventory loads", async () => {
+  const user = userEvent.setup();
+  open("/repository?id=test");
+  await screen.findByRole("heading", { name: "Claims test" });
+  expect(row).not.toHaveProperty("includedTests");
+  let resolveSuites;
+  client.list.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveSuites = resolve;
+      }),
+  );
+
+  await user.click(screen.getByRole("link", { name: "Suites", exact: true }));
+  expect(screen.getByLabelText("Repository URL")).toHaveTextContent(
+    "/repository?tab=suites",
+  );
+  expect(screen.getByText("Loading repository…")).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "Claims test" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Included tests" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "Claims test" }),
+  ).not.toBeInTheDocument();
+
+  resolveSuites({ items: [], total: 0, page: 1, pageSize: 20 });
+  expect(
+    await screen.findByText("No suites match these filters."),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Create suite", exact: true }),
+  ).toBeEnabled();
+  expect(
+    screen.queryByRole("heading", { name: "Claims test" }),
+  ).not.toBeInTheDocument();
+});
+
+it("hides the previous detail while a different URL ID is loading", async () => {
+  const user = userEvent.setup();
+  const second = { ...row, id: "second", name: "Second test" };
+  client.list.mockResolvedValue({
+    items: [second],
+    total: 1,
+    page: 1,
+    pageSize: 20,
+  });
+  open("/repository?id=test");
+  await screen.findByRole("heading", { name: "Claims test" });
+  let resolveDetail;
+  client.detail.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveDetail = resolve;
+      }),
+  );
+  await user.click(
+    screen.getByRole("link", { name: "Second test", exact: true }),
+  );
+  expect(screen.getByLabelText("Repository URL")).toHaveTextContent(
+    "id=second",
+  );
+  expect(screen.getByText("Loading repository…")).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "Claims test" }),
+  ).not.toBeInTheDocument();
+  resolveDetail(second);
+  expect(
+    await screen.findByRole("heading", { name: "Second test" }),
+  ).toBeVisible();
+});
+
+it("loads shareable detail independently of the filtered inventory", async () => {
+  client.list.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 });
+  open("/repository?q=Absent&id=test");
+  expect(
+    await screen.findByRole("heading", { name: "Claims test" }),
+  ).toBeVisible();
+  expect(screen.getByText("No tests match these filters.")).toBeVisible();
+  expect(screen.getByLabelText("Repository URL")).toHaveTextContent(
+    "q=Absent&id=test",
+  );
+});
+
 it("renders inventory, column density and URL-backed search", async () => {
   const user = userEvent.setup();
   open();
@@ -148,7 +235,7 @@ it("validates JSON parsing and imports atomically through the client", async () 
   );
   expect(client.importTests.mock.calls[0][0]).toEqual([{ code: "TEST-2" }]);
 });
-it("renders empty/error retry and suite execution unavailable states", async () => {
+it("renders empty/error retry and true empty suite execution state", async () => {
   client.list.mockRejectedValueOnce(new Error("Offline"));
   open("/repository?tab=suites&id=suite");
   expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
@@ -158,14 +245,33 @@ it("renders empty/error retry and suite execution unavailable states", async () 
     id: "suite",
     includedTests: [row],
     testIds: ["test"],
+    passRate: null,
+    failureRate: null,
+    averageDuration: null,
+    lastExecutionResult: null,
+    executionHistory: [],
+    executionAvailability: "Unavailable: no execution history",
   });
   await userEvent.click(screen.getByRole("button", { name: "Reload latest" }));
   expect(
     await screen.findByText("No suites match these filters."),
   ).toBeVisible();
-  expect(screen.getByText(/Pass rate, failure rate/)).toHaveTextContent(
-    "unavailable",
+  const metrics = screen.getByRole("region", {
+    name: "Suite execution metrics",
+  });
+  expect(metrics).toHaveTextContent("Pass rateUnavailable");
+  expect(metrics).toHaveTextContent("Failure rateUnavailable");
+  expect(metrics).toHaveTextContent(
+    "Average durationUnavailable: no recorded durations",
   );
+  expect(metrics).toHaveTextContent("No executions yet");
+  expect(metrics).toHaveTextContent(
+    "No execution history for this suite. Queue a run in HTH executions.",
+  );
+  expect(within(metrics).queryByRole("table")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/until execution workspace/),
+  ).not.toBeInTheDocument();
 });
 
 it("renders every server breakdown, text alternatives and comparison-only toggles", async () => {
@@ -424,4 +530,154 @@ it("renders connected suite links and saves normalized real suite refs in the fu
     "app",
     expect.objectContaining({ version: 1, testSuiteRefs: ["suite", "second"] }),
   ]);
+});
+
+it("renders actual suite metrics and persisted execution history without object placeholders", async () => {
+  client.detail.mockResolvedValue({
+    ...row,
+    id: "suite",
+    includedTests: [row],
+    testIds: ["test"],
+    passRate: 66.6666666667,
+    failureRate: 0,
+    averageDuration: 1250.5,
+    lastExecutionResult: "Passed",
+    executionAvailability: "Persisted simulated execution",
+    executionHistory: [
+      {
+        id: "run-1",
+        code: "RUN-1",
+        buildNumber: "build-42",
+        status: "Passed",
+        startTime: "2026-01-02T10:00:00.000Z",
+        endTime: "2026-01-02T10:00:01.000Z",
+        duration: 0,
+      },
+      {
+        id: "run-2",
+        code: "RUN-2",
+        buildNumber: "build-43",
+        status: "Queued",
+        startTime: null,
+        endTime: null,
+        duration: null,
+      },
+    ],
+    executions: [{ id: "run-1" }],
+  });
+  open("/repository?tab=suites&id=suite");
+  const metrics = await screen.findByRole("region", {
+    name: "Suite execution metrics",
+  });
+  expect(metrics).toHaveTextContent("Pass rate66.7%");
+  expect(metrics).toHaveTextContent("Failure rate0%");
+  expect(metrics).toHaveTextContent("Average duration1250.5 ms");
+  expect(metrics).toHaveTextContent("Last execution resultPassed");
+  expect(metrics).toHaveTextContent("Persisted simulated execution");
+  const table = within(metrics).getByRole("table", {
+    name: "Suite execution history",
+  });
+  const runs = within(table).getAllByRole("row");
+  expect(runs).toHaveLength(3);
+  expect(runs[1]).toHaveTextContent(
+    "RUN-1build-42Passed2026-01-02T10:00:00.000Z2026-01-02T10:00:01.000Z0 ms",
+  );
+  expect(runs[2]).toHaveTextContent(
+    "RUN-2build-43QueuedNot startedNot endedUnavailable",
+  );
+  expect(within(table).getByRole("link", { name: "RUN-1" })).toHaveAttribute(
+    "href",
+    "/executions?id=run-1",
+  );
+  expect(
+    screen.queryByText(/No execution history for this suite/),
+  ).not.toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent("[object Object]");
+  expect(document.body).not.toHaveTextContent("until execution workspace");
+});
+
+/** Observe the actual router location, not client-call arguments. */
+function RouteState() {
+  const location = useLocation();
+  return (
+    <output aria-label="Repository URL">
+      {location.pathname + location.search}
+    </output>
+  );
+}
+it("renders filtered and sorted outcome rows while retaining URL filters across pagination and detail links", async () => {
+  const rows = [
+    { ...row, id: "alpha", name: "Alpha claims" },
+    { ...row, id: "beta", name: "Beta claims" },
+    { ...row, id: "decoy", name: "Decoy", automationStatus: "Automated" },
+  ];
+  client.list.mockImplementation(async (_kind, q) => {
+    let items = rows.filter(
+      (r) =>
+        (!q.automationStatus || r.automationStatus === q.automationStatus) &&
+        (!q.q || r.name.toLowerCase().includes(q.q.toLowerCase())),
+    );
+    items.sort(
+      (a, b) =>
+        a.name.localeCompare(b.name) * (q.direction === "desc" ? -1 : 1),
+    );
+    const page = Number(q.page || 1);
+    return {
+      items: items.slice(page - 1, page),
+      total: items.length,
+      page,
+      pageSize: 1,
+    };
+  });
+  const user = userEvent.setup();
+  open(
+    "/repository?applicationId=app&portfolio=CTO&project=Demo&page=2&id=test",
+  );
+  await screen.findByRole("heading", { name: "Claims test" });
+  await user.selectOptions(screen.getByLabelText("Disposition"), "Manual");
+  expect(
+    await screen.findByRole("link", { name: "Alpha claims" }),
+  ).toBeVisible();
+  const url = screen.getByLabelText("Repository URL");
+  expect(url).toHaveTextContent(
+    "applicationId=app&portfolio=CTO&project=Demo&automationStatus=Manual",
+  );
+  expect(url.textContent).not.toMatch(/id=|page=/);
+  expect(
+    screen.queryByRole("heading", { name: "Claims test" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Decoy" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Name", exact: true }));
+  expect(
+    await screen.findByRole("link", { name: "Beta claims" }),
+  ).toBeVisible();
+  expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute(
+    "aria-sort",
+    "descending",
+  );
+  expect(url).toHaveTextContent("direction=desc");
+  await user.click(screen.getByRole("button", { name: "Next", exact: true }));
+  const alpha = await screen.findByRole("link", { name: "Alpha claims" });
+  expect(url).toHaveTextContent("page=2");
+  expect(
+    screen.getByRole("button", { name: "Next", exact: true }),
+  ).toBeDisabled();
+  expect(alpha.getAttribute("href")).toContain("portfolio=CTO");
+  expect(alpha.getAttribute("href")).toContain("id=alpha");
+  client.detail.mockResolvedValue({
+    ...row,
+    id: "alpha",
+    name: "Alpha claims",
+  });
+  await user.click(alpha);
+  expect(
+    await screen.findByRole("heading", { name: "Alpha claims" }),
+  ).toBeVisible();
+  expect(url).toHaveTextContent("id=alpha");
+  await user.type(screen.getByLabelText("Search"), "Absent");
+  expect(
+    await screen.findByText("No tests match these filters."),
+  ).toBeVisible();
+  expect(url).toHaveTextContent("q=Absent");
+  expect(url.textContent).not.toMatch(/id=|page=/);
 });

@@ -751,7 +751,11 @@ export default function IntelligencePage({ defaultView }) {
         : /Automation|SDET/.test(session?.user.role ?? "")
           ? "automation"
           : "quality";
-  const requestedView = params.get("view") ?? defaultView ?? workspace?.preferences?.dashboard.view ?? roleView;
+  const requestedView =
+    params.get("view") ??
+    defaultView ??
+    workspace?.preferences?.dashboard.view ??
+    roleView;
   const view = views.includes(requestedView) ? requestedView : roleView;
   const [data, setData] = useState(null);
   const [registry, setRegistry] = useState([]);
@@ -904,7 +908,7 @@ export default function IntelligencePage({ defaultView }) {
   };
   return (
     <Shell>
-      <main className="page stack" id="main">
+      <main className="page stack intelligence-page" id="main">
         <header>
           <p className="muted">QUALITY INTELLIGENCE · {session.user.role}</p>
           <h1>{view[0].toUpperCase() + view.slice(1)} intelligence</h1>
@@ -912,7 +916,11 @@ export default function IntelligencePage({ defaultView }) {
             Evidence first. No inferred business benefits or AI predictions.
           </p>
         </header>
-        <nav aria-label="Intelligence views">
+        <nav
+          aria-label="Intelligence views"
+          className="page-view-nav"
+          tabIndex={0}
+        >
           {views.map((item) => (
             <Link
               key={item}
@@ -923,8 +931,44 @@ export default function IntelligencePage({ defaultView }) {
             </Link>
           ))}
         </nav>
+        {!loading && !error && data && (
+          <section
+            className="page-scorecard"
+            aria-label="Intelligence at a glance"
+          >
+            <h2>Scope scorecard</h2>
+            <dl className="intelligence-scorecard">
+              {data.metrics
+                .filter(
+                  (metric) =>
+                    metric.category ===
+                    categories.find((category) =>
+                      data.metrics.some((item) => item.category === category),
+                    ),
+                )
+                .slice(0, 3)
+                .map((metric) => (
+                  <div key={metric.id}>
+                    <dt>{metric.name}</dt>
+                    <dd>
+                      <strong>
+                        {metric.pooling === "NotPooled"
+                          ? "Not pooled"
+                          : valueLabel(metric.value)}
+                      </strong>{" "}
+                      {metric.unit}
+                    </dd>
+                    <dd className="muted">
+                      {metric.freshness} · threshold advisory:{" "}
+                      {metric.thresholdRisk ?? "Unavailable"}
+                    </dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+        )}
         <form
-          className="card grid gap-4 md:grid-cols-3"
+          className="page-filters"
           onSubmit={(event) => {
             event.preventDefault();
             setFilterError("");
@@ -954,65 +998,136 @@ export default function IntelligencePage({ defaultView }) {
             });
           }}
         >
-          {Object.entries(filterNames).map(([name, label]) => (
-            <label key={name}>
-              {name.endsWith("Date") ? `${label} (UTC)` : label}
-              {name.endsWith("Date") ? (
-                <input
-                  name={name}
-                  type="datetime-local"
-                  value={draft[name]?.slice(0, 16) ?? ""}
-                  onChange={(event) =>
-                    setDraft({ ...draft, [name]: event.target.value })
-                  }
-                  aria-invalid={!!filterError}
-                  aria-describedby={filterError ? "filter-error" : undefined}
-                />
-              ) : (
-                <select
-                  name={name}
-                  value={draft[name] ?? ""}
-                  onChange={(event) =>
-                    setDraft({
-                      ...draft,
-                      [name]: event.target.value,
-                      ...(name === "segmentId"
-                        ? {
-                            applicationId: "",
-                            releaseId: "",
-                            environmentId: "",
-                          }
-                        : name === "applicationId"
-                          ? { releaseId: "", environmentId: "" }
-                          : {}),
-                    })
-                  }
-                >
-                  <option value="">
-                    All authorized {label.toLowerCase()}s
-                  </option>
-                  {draft[name] &&
-                    !options[name].some(([id]) => id === draft[name]) && (
-                      <option value={draft[name]}>
-                        Selected reference — label unavailable
+          <div className="page-primary-filters">
+            {Object.entries(filterNames)
+              .filter(([name]) => ["segmentId", "applicationId"].includes(name))
+              .map(([name, label]) => (
+                <label key={name}>
+                  {name.endsWith("Date") ? `${label} (UTC)` : label}
+                  {name.endsWith("Date") ? (
+                    <input
+                      name={name}
+                      type="datetime-local"
+                      value={draft[name]?.slice(0, 16) ?? ""}
+                      onChange={(event) =>
+                        setDraft({ ...draft, [name]: event.target.value })
+                      }
+                      aria-invalid={!!filterError}
+                      aria-describedby={
+                        filterError ? "filter-error" : undefined
+                      }
+                    />
+                  ) : (
+                    <select
+                      name={name}
+                      value={draft[name] ?? ""}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          [name]: event.target.value,
+                          ...(name === "segmentId"
+                            ? {
+                                applicationId: "",
+                                releaseId: "",
+                                environmentId: "",
+                              }
+                            : name === "applicationId"
+                              ? { releaseId: "", environmentId: "" }
+                              : {}),
+                        })
+                      }
+                    >
+                      <option value="">
+                        All authorized {label.toLowerCase()}s
                       </option>
+                      {draft[name] &&
+                        !options[name].some(([id]) => id === draft[name]) && (
+                          <option value={draft[name]}>
+                            Selected reference — label unavailable
+                          </option>
+                        )}
+                      {options[name].map(([id, text]) => (
+                        <option key={id} value={id}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </label>
+              ))}
+          </div>
+          <details className="page-advanced-filters">
+            <summary>Advanced filters · Details</summary>
+            <div className="page-filter-grid">
+              {Object.entries(filterNames)
+                .filter(
+                  ([name]) => !["segmentId", "applicationId"].includes(name),
+                )
+                .map(([name, label]) => (
+                  <label key={name}>
+                    {name.endsWith("Date") ? `${label} (UTC)` : label}
+                    {name.endsWith("Date") ? (
+                      <input
+                        name={name}
+                        type="datetime-local"
+                        value={draft[name]?.slice(0, 16) ?? ""}
+                        onChange={(event) =>
+                          setDraft({ ...draft, [name]: event.target.value })
+                        }
+                        aria-invalid={!!filterError}
+                        aria-describedby={
+                          filterError ? "filter-error" : undefined
+                        }
+                      />
+                    ) : (
+                      <select
+                        name={name}
+                        value={draft[name] ?? ""}
+                        onChange={(event) =>
+                          setDraft({
+                            ...draft,
+                            [name]: event.target.value,
+                            ...(name === "segmentId"
+                              ? {
+                                  applicationId: "",
+                                  releaseId: "",
+                                  environmentId: "",
+                                }
+                              : name === "applicationId"
+                                ? { releaseId: "", environmentId: "" }
+                                : {}),
+                          })
+                        }
+                      >
+                        <option value="">
+                          All authorized {label.toLowerCase()}s
+                        </option>
+                        {draft[name] &&
+                          !options[name].some(([id]) => id === draft[name]) && (
+                            <option value={draft[name]}>
+                              Selected reference — label unavailable
+                            </option>
+                          )}
+                        {options[name].map(([id, text]) => (
+                          <option key={id} value={id}>
+                            {text}
+                          </option>
+                        ))}
+                      </select>
                     )}
-                  {options[name].map(([id, text]) => (
-                    <option key={id} value={id}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </label>
-          ))}
+                  </label>
+                ))}
+            </div>
+          </details>
           {filterError && (
             <p role="alert" id="filter-error">
               {filterError}
             </p>
           )}
-          <Button>Apply filters</Button>
-          <Link to={`?view=${view}`}>Clear filters</Link>
+          <div className="page-filter-actions">
+            <Button variant="secondary">Apply filters</Button>
+            <Link to={`?view=${view}`}>Clear filters</Link>
+          </div>
           {choices.errors.map((message) => (
             <p key={message} role="status">
               Selector unavailable: {message}. Source access remains
@@ -1047,7 +1162,9 @@ export default function IntelligencePage({ defaultView }) {
                 reload={reload}
               />
             )}
-            <section hidden={workspace?.preferences?.dashboard.showInsights===false}>
+            <section
+              hidden={workspace?.preferences?.dashboard.showInsights === false}
+            >
               <h2>Decision priorities</h2>
               <p>
                 {

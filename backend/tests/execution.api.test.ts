@@ -1,5 +1,6 @@
 /** Exercise actual session/CSRF HTTP boundary and PostgreSQL execution records. */
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
+import * as repository from "../src/features/execution/repository";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../src/app";
@@ -85,19 +86,25 @@ it("returns 202 persisted queue then actual detail/list/summary/results and evid
       .status,
   ).toBe("Queued");
   await run((await claim("http"))!);
-  const d = (await f.call("get", `/executions/${id}`)).body;
+  const d = (await f.call("get", `/executions/${id}`).expect(200)).body;
   expect(d.status).toBe("Failed");
   expect(d.buildHistory).toHaveLength(1);
   expect(
-    (await f.call("get", `/executions?applicationId=${f.input.applicationId}`))
-      .body.total,
+    (
+      await f
+        .call("get", `/executions?applicationId=${f.input.applicationId}`)
+        .expect(200)
+    ).body.total,
   ).toBe(1);
   expect(
-    (await f.call("get", `/hth/summary?applicationId=${f.input.applicationId}`))
-      .body.failureRate,
+    (
+      await f
+        .call("get", `/hth/summary?applicationId=${f.input.applicationId}`)
+        .expect(200)
+    ).body.failureRate,
   ).toBe(100);
   expect(
-    (await f.call("get", `/evidence?executionId=${id}`)).body.items,
+    (await f.call("get", `/evidence?executionId=${id}`).expect(200)).body.items,
   ).toHaveLength(1);
   const result = d.results[0];
   expect(
@@ -139,9 +146,11 @@ it("returns 202 persisted queue then actual detail/list/summary/results and evid
         .send({ favorite: true })
     ).status,
   ).toBe(200);
-  expect((await f.call("get", `/executions/${id}`)).body.favorite).toBe(true);
   expect(
-    (await f.call("get", `/suites/${f.input.suiteId}`)).body
+    (await f.call("get", `/executions/${id}`).expect(200)).body.favorite,
+  ).toBe(true);
+  expect(
+    (await f.call("get", `/suites/${f.input.suiteId}`).expect(200)).body
       .lastExecutionResult,
   ).toBe("Failed");
 });
@@ -158,6 +167,7 @@ it("rejects unsafe inputs, missing parents and evidence before side effects", as
   expect((await f.call("get", "/executions?pageSize=101")).status).toBe(422);
   expect((await f.call("get", `/executions/${randomUUID()}`)).status).toBe(404);
   const q = await f.call("post", "/executions").send(f.input);
+  expect(q.status).toBe(202);
   const id = q.body.executionId;
   expect(
     (await f.call("post", `/executions/${id}/rerun`).send({ version: 1 }))
@@ -206,8 +216,11 @@ it("separates View/Execute/Edit and rejects missing CSRF", async () => {
     ).status,
   ).toBe(403);
   const q = await admin.call("post", "/executions").send(admin.input);
+  expect(q.status).toBe(202);
   await run((await claim("http"))!);
-  const d = (await admin.call("get", `/executions/${q.body.executionId}`)).body;
+  const d = (
+    await admin.call("get", `/executions/${q.body.executionId}`).expect(200)
+  ).body;
   expect((await reader.call("get", `/executions/${d.id}`)).status).toBe(200);
   expect(
     (
@@ -241,10 +254,12 @@ it("hides genuinely persisted other-segment detail/evidence/summary from reader"
     404,
   );
   expect(
-    (await reader.call("get", `/executions?segmentId=${other.id}`)).body.total,
+    (await reader.call("get", `/executions?segmentId=${other.id}`).expect(200))
+      .body.total,
   ).toBe(0);
   expect(
-    (await reader.call("get", `/hth/summary?segmentId=${other.id}`)).body.total,
+    (await reader.call("get", `/hth/summary?segmentId=${other.id}`).expect(200))
+      .body.total,
   ).toBe(0);
   expect(
     (await reader.call("post", `/executions/${id}/rerun`).send({ version: 3 }))
@@ -254,15 +269,13 @@ it("hides genuinely persisted other-segment detail/evidence/summary from reader"
 
 it("accepts every inventory filter, rejects unknown filters and returns typed trend/results", async () => {
   const f = await fixture();
-  const q = await f
-    .call("post", "/executions")
-    .send({
-      ...f.input,
-      businessUnit: "Synthetic",
-      vp: "VP",
-      squad: "Squad",
-      buildNumber: "scope-42",
-    });
+  const q = await f.call("post", "/executions").send({
+    ...f.input,
+    businessUnit: "Synthetic",
+    vp: "VP",
+    squad: "Squad",
+    buildNumber: "scope-42",
+  });
   expect(q.status).toBe(202);
   await run((await claim("filters"))!);
   const query = new URLSearchParams({
@@ -296,18 +309,243 @@ it("accepts every inventory filter, rejects unknown filters and returns typed tr
 
 it("HTTP execution reservation input rejects missing environment and runner rejects degraded queued resource", async () => {
   const f = await fixture();
-  expect((await f.call("post", "/executions").send({ ...f.input, reservationId: randomUUID() })).status).toBe(422);
-  expect((await f.call("post", "/executions").send({ ...f.input, reservationId: "bad" })).status).toBe(422);
-  const admin = await db.user.findUniqueOrThrow({ where: { email: "admin@eqip.example" } });
-  const env = await db.environment.create({ data: { code: randomUUID(), name: "HTTP runner QA", type: "QA", segmentId: insuranceId, ownerId: admin.id, availabilityStatus: "Available", healthStatus: "Healthy", activeUsers: 0, capacity: 5, lastRefreshDate: new Date(Date.now()-1000), dataRefreshStatus: "Current", applications: { create: { applicationId: f.input.applicationId } } } });
-  await db.dataSet.create({data:{code:randomUUID(),name:"Simulated reference",applicationId:f.input.applicationId,segmentId:insuranceId,environmentId:env.id,ownerId:admin.id,dataType:"Reference",sourceSystem:"Synthetic",sensitivity:"Internal",synthetic:true,refreshDate:new Date(Date.now()-1000),expirationDate:new Date(Date.now()+86400000),provisioningStatus:"Available",recordCount:10,outcomeDigest:"SIMULATED metadata"}});
-  const queued = await f.call("post", "/executions").send({ ...f.input, environmentId: env.id });
+  expect(
+    (
+      await f
+        .call("post", "/executions")
+        .send({ ...f.input, reservationId: randomUUID() })
+    ).status,
+  ).toBe(422);
+  expect(
+    (
+      await f
+        .call("post", "/executions")
+        .send({ ...f.input, reservationId: "bad" })
+    ).status,
+  ).toBe(422);
+  const admin = await db.user.findUniqueOrThrow({
+    where: { email: "admin@eqip.example" },
+  });
+  const env = await db.environment.create({
+    data: {
+      code: randomUUID(),
+      name: "HTTP runner QA",
+      type: "QA",
+      segmentId: insuranceId,
+      ownerId: admin.id,
+      availabilityStatus: "Available",
+      healthStatus: "Healthy",
+      activeUsers: 0,
+      capacity: 5,
+      lastRefreshDate: new Date(Date.now() - 1000),
+      dataRefreshStatus: "Current",
+      applications: { create: { applicationId: f.input.applicationId } },
+    },
+  });
+  await db.dataSet.create({
+    data: {
+      code: randomUUID(),
+      name: "Simulated reference",
+      applicationId: f.input.applicationId,
+      segmentId: insuranceId,
+      environmentId: env.id,
+      ownerId: admin.id,
+      dataType: "Reference",
+      sourceSystem: "Synthetic",
+      sensitivity: "Internal",
+      synthetic: true,
+      refreshDate: new Date(Date.now() - 1000),
+      expirationDate: new Date(Date.now() + 86400000),
+      provisioningStatus: "Available",
+      recordCount: 10,
+      outcomeDigest: "SIMULATED metadata",
+    },
+  });
+  const queued = await f
+    .call("post", "/executions")
+    .send({ ...f.input, environmentId: env.id });
   expect(queued.status).toBe(202);
-  await db.environment.update({ where: { id: env.id }, data: { healthStatus: "Degraded" } });
+  await db.environment.update({
+    where: { id: env.id },
+    data: { healthStatus: "Degraded" },
+  });
   await run((await claim("http-degraded"))!);
   const detail = await f.call("get", `/executions/${queued.body.executionId}`);
   expect(detail.status).toBe(200);
   expect(detail.body.job.status).toBe("Failed");
   expect(detail.body.results[0].status).toBe("NOT_EXECUTED");
   expect(detail.body.evidence).toEqual([]);
+});
+
+it("reruns a terminal execution over HTTP with a fresh job/results and rejects stale or invalid bodies atomically", async () => {
+  const f = await fixture();
+  const original = await f
+    .call("post", "/executions")
+    .send({ ...f.input, scenario: "failed" })
+    .expect(202);
+  const firstJob = await claim("http-rerun-parent");
+  expect(firstJob?.id).toBe(original.body.jobId);
+  await run(firstJob!);
+  const parentPath = `/executions/${original.body.executionId}`;
+  const parent = (await f.call("get", parentPath).expect(200)).body;
+  expect(parent.status).toBe("Failed");
+  expect(parent.job.status).toBe("Completed");
+  expect(parent.results).toHaveLength(1);
+  expect(parent.results[0].status).toBe("FAILED");
+
+  const rerun = await f
+    .call("post", `${parentPath}/rerun`)
+    .send({ version: parent.version, scenario: "passed" })
+    .expect(202);
+  expect(rerun.body).toEqual({
+    executionId: expect.any(String),
+    jobId: expect.any(String),
+    status: "Queued",
+    simulated: true,
+  });
+  expect(rerun.body.executionId).not.toBe(parent.id);
+  expect(rerun.body.jobId).not.toBe(parent.job.id);
+  const childPath = `/executions/${rerun.body.executionId}`;
+  const queued = (await f.call("get", childPath).expect(200)).body;
+  expect(queued.rerunOfId).toBe(parent.id);
+  expect(queued.status).toBe("Queued");
+  expect(queued.scenario).toBe("passed");
+  expect(queued.job.id).toBe(rerun.body.jobId);
+  expect(queued.job.status).toBe("Queued");
+  expect(queued.results).toHaveLength(1);
+  expect(queued.results[0].id).not.toBe(parent.results[0].id);
+  expect(queued.results[0].testId).toBe(parent.results[0].testId);
+  expect(queued.results[0].status).toBe("NOT_EXECUTED");
+  const advanced = (await f.call("get", parentPath).expect(200)).body;
+  expect(advanced.version).toBe(parent.version + 1);
+  expect(advanced.status).toBe("Failed");
+  expect(advanced.results).toEqual(parent.results);
+
+  const stale = await f
+    .call("post", `${parentPath}/rerun`)
+    .send({ version: parent.version })
+    .expect(409);
+  expect(stale.body).toEqual({
+    error: {
+      code: "VERSION_CONFLICT",
+      message: "Execution changed. Reload first.",
+      requestId: expect.any(String),
+    },
+  });
+  for (const [body, fields] of [
+    [{}, { version: ["Required"] }],
+    [{ version: "3" }, { version: ["Expected number, received string"] }],
+    [{ version: advanced.version, unexpected: true }, {}],
+  ]) {
+    const invalid = await f
+      .call("post", `${parentPath}/rerun`)
+      .send(body)
+      .expect(422);
+    expect(invalid.body).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Check the submitted fields.",
+        fields,
+        requestId: expect.any(String),
+      },
+    });
+  }
+  const malformed = await f
+    .call("post", `${parentPath}/rerun`)
+    .set("Content-Type", "application/json")
+    .send('{"version":')
+    .expect(422);
+  expect(malformed.body).toEqual({
+    error: {
+      code: "INVALID_JSON",
+      message: "Submit a valid JSON body.",
+      requestId: expect.any(String),
+    },
+  });
+  expect((await f.call("get", parentPath).expect(200)).body.version).toBe(
+    advanced.version,
+  );
+  expect(
+    (
+      await f
+        .call("get", `/executions?applicationId=${f.input.applicationId}`)
+        .expect(200)
+    ).body.items
+      .map((item: { id: string }) => item.id)
+      .sort(),
+  ).toEqual([parent.id, queued.id].sort());
+  expect(
+    await db.job.count({
+      where: { execution: { applicationId: f.input.applicationId } },
+    }),
+  ).toBe(2);
+
+  const childJob = await claim("http-rerun-child");
+  expect(childJob?.id).toBe(rerun.body.jobId);
+  await run(childJob!);
+  const finished = (await f.call("get", childPath).expect(200)).body;
+  expect(finished.rerunOfId).toBe(parent.id);
+  expect(finished.status).toBe("Passed");
+  expect(finished.job.id).toBe(rerun.body.jobId);
+  expect(finished.job.status).toBe("Completed");
+  expect(finished.results).toHaveLength(1);
+  expect(finished.results[0].id).toBe(queued.results[0].id);
+  expect(finished.results[0].status).toBe("PASSED");
+  const unchanged = (await f.call("get", parentPath).expect(200)).body;
+  expect(unchanged.version).toBe(advanced.version);
+  expect(unchanged.status).toBe("Failed");
+  expect(unchanged.results).toEqual(parent.results);
+});
+
+// Coordinate real PostgreSQL snapshots, not mocked database results.
+it("attaches at completed version 3 during same-session favorite traffic", async () => {
+  const f = await fixture();
+  const queued = await f.call("post", "/executions").send(f.input).expect(202);
+  await run((await claim("http-attach-race"))!);
+  const d = (await f.call("get", `/executions/${queued.body.executionId}`).expect(200)).body;
+  expect(d.version).toBe(3);
+  expect(d.job.status).toBe("Completed");
+  let read!: () => void;
+  let resume!: () => void;
+  const ready = new Promise<void>(resolve => { read = resolve; });
+  const proceed = new Promise<void>(resolve => { resume = resolve; });
+  const original = repository.findExecution;
+  let first = true;
+  const spy = vi.spyOn(repository, "findExecution").mockImplementation(async (...args) => {
+    const row = await original(...args);
+    if (first) { first = false; read(); await proceed; }
+    return row;
+  });
+  try {
+    const pending = f.call("post", "/evidence").send({
+      executionId: d.id, resultId: d.results[0].id, version: d.version,
+      kind: "Report", requirement: "Report", title: "Concurrent report",
+      reference: "https://simulation.example/artifacts/concurrent.pdf",
+      mediaType: "application/pdf", checksum: "c".repeat(64), sizeBytes: 100,
+    }).then(response => response);
+    await ready;
+    const favorite = await f.call("post", `/executions/${d.id}/favorite`).send({ favorite: true });
+    resume();
+    expect(favorite.status).toBe(200);
+    const attached = await pending;
+    expect(attached.status).toBe(201);
+    const after = (await f.call("get", `/executions/${d.id}`).expect(200)).body;
+    expect(after.version).toBe(4);
+    expect(after.favorite).toBe(true);
+    expect(after.evidence).toHaveLength(2);
+    const repeat = {
+      executionId: d.id, resultId: d.results[0].id, version: d.version,
+      kind: "Report", requirement: "Report", title: "Concurrent report",
+      reference: "https://simulation.example/artifacts/concurrent.pdf",
+      mediaType: "application/pdf", checksum: "c".repeat(64), sizeBytes: 100,
+    };
+    const stale = await f.call("post", "/evidence").send(repeat).expect(409);
+    expect(stale.body.error.code).toBe("VERSION_CONFLICT");
+    const duplicate = await f.call("post", "/evidence").send({...repeat, version: after.version}).expect(409);
+    expect(duplicate.body.error.code).toBe("CONFLICT");
+    expect((await f.call("get", `/executions/${d.id}`).expect(200)).body.version).toBe(4);
+    expect(await db.evidence.count({where: {executionId: d.id}})).toBe(2);
+
+    expect(await db.auditEvent.count({where: {entityId: attached.body.id, action: "EvidenceAttached"}})).toBe(1);
+  } finally { resume(); spy.mockRestore(); }
 });

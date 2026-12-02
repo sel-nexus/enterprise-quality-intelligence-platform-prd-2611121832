@@ -956,3 +956,32 @@ it("rejects parent dataset suite application environment remaps and removal of c
     f.suite.id,
   ]);
 });
+
+it.each([
+  [" code: DATA-1 ", true],
+  ["code:data", false],
+  ["code:DATA-10", false],
+  [" TYPE: reference ", true],
+  ["type:Ref", false],
+  ["type:Member", false],
+  [" MEMBERS ", true],
+  ["member", false],
+  ["Reference", false],
+  ["DATA-1", false],
+])(
+  "matches exact normalized requirement %s => %s",
+  async (requirement, expected) => {
+    const f = await fixture();
+    const row = await service.create(
+      f.actor,
+      { ...f.input, requirementKeys: [" Members "] },
+      randomUUID(),
+    );
+    const persisted = await db.dataSet.findUniqueOrThrow({
+      where: { id: row.id },
+    });
+    expect(service.matches({ ...persisted, code: "DATA-1" }, requirement)).toBe(
+      expected,
+    );
+  },
+);

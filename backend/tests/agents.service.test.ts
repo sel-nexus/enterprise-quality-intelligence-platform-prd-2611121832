@@ -1057,3 +1057,188 @@ it("redacts integrated graph summaries in run and recommendation history on grap
     "SIMULATED graph evidence:",
   );
 });
+
+it("batches many-agent metrics independently of page size and source payload volume", async () => {
+  const f = await fixture();
+  await db.agent.createMany({
+    data: Array.from({ length: 99 }, (_, i) => ({
+      code: randomUUID(),
+      name: `Catalog ${i}`,
+      type: f.agent.type,
+      purpose: "Bounded catalog",
+      applicationId: f.app.id,
+      status: i % 2 ? "Active" : "Idle",
+    })),
+  });
+  const prompt = await db.promptVersion.findFirstOrThrow({
+    where: { agentId: f.agent.id },
+  });
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const week = new Date(today.getTime() - 6 * 86400000),
+    prior = new Date(week.getTime() - 86400000);
+  const agents = await db.agent.findMany({
+    where: { applicationId: f.app.id },
+  });
+  await db.promptVersion.createMany({
+    data: agents
+      .filter((agent) => agent.id !== f.agent.id)
+      .map((agent) => ({
+        agentId: agent.id,
+        actorId: f.actor.userId,
+        version: 1,
+        content: "Recorded facts",
+        reason: "Synthetic prompt",
+      })),
+  });
+  const prompts = await db.promptVersion.findMany({
+    where: { agentId: { in: agents.map((agent) => agent.id) } },
+  });
+  await db.agentRun.createMany({
+    data: agents.flatMap((agent) =>
+      [today, prior].map((date, i) => ({
+        id: randomUUID(),
+        agentId: agent.id,
+        applicationId: f.app.id,
+        actorId: f.actor.userId,
+        promptVersionId: prompts.find((prompt) => prompt.agentId === agent.id)!
+          .id,
+        agentVersion: 1,
+        applicationVersion: 1,
+        policyVersion: 1,
+        confidenceThreshold: 0.75,
+        capability: "Ask EQIP",
+        input: "Stored source ".repeat(1000),
+        status: "Running",
+        confidence: 0.9,
+        createdAt: date,
+        endedAt: date,
+        policyCompliant: i === 0,
+      })),
+    ),
+  });
+  const runs = await db.agentRun.findMany({
+    where: { applicationId: f.app.id },
+  });
+  await db.agentCriticRun.createMany({
+    data: runs.map((run) => ({
+      runId: run.id,
+      policyVersion: 1,
+      result: {
+        label: "SIMULATED",
+        blocking: false,
+        source: "Mixed source ".repeat(1000),
+      },
+    })),
+  });
+  await db.criticFinding.createMany({
+    data: runs.map((run) => ({
+      runId: run.id,
+      kind: "HumanReview",
+      severity: "Info",
+      message: "Human review required",
+      blocking: false,
+    })),
+  });
+  await db.agentRun.updateMany({
+    where: { applicationId: f.app.id },
+    data: { status: "Completed" },
+  });
+  const human = await reviewer();
+  await db.recommendation.createMany({
+    data: runs.map((run) => ({
+      runId: run.id,
+      summary: "Mixed source ".repeat(1000),
+      proposal: { discovery: true },
+      status: run.createdAt >= week ? "Accepted" : "Rejected",
+      reviewedAt: run.createdAt,
+      reviewerId: human.userId,
+      reviewReason: "Distinct human reviewed synthetic fixture",
+    })),
+  });
+  const { PrismaClient } = await import("@prisma/client");
+  const { databaseUrl } = await import("../src/config");
+  const client = new PrismaClient({
+    datasources: { db: { url: databaseUrl(config.TEST_DB_NAME) } },
+    log: [{ emit: "event", level: "query" }],
+  });
+  let queries = 0;
+  client.$on("query", () => {
+    queries++;
+  });
+  try {
+    const measure = async (page: typeof agents) => {
+      queries = 0;
+      const result = await client.$transaction((tx) =>
+        repository.catalogMetrics(
+          tx,
+          f.actor,
+          { applicationId: f.app.id },
+          page,
+        ),
+      );
+      return { result, queries };
+    };
+    const one = await measure(agents.slice(0, 1)),
+      many = await measure(agents);
+    expect(many.queries).toBe(one.queries);
+    expect(many.queries).toBeLessThanOrEqual(8);
+    expect(many.result.byAgent.size).toBe(100);
+    expect(many.result.metrics.executionsToday).toBe(100);
+    expect(many.result.metrics.executionsWeekly).toBe(100);
+    expect(many.result.metrics.tasksCompletedToday).toBe(100);
+    expect(many.result.metrics.criticFindings).toBe(200);
+    expect(many.result.metrics.accuracy.value).toBe(100);
+    expect(many.result.metrics.trend).toEqual({ previous: 0, delta: 100 });
+    expect(many.result.metrics.recommendationAdoption).toMatchObject({
+      numerator: 100,
+      denominator: 200,
+      value: 50,
+    });
+    expect(many.result.metrics.compliance.policy).toMatchObject({
+      numerator: 100,
+      denominator: 200,
+      value: 50,
+    });
+    expect(many.result.metrics.compliance.critic.value).toBe(100);
+    for (const value of many.result.byAgent.values()) {
+      expect(value.executionsToday).toBe(1);
+      expect(value.criticFindings).toBe(2);
+      expect(value.configured).toBe(100);
+    }
+    console.info(
+      JSON.stringify({
+        event: "agents_catalog_query_regression",
+        one: one.queries,
+        many: many.queries,
+        agents: 100,
+        runs: 200,
+      }),
+    );
+  } finally {
+    await client.$disconnect();
+  }
+});
+it("uses a read-only repeatable snapshot and refreshes committed session revocation", async () => {
+  const f = await fixture();
+  await repository.readTransaction(async (tx) => {
+    const settings = await tx.$queryRaw<
+      { isolation: string; readonly: string }[]
+    >`SELECT current_setting('transaction_isolation') AS isolation,current_setting('transaction_read_only') AS readonly`;
+    expect(settings[0]).toEqual({
+      isolation: "repeatable read",
+      readonly: "on",
+    });
+    await repository.current(tx, f.actor, false);
+    await db.session.update({
+      where: { id: f.actor.sessionId },
+      data: { revokedAt: new Date() },
+    });
+    expect((await repository.current(tx, f.actor, false)).userId).toBe(
+      f.actor.userId,
+    );
+  });
+  await expect(
+    service.list(f.actor, "agents", { applicationId: f.app.id }),
+  ).rejects.toMatchObject({ status: 401 });
+});

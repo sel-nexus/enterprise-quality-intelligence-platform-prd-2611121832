@@ -218,3 +218,52 @@ it.each(["Team", "Vendor", "Pipeline"])(
     ).toBe(404);
   },
 );
+
+it("concurrent GET and POST materialization succeed while duplicate user contexts remain 409", async () => {
+  const f = await fixture();
+  await db.application.update({
+    where: { id: f.app.id },
+    data: {
+      pipelineLink: "https://simulation.example/concurrent",
+      version: { increment: 1 },
+    },
+  });
+  await db.graphEdge.deleteMany({
+    where: {
+      OR: [
+        { source: { applicationId: f.app.id } },
+        { target: { applicationId: f.app.id } },
+      ],
+    },
+  });
+  await db.graphNode.deleteMany({ where: { applicationId: f.app.id } });
+  const responses = await Promise.all(
+    Array.from({ length: 4 }, (_, i) =>
+      i % 2
+        ? call(f, "post", "/graph/query", { applicationId: f.app.id, depth: 0 })
+        : call(f, "get", `/graph?applicationId=${f.app.id}&depth=0`),
+    ),
+  );
+  expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+  const identities = responses.map((r) =>
+    r.body.nodes.map((n: { id: string }) => n.id).sort(),
+  );
+  for (const ids of identities) expect(ids).toEqual(identities[0]);
+  const body = {
+    applicationId: f.app.id,
+    kind: "Team",
+    key: randomUUID(),
+    name: "User metadata",
+    reason: "Reviewed concurrency guard",
+  };
+  const created = await call(f, "post", "/graph/nodes", body);
+  expect(created.status).toBe(201);
+  const duplicate = await call(f, "post", "/graph/nodes", body);
+  expect(duplicate.status).toBe(409);
+  expect(duplicate.body.error.code).toBe("DUPLICATE");
+  expect(
+    await db.graphContext.count({
+      where: { applicationId: f.app.id, kind: body.kind, key: body.key },
+    }),
+  ).toBe(1);
+});

@@ -32,6 +32,7 @@ function Topology({ nodes, edges, selected, onSelect }) {
         {nodes.map((n) => (
           <button
             key={n.id}
+            data-node-id={n.id}
             aria-pressed={selected === n.id}
             onClick={() => onSelect(n.id)}
           >
@@ -441,7 +442,11 @@ export default function GraphPage() {
               />
             )}
             {node && (
-              <section className="card" aria-label="Node detail">
+              <section
+                className="card"
+                aria-label="Node detail"
+                data-node-id={node.id}
+              >
                 <h2>{node.label}</h2>
                 <dl>
                   <dt>Type</dt>

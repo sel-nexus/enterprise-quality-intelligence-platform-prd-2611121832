@@ -245,18 +245,177 @@ it("returns previous effective partitions over the actual API", async () => {
   expect(metric.trend.previous).toBeNull();
 });
 
-it("returns weighted multiapp governance and heterogeneous scope variants over HTTP",async()=>{
- const f=await fixture();
- const segment=await db.segment.create({data:{name:randomUUID()}});
- f.app=await db.application.update({where:{id:f.app.id},data:{segmentId:segment.id}});const area=randomUUID();await db.application.update({where:{id:f.app.id},data:{productArea:area}});
- const other=await db.application.create({data:{code:randomUUID(),name:"API second app",segmentId:f.app.segmentId,productArea:area}});
- const governance=await import("../src/features/governance/service");
- for(const [applicationId,weight,requiredEvidence] of [[f.app.id,1,[]],[other.id,9,["Missing"]]] as const) await governance.create(f.actor,"procedures",{code:randomUUID(),name:"API weighted policy",description:"Weighted HTTP obligation",ownerId:f.actor.userId,segmentId:f.app.segmentId,applicationId,weight,requiredEvidence,requiredApproval:false,complianceRule:"Evidence"},randomUUID());
- const live=await call(f,"get","/intelligence/quality").query({productArea:area});expect(live.status).toBe(200);
- expect(live.body.metrics.find((x:{key:string})=>x.key==="eqe_compliance_score").value).toBe("10.000000");
- const configured=await call(f,"patch","/metrics/definitions/"+f.def.id).send({applicationId:f.app.id,segmentId:f.app.segmentId,version:1,effectiveFrom:"2026-01-01T00:00:00Z",sourcePrecedence:["measured"],threshold:null,freshnessHours:48,weights:{},reason:"API scoped numerical variant"});expect(configured.status).toBe(200);
- expect((await call(f,"post","/metrics/observations").send({...f.input,definitionId:configured.body.id,version:2,numerator:"3"})).status).toBe(201);
- expect((await call(f,"post","/metrics/observations").send({...f.input,applicationId:other.id,numerator:"7"})).status).toBe(201);
- const response=await call(f,"get","/intelligence/adoption").query({productArea:area,startDate:"2026-01-01T00:00:00Z",endDate:"2026-01-03T00:00:00Z"});expect(response.status).toBe(200);
- const metric=response.body.metrics.find((x:{key:string})=>x.key===f.def.key);expect(metric.value).toBeNull();expect(metric.pooling).toBe("NotPooled");expect(metric.scopePartitions.map((x:{metric:{value:string}})=>x.metric.value).sort()).toEqual(["3.000000","7.000000"]);
+it("returns weighted multiapp governance and heterogeneous scope variants over HTTP", async () => {
+  const f = await fixture();
+  const segment = await db.segment.create({ data: { name: randomUUID() } });
+  f.app = await db.application.update({
+    where: { id: f.app.id },
+    data: { segmentId: segment.id },
+  });
+  const area = randomUUID();
+  await db.application.update({
+    where: { id: f.app.id },
+    data: { productArea: area },
+  });
+  const other = await db.application.create({
+    data: {
+      code: randomUUID(),
+      name: "API second app",
+      segmentId: f.app.segmentId,
+      productArea: area,
+    },
+  });
+  const governance = await import("../src/features/governance/service");
+  for (const [applicationId, weight, requiredEvidence] of [
+    [f.app.id, 1, []],
+    [other.id, 9, ["Missing"]],
+  ] as const)
+    await governance.create(
+      f.actor,
+      "procedures",
+      {
+        code: randomUUID(),
+        name: "API weighted policy",
+        description: "Weighted HTTP obligation",
+        ownerId: f.actor.userId,
+        segmentId: f.app.segmentId,
+        applicationId,
+        weight,
+        requiredEvidence,
+        requiredApproval: false,
+        complianceRule: "Evidence",
+      },
+      randomUUID(),
+    );
+  const live = await call(f, "get", "/intelligence/quality").query({
+    productArea: area,
+  });
+  expect(live.status).toBe(200);
+  expect(
+    live.body.metrics.find(
+      (x: { key: string }) => x.key === "eqe_compliance_score",
+    ).value,
+  ).toBe("10.000000");
+  const configured = await call(
+    f,
+    "patch",
+    "/metrics/definitions/" + f.def.id,
+  ).send({
+    applicationId: f.app.id,
+    segmentId: f.app.segmentId,
+    version: 1,
+    effectiveFrom: "2026-01-01T00:00:00Z",
+    sourcePrecedence: ["measured"],
+    threshold: null,
+    freshnessHours: 48,
+    weights: {},
+    reason: "API scoped numerical variant",
+  });
+  expect(configured.status).toBe(200);
+  expect(
+    (
+      await call(f, "post", "/metrics/observations").send({
+        ...f.input,
+        definitionId: configured.body.id,
+        version: 2,
+        numerator: "3",
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (
+      await call(f, "post", "/metrics/observations").send({
+        ...f.input,
+        applicationId: other.id,
+        numerator: "7",
+      })
+    ).status,
+  ).toBe(201);
+  const response = await call(f, "get", "/intelligence/adoption").query({
+    productArea: area,
+    startDate: "2026-01-01T00:00:00Z",
+    endDate: "2026-01-03T00:00:00Z",
+  });
+  expect(response.status).toBe(200);
+  const metric = response.body.metrics.find(
+    (x: { key: string }) => x.key === f.def.key,
+  );
+  expect(metric.value).toBeNull();
+  expect(metric.pooling).toBe("NotPooled");
+  expect(
+    metric.scopePartitions
+      .map((x: { metric: { value: string } }) => x.metric.value)
+      .sort(),
+  ).toEqual(["3.000000", "7.000000"]);
+});
+
+it.each([
+  ["40001", 1, 200, 2],
+  ["40P01", 1, 500, 1],
+  ["40001", 99, 409, 4],
+  ["23514", 99, 500, 1],
+])(
+  "captures default dashboard HTTP intent with SQLSTATE %s failing %s times",
+  async (sqlState, failures, status, attempts) => {
+    const f = await fixture();
+    // Prisma reports ORM-trigger 40P01 as an unstructured unknown error: do not retry it.
+    // Sequences are nontransactional: count actual aborted PostgreSQL attempts,
+    // without mocking Prisma or letting any failed usage insert survive rollback.
+    await db.$executeRawUnsafe("CREATE SEQUENCE intelligence_capture_attempts");
+    await db.$executeRawUnsafe(`CREATE FUNCTION intelligence_capture_retry() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    IF nextval('intelligence_capture_attempts') <= ${failures} THEN
+      RAISE EXCEPTION 'capture failure' USING ERRCODE = '${sqlState}';
+    END IF;
+    RETURN NEW;
+  END $$`);
+    await db.$executeRawUnsafe(
+      "CREATE TRIGGER intelligence_capture_retry BEFORE INSERT ON usage_read_intents FOR EACH ROW EXECUTE FUNCTION intelligence_capture_retry()",
+    );
+    try {
+      const response = await call(f, "get", "/intelligence/quality");
+      expect(response.status).toBe(status);
+      const requestId = response.headers["x-request-id"];
+      const count = await db.usageReadIntent.count({ where: { requestId } });
+      expect(count).toBe(status === 200 ? 1 : 0);
+      expect(await db.usageEvent.count({ where: { requestId } })).toBe(0);
+      const sequence = await db.$queryRawUnsafe<{ last_value: bigint }[]>(
+        "SELECT last_value FROM intelligence_capture_attempts",
+      );
+      expect(Number(sequence[0].last_value)).toBe(attempts);
+      if (status === 200) {
+        expect(response.body.view).toBe("quality");
+        expect(response.body.metrics.length).toBeGreaterThan(80);
+        const intent = await db.usageReadIntent.findUniqueOrThrow({
+          where: { requestId },
+        });
+        expect(intent.userId).toBe(f.actor.userId);
+        expect(intent.applicationIds).toContain(f.app.id);
+      }
+    } finally {
+      await db.$executeRawUnsafe(
+        "DROP TRIGGER intelligence_capture_retry ON usage_read_intents",
+      );
+      await db.$executeRawUnsafe("DROP FUNCTION intelligence_capture_retry()");
+      await db.$executeRawUnsafe("DROP SEQUENCE intelligence_capture_attempts");
+    }
+  },
+);
+
+it("serves concurrent scoped live dashboards and reloads with exactly one durable capture per request", async () => {
+  const f = await fixture();
+  for (let round = 0; round < 2; round++) {
+    const responses = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        call(f, "get", "/intelligence/quality").query({
+          applicationId: f.app.id,
+        }),
+      ),
+    );
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      expect(response.body.view).toBe("quality");
+      const requestId = response.headers["x-request-id"];
+      expect(await db.usageEvent.count({ where: { requestId } })).toBe(1);
+    }
+  }
 });

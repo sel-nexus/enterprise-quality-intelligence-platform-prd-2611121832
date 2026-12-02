@@ -1,11 +1,64 @@
 /** Own demand PostgreSQL persistence, joins, scope predicates and mapping locks. */
 import { Prisma } from "@prisma/client";
+import { db } from "../../db/client";
+import { AppError } from "../../middleware/errors";
 import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
 import * as governance from "../governance/repository";
 import { filters } from "./schema";
 export type Tx = Prisma.TransactionClient;
-export const transaction = governance.transaction;
+/** Recognize only serialization failures that abort the complete transaction. */
+export function retryableConflict(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === "P2034" ||
+      (error.code === "P2010" && error.meta?.code === "40001"))
+  );
+}
+/** Retry complete demand transactions with fresh snapshots and unchanged locks.
+ * Notes: All callback effects must remain transactional. Four attempts preserve
+ * Serializable isolation and the final session check; exhaustion returns 409.
+ */
+export async function transaction<T>(
+  work: (tx: Tx) => Promise<T>,
+  actor?: Actor,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await db.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(9009)`;
+          const result = await work(tx);
+          if (actor) await sessionActor(tx, actor);
+          return result;
+        },
+        { isolationLevel: "Serializable", timeout: 15000 },
+      );
+    } catch (error) {
+      const retryable = retryableConflict(error);
+      if (retryable && attempt < 3) {
+        await new Promise((resolve) =>
+          setTimeout(
+            resolve,
+            25 * 2 ** attempt + Math.floor(Math.random() * 25),
+          ),
+        );
+        continue;
+      }
+      if (
+        retryable ||
+        (error instanceof Prisma.PrismaClientKnownRequestError &&
+          ["P2002", "P2003", "P2025"].includes(error.code))
+      )
+        throw new AppError(
+          409,
+          "CONFLICT",
+          "Related or concurrent change. Reload first.",
+        );
+      throw error;
+    }
+  }
+}
 export const sessionActor = governance.sessionActor;
 export const currentActor = governance.currentActor;
 const person = { select: { id: true, name: true } };

@@ -19,8 +19,8 @@ export const include = {
     include: { configHistory: { orderBy: { version: "desc" as const } } },
   },
   evaluations: {
-    orderBy: { createdAt: "desc" as const },
-    include: { results: true },
+    orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }],
+    include: { results: { orderBy: { id: "asc" as const } } },
   },
 } satisfies Prisma.ReleaseInclude;
 export type Row = Prisma.ReleaseGetPayload<{ include: typeof include }>;
@@ -305,6 +305,6 @@ export async function record(
       snapshot,
       results: { create: results },
     },
-    include: { results: true },
+    include: { results: { orderBy: { id: "asc" } } },
   });
 }

@@ -133,6 +133,19 @@ export default function ReportsPage() {
               ))}
             </select>
           </label>
+          {category === "demand-capacity" && (
+            <label>
+              Inventory source
+              <select
+                value={filters.inventoryKind ?? ""}
+                onChange={(e) => filter("inventoryKind", e.target.value)}
+              >
+                <option value="">All demand and capacity</option>
+                <option value="demand">Demand</option>
+                <option value="capacity">Capacity</option>
+              </select>
+            </label>
+          )}
           <label>
             Report from (UTC)
             <input

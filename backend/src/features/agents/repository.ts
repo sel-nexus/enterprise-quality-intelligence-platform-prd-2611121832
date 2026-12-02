@@ -30,12 +30,28 @@ export async function transaction<T>(
     throw e;
   }
 }
-/** Re-read session, user, scope and grant state within the mutation transaction. */
+/** Read one consistent authorization/data snapshot without locking sessions.
+ * Notes: Read-only MVCC does not queue behind same-session mutations. Writes retain Serializable locks.
+ */
+export function readTransaction<T>(
+  work: (tx: Transaction) => Promise<T>,
+): Promise<T> {
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+      return work(tx);
+    },
+    { isolationLevel: "RepeatableRead", timeout: 20000 },
+  );
+}
+/** Re-read session, user, scope and grants; lock only for mutation fencing. */
 export async function current(
   tx: Transaction,
   a: Pick<Actor, "userId" | "sessionId">,
+  lock = true,
 ): Promise<Actor> {
-  await tx.$queryRaw`SELECT id FROM sessions WHERE id=${a.sessionId}::uuid FOR UPDATE`;
+  if (lock)
+    await tx.$queryRaw`SELECT id FROM sessions WHERE id=${a.sessionId}::uuid FOR UPDATE`;
   const session = await tx.session.findFirst({
     where: {
       id: a.sessionId,
@@ -212,97 +228,165 @@ export async function list(
     total: await tx.recommendation.count({ where }),
   };
 }
-/** Calculate real scoped history counts and an explicitly uncalibrated human-acceptance ratio. */
+/** Aggregate catalog and page metrics in bounded result sets, never loading source payloads.
+ * Notes: Preserve application-level configured counts and lifetime/window cohort semantics.
+ */
+export async function catalogMetrics(
+  tx: Transaction,
+  a: Actor,
+  q: Partial<ReturnType<typeof s.filters.parse>> = {},
+  page: { id: string; applicationId: string }[] = [],
+) {
+  const apps = await tx.application.findMany({
+    where: scope(a, q),
+    select: { id: true },
+  });
+  const ids = apps.map((x) => x.id);
+  const visible = ids.length
+    ? Prisma.sql`application_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})`
+    : Prisma.sql`FALSE`;
+  const cohort = q.agentId
+    ? Prisma.sql`AND r.agent_id=${q.agentId}::uuid`
+    : Prisma.empty;
+  const pageIds = page.map((x) => x.id);
+  const having = pageIds.length
+    ? Prisma.sql`GROUPING(r.agent_id)=1 OR r.agent_id IN (${Prisma.join(pageIds.map((id) => Prisma.sql`${id}::uuid`))})`
+    : Prisma.sql`GROUPING(r.agent_id)=1`;
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const week = new Date(today.getTime() - 6 * 86400000),
+    prior = new Date(week.getTime() - 7 * 86400000),
+    now = new Date();
+  const days = Array.from(
+    { length: 7 },
+    (_, i) => new Date(week.getTime() + i * 86400000),
+  );
+  const dailyColumns = days.flatMap((start, i) => {
+    const end = new Date(start.getTime() + 86400000);
+    return [
+      Prisma.sql`count(*) FILTER (WHERE r.created_at>=${start} AND r.created_at<${end})::int AS ${Prisma.raw(`"e${i}"`)}`,
+      Prisma.sql`count(*) FILTER (WHERE r.status='Completed' AND r.ended_at>=${start} AND r.ended_at<${end})::int AS ${Prisma.raw(`"c${i}"`)}`,
+    ];
+  });
+  type Counts = {
+    agent_id: string | null;
+    [key: string]: number | string | null;
+  };
+  const configured = await tx.agent.groupBy({
+    by: ["applicationId", "status"],
+    where: { application: scope(a, q) },
+    _count: true,
+  });
+  const runs = await tx.$queryRaw<Counts[]>(Prisma.sql`
+    SELECT r.agent_id,
+      count(*)::int AS submitted,
+      count(*) FILTER (WHERE p.version>0)::int AS prompt,
+      count(*) FILTER (WHERE r.status='Completed')::int AS completed,
+      count(*) FILTER (WHERE r.policy_compliant=true)::int AS compliant,
+      count(*) FILTER (WHERE r.status='Completed' AND r.policy_compliant=true)::int AS policy,
+      count(*) FILTER (WHERE r.status='Completed' AND cr.run_id IS NOT NULL)::int AS critic,
+      count(*) FILTER (WHERE r.created_at>=${today})::int AS today,
+      count(*) FILTER (WHERE r.created_at>=${week})::int AS weekly,
+      count(*) FILTER (WHERE r.status='Completed' AND r.ended_at>=${today})::int AS tasks,
+      COALESCE(sum(cf.n),0)::int AS findings, ${Prisma.join(dailyColumns)}
+    FROM agent_runs r JOIN prompt_versions p ON p.id=r.prompt_version_id
+    LEFT JOIN agent_critic_runs cr ON cr.run_id=r.id
+    LEFT JOIN (SELECT run_id,count(*) AS n FROM critic_findings GROUP BY run_id) cf ON cf.run_id=r.id
+    WHERE ${visible} ${cohort}
+    GROUP BY GROUPING SETS ((r.agent_id),()) HAVING ${having}`);
+  const recs = await tx.$queryRaw<Counts[]>(Prisma.sql`
+    SELECT r.agent_id,
+      count(*) FILTER (WHERE rec.status IN ('Review','Escalated'))::int AS queue,
+      count(*) FILTER (WHERE rec.proposal->'discovery'='true'::jsonb)::int AS discoveries,
+      count(*) FILTER (WHERE r.status='Completed')::int AS adoption_total,
+      count(*) FILTER (WHERE r.status='Completed' AND rec.status='Accepted')::int AS adopted,
+      count(*) FILTER (WHERE rec.status IN ('Accepted','Rejected') AND rec.reviewed_at>=${week} AND rec.reviewed_at<${now})::int AS decisions,
+      count(*) FILTER (WHERE rec.status='Accepted' AND rec.reviewed_at>=${week} AND rec.reviewed_at<${now})::int AS accepted,
+      count(*) FILTER (WHERE rec.status IN ('Accepted','Rejected') AND rec.reviewed_at>=${prior} AND rec.reviewed_at<${week})::int AS prior_decisions,
+      count(*) FILTER (WHERE rec.status='Accepted' AND rec.reviewed_at>=${prior} AND rec.reviewed_at<${week})::int AS prior_accepted
+    FROM recommendations rec JOIN agent_runs r ON r.id=rec.run_id
+    WHERE ${visible} ${cohort}
+    GROUP BY GROUPING SETS ((r.agent_id),()) HAVING ${having}`);
+  /** Project counts into the existing public metric contract. */
+  function project(id: string | null, applicationId?: string) {
+    const run = runs.find((x) => x.agent_id === id),
+      rec = recs.find((x) => x.agent_id === id);
+    const n = (row: Counts | undefined, key: string) => Number(row?.[key] ?? 0);
+    const ratio = (numerator: number, denominator: number) => ({
+      value: denominator ? (numerator / denominator) * 100 : null,
+      numerator,
+      denominator,
+    });
+    const accuracy = ratio(n(rec, "accepted"), n(rec, "decisions")),
+      previous = ratio(n(rec, "prior_accepted"), n(rec, "prior_decisions"));
+    const config = configured.filter(
+      (x) => !applicationId || x.applicationId === applicationId,
+    );
+    const compliance = (key: string, formula: string) => ({
+      ...ratio(
+        n(run, key),
+        n(run, key === "prompt" ? "submitted" : "completed"),
+      ),
+      formula,
+      provenance:
+        "Persisted AgentRun and AgentCriticRun; current scoped lifetime cohort",
+    });
+    return {
+      configured: config.reduce((sum, x) => sum + x._count, 0),
+      active: config
+        .filter((x) => x.status === "Active")
+        .reduce((sum, x) => sum + x._count, 0),
+      executionsToday: n(run, "today"),
+      executionsWeekly: n(run, "weekly"),
+      tasksCompletedToday: n(run, "tasks"),
+      queueDepth: n(rec, "queue"),
+      criticFindings: n(run, "findings"),
+      autonomousTestDiscoveries: n(rec, "discoveries"),
+      accuracy,
+      trend: {
+        previous: previous.value,
+        delta:
+          accuracy.value !== null && previous.value !== null
+            ? accuracy.value - previous.value
+            : null,
+      },
+      recommendationAdoption: {
+        ...ratio(n(rec, "adopted"), n(rec, "adoption_total")),
+        formula: "acceptedRecommendations/completedRecommendations",
+        provenance: "Persisted scoped lifetime recommendations",
+      },
+      promptPolicyCompliance: n(run, "compliant"),
+      daily: days.map((date, i) => ({
+        date: date.toISOString().slice(0, 10),
+        executions: n(run, `e${i}`),
+        completed: n(run, `c${i}`),
+      })),
+      compliance: {
+        prompt: compliance("prompt", "versionedPromptRuns/submittedRuns"),
+        policy: compliance("policy", "compliantCompletedRuns/completedRuns"),
+        critic: compliance(
+          "critic",
+          "separatelyCritiquedCompletedRuns/completedRuns",
+        ),
+      },
+      context:
+        "SIMULATED. Accuracy = accepted / (accepted + rejected) in current UTC seven-day window; uncalibrated human acceptance, not model correctness. Discoveries count unreviewed deterministic synthetic proposals, not browser exploration. Adoption uses accepted / all completed recommendations; acceptance uses accepted / final human decisions.",
+    };
+  }
+  return {
+    metrics: project(null),
+    byAgent: new Map(
+      page.map((row) => [row.id, project(row.id, row.applicationId)]),
+    ),
+  };
+}
+/** Read scoped aggregate metrics without issuing one query per metric. */
 export async function metrics(
   tx: Transaction,
   a: Actor,
   q: Partial<ReturnType<typeof s.filters.parse>> = {},
 ) {
-  const app = scope(a, q),
-    where = { application: app, ...(q.agentId ? { agentId: q.agentId } : {}) };
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  const week = new Date(today.getTime() - 6 * 86400000),
-    prior = new Date(week.getTime() - 7 * 86400000);
-  const accuracy = async (start: Date, end: Date) => {
-    const w = {
-      run: where,
-      reviewedAt: { gte: start, lt: end },
-      status: { in: ["Accepted", "Rejected"] },
-    };
-    const denominator = await tx.recommendation.count({ where: w });
-    const numerator = await tx.recommendation.count({
-      where: { ...w, status: "Accepted" },
-    });
-    return {
-      value: denominator ? (numerator / denominator) * 100 : null,
-      numerator,
-      denominator,
-    };
-  };
-  const now = new Date(),
-    current = await accuracy(week, now),
-    previous = await accuracy(prior, week);
-  return {
-    configured: await tx.agent.count({ where: { application: app } }),
-    active: await tx.agent.count({
-      where: { application: app, status: "Active" },
-    }),
-    executionsToday: await tx.agentRun.count({
-      where: { ...where, createdAt: { gte: today } },
-    }),
-    executionsWeekly: await tx.agentRun.count({
-      where: { ...where, createdAt: { gte: week } },
-    }),
-    tasksCompletedToday: await tx.agentRun.count({
-      where: { ...where, status: "Completed", endedAt: { gte: today } },
-    }),
-    queueDepth: await tx.recommendation.count({
-      where: { run: where, status: { in: ["Review", "Escalated"] } },
-    }),
-    criticFindings: await tx.criticFinding.count({ where: { run: where } }),
-    autonomousTestDiscoveries: await tx.recommendation.count({
-      where: { run: where, proposal: { path: ["discovery"], equals: true } },
-    }),
-    accuracy: current,
-    trend: {
-      previous: previous.value,
-      delta:
-        current.value !== null && previous.value !== null
-          ? current.value - previous.value
-          : null,
-    },
-    recommendationAdoption: await adoptionRatio(tx, where),
-    promptPolicyCompliance: await tx.agentRun.count({
-      where: { ...where, policyCompliant: true },
-    }),
-    daily: await Promise.all(
-      Array.from({ length: 7 }, async (_, i) => {
-        const start = new Date(week.getTime() + i * 86400000),
-          end = new Date(start.getTime() + 86400000);
-        return {
-          date: start.toISOString().slice(0, 10),
-          executions: await tx.agentRun.count({
-            where: { ...where, createdAt: { gte: start, lt: end } },
-          }),
-          completed: await tx.agentRun.count({
-            where: {
-              ...where,
-              status: "Completed",
-              endedAt: { gte: start, lt: end },
-            },
-          }),
-        };
-      }),
-    ),
-    compliance: {
-      prompt: await complianceRatio(tx, where, "prompt"),
-      policy: await complianceRatio(tx, where, "policy"),
-      critic: await complianceRatio(tx, where, "critic"),
-    },
-    context:
-      "SIMULATED. Accuracy = accepted / (accepted + rejected) in current UTC seven-day window; uncalibrated human acceptance, not model correctness. Discoveries count unreviewed deterministic synthetic proposals, not browser exploration. Adoption uses accepted / all completed recommendations; acceptance uses accepted / final human decisions.",
-  };
+  return (await catalogMetrics(tx, a, q)).metrics;
 }
 /** Insert configuration, prompt and leased run rows through named repository operations. */
 export const insertAgent = (
@@ -593,7 +677,10 @@ export async function applyDraft(
   });
   if (!requirement || requirement.version !== candidate.requirementVersion)
     throw new AppError(409, "STALE_EVIDENCE", "Candidate requirement changed");
-  await assertTestPolicy(tx, {type: "ManualTestCase", testingType: "Functional"});
+  await assertTestPolicy(tx, {
+    type: "ManualTestCase",
+    testingType: "Functional",
+  });
   const test = await tx.testCase.create({
     data: {
       code: `AI-${run.id}`,
@@ -673,65 +760,6 @@ export async function fence(tx: Transaction, job: AgentRun) {
     row.leaseUntil.getTime() <= Date.now()
   )
     throw new AppError(409, "LEASE_LOST", "Worker lease lost");
-}
-
-/** Calculate explicit provenance for independent compliance denominators. */
-async function complianceRatio(
-  tx: Transaction,
-  where: Prisma.AgentRunWhereInput,
-  kind: string,
-) {
-  const denominator = await tx.agentRun.count({
-    where: kind === "prompt" ? where : { ...where, status: "Completed" },
-  });
-  const numerator =
-    kind === "prompt"
-      ? await tx.agentRun.count({
-          where: { ...where, promptVersion: { version: { gt: 0 } } },
-        })
-      : kind === "policy"
-        ? await tx.agentRun.count({
-            where: { ...where, status: "Completed", policyCompliant: true },
-          })
-        : await tx.agentRun.count({
-            where: {
-              ...where,
-              status: "Completed",
-              criticRun: { isNot: null },
-            },
-          });
-  return {
-    value: denominator ? (100 * numerator) / denominator : null,
-    numerator,
-    denominator,
-    formula:
-      kind === "prompt"
-        ? "versionedPromptRuns/submittedRuns"
-        : kind === "policy"
-          ? "compliantCompletedRuns/completedRuns"
-          : "separatelyCritiquedCompletedRuns/completedRuns",
-    provenance:
-      "Persisted AgentRun and AgentCriticRun; current scoped lifetime cohort",
-  };
-}
-/** Measure adoption without conflating unreviewed proposals with final-decision acceptance. */
-async function adoptionRatio(
-  tx: Transaction,
-  where: Prisma.AgentRunWhereInput,
-) {
-  const denominator = await tx.recommendation.count({
-      where: { run: { ...where, status: "Completed" } },
-    }),
-    numerator = await tx.recommendation.count({
-      where: { run: { ...where, status: "Completed" }, status: "Accepted" },
-    });
-  return {
-    value: denominator ? (100 * numerator) / denominator : null,
-    numerator,
-    denominator,
-    formula: "acceptedRecommendations/completedRecommendations",
-    provenance: "Persisted scoped lifetime recommendations",
-  };
 }
 
 /** Require all original analysis source grants before exposing retained mixed-source evidence.

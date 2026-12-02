@@ -705,8 +705,16 @@ export default function DemandPage() {
     <Shell>
       <main id="main" className="page demand-page">
         <h1>{client.views[view] ?? "Demand Management"}</h1>
-        <InventoryExport category="demand-capacity" inventoryKind="demand" params={params} />
-        <nav aria-label="Demand views" className="demand-nav">
+        <InventoryExport
+          category="demand-capacity"
+          inventoryKind="demand"
+          params={params}
+        />
+        <nav
+          aria-label="Demand views"
+          className="demand-nav page-view-nav"
+          tabIndex={0}
+        >
           {Object.entries(client.views).map(([value, label]) => {
             const next = new URLSearchParams(params);
             next.set("view", value);
@@ -723,155 +731,8 @@ export default function DemandPage() {
             );
           })}
         </nav>
-        <section className="filters">
-          <label>
-            Global demand search
-            <input
-              value={params.get("q") ?? ""}
-              onChange={(e) => update("q", e.target.value)}
-            />
-          </label>
-          <label>
-            Segment
-            <select
-              value={params.get("segmentId") ?? ""}
-              onChange={(e) => update("segmentId", e.target.value)}
-            >
-              <option value="">All authorized</option>
-              {inventory?.choices.portfolios.map((p) => (
-                <option key={p.id} value={p.segmentId}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Portfolio
-            <select
-              value={params.get("portfolioId") ?? ""}
-              onChange={(e) => update("portfolioId", e.target.value)}
-            >
-              <option value="">All authorized</option>
-              {inventory?.choices.portfolios.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {[
-            [
-              "applicationId",
-              "Application",
-              inventory?.choices.applications ?? [],
-            ],
-            ["ownerId", "Owner", inventory?.choices.owners ?? []],
-            ["requestType", "Request type", client.types],
-            ["riskLevel", "Risk level", ["High", "Medium", "Low"]],
-            ["resourceSource", "Resource source", ["Employee", "Fieldglass"]],
-            [
-              "sort",
-              "Sort by",
-              [
-                "createdAt",
-                "targetGoLiveDate",
-                "initiativeName",
-                "estimatedFte",
-              ],
-            ],
-            ["direction", "Sort direction", ["asc", "desc"]],
-          ].map(([name, label, options]) => (
-            <label key={name}>
-              {label}
-              <select
-                value={params.get(name) ?? ""}
-                onChange={(e) => update(name, e.target.value)}
-              >
-                <option value="">Default / all authorized</option>
-                {options.map((x) => (
-                  <option key={x.id ?? x} value={x.id ?? x}>
-                    {x.name ?? x}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <label>
-            Status
-            <select
-              value={params.get("status") ?? ""}
-              onChange={(e) => update("status", e.target.value)}
-            >
-              <option value="">Context default</option>
-              {statuses.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Date range
-            <select
-              defaultValue="30"
-              onChange={(e) => {
-                const next = new URLSearchParams(params);
-                if (e.target.value !== "custom") {
-                  next.set(
-                    "from",
-                    new Date(
-                      Date.now() - Number(e.target.value) * 86400000,
-                    ).toISOString(),
-                  );
-                  next.set("to", new Date().toISOString());
-                }
-                setParams(next);
-              }}
-            >
-              {[7, 30, 60, 90].map((x) => (
-                <option key={x} value={x}>
-                  Last {x} Days
-                </option>
-              ))}
-              <option value="custom">Custom range</option>
-            </select>
-          </label>
-          {["from", "to"].map((name) => (
-            <label key={name}>
-              {name === "from" ? "From date" : "To date"}
-              <input
-                type="date"
-                value={params.get(name)?.slice(0, 10) ?? ""}
-                onChange={(e) =>
-                  update(
-                    name,
-                    e.target.value
-                      ? new Date(
-                          e.target.value +
-                            (name === "to"
-                              ? "T23:59:59.999Z"
-                              : "T00:00:00.000Z"),
-                        ).toISOString()
-                      : "",
-                  )
-                }
-              />
-            </label>
-          ))}
-          <Button onClick={() => setTick((x) => x + 1)} disabled={busy}>
-            Reload current data
-          </Button>
-        </section>
-        {error && (
-          <p role="alert">
-            {error}{" "}
-            <Button onClick={() => setTick((x) => x + 1)}>
-              Reload after conflict / retry
-            </Button>
-          </p>
-        )}
-        {notice && <p role="status">{notice}</p>}
-        {busy && <p role="status">Loading demand…</p>}
         {summary && ["home", "insights"].includes(view) && (
-          <>
+          <section aria-label="Demand at a glance" className="page-scorecard">
             <h2>Next 90 days</h2>
             <div className="demand-metrics">
               <section className="card">
@@ -888,6 +749,172 @@ export default function DemandPage() {
                 <strong>{summary.atRisk.length}</strong>
               </section>
             </div>
+          </section>
+        )}
+        <section className="page-filters" aria-label="Demand filters">
+          <div className="page-primary-filters">
+            <label>
+              Global demand search
+              <input
+                value={params.get("q") ?? ""}
+                onChange={(e) => update("q", e.target.value)}
+              />
+            </label>
+            <label>
+              Segment
+              <select
+                value={params.get("segmentId") ?? ""}
+                onChange={(e) => update("segmentId", e.target.value)}
+              >
+                <option value="">All authorized</option>
+                {inventory?.choices.portfolios.map((p) => (
+                  <option key={p.id} value={p.segmentId}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <details className="page-advanced-filters">
+            <summary>Advanced filters · Details</summary>
+            <div className="page-filter-grid">
+              <label>
+                Portfolio
+                <select
+                  value={params.get("portfolioId") ?? ""}
+                  onChange={(e) => update("portfolioId", e.target.value)}
+                >
+                  <option value="">All authorized</option>
+                  {inventory?.choices.portfolios.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {[
+                [
+                  "applicationId",
+                  "Application",
+                  inventory?.choices.applications ?? [],
+                ],
+                ["ownerId", "Owner", inventory?.choices.owners ?? []],
+                ["requestType", "Request type", client.types],
+                ["riskLevel", "Risk level", ["High", "Medium", "Low"]],
+                [
+                  "resourceSource",
+                  "Resource source",
+                  ["Employee", "Fieldglass"],
+                ],
+                [
+                  "sort",
+                  "Sort by",
+                  [
+                    "createdAt",
+                    "targetGoLiveDate",
+                    "initiativeName",
+                    "estimatedFte",
+                  ],
+                ],
+                ["direction", "Sort direction", ["asc", "desc"]],
+              ].map(([name, label, options]) => (
+                <label key={name}>
+                  {label}
+                  <select
+                    value={params.get(name) ?? ""}
+                    onChange={(e) => update(name, e.target.value)}
+                  >
+                    <option value="">Default / all authorized</option>
+                    {options.map((x) => (
+                      <option key={x.id ?? x} value={x.id ?? x}>
+                        {x.name ?? x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <label>
+                Status
+                <select
+                  value={params.get("status") ?? ""}
+                  onChange={(e) => update("status", e.target.value)}
+                >
+                  <option value="">Context default</option>
+                  {statuses.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Date range
+                <select
+                  defaultValue="30"
+                  onChange={(e) => {
+                    const next = new URLSearchParams(params);
+                    if (e.target.value !== "custom") {
+                      next.set(
+                        "from",
+                        new Date(
+                          Date.now() - Number(e.target.value) * 86400000,
+                        ).toISOString(),
+                      );
+                      next.set("to", new Date().toISOString());
+                    }
+                    setParams(next);
+                  }}
+                >
+                  {[7, 30, 60, 90].map((x) => (
+                    <option key={x} value={x}>
+                      Last {x} Days
+                    </option>
+                  ))}
+                  <option value="custom">Custom range</option>
+                </select>
+              </label>
+              {["from", "to"].map((name) => (
+                <label key={name}>
+                  {name === "from" ? "From date" : "To date"}
+                  <input
+                    type="date"
+                    value={params.get(name)?.slice(0, 10) ?? ""}
+                    onChange={(e) =>
+                      update(
+                        name,
+                        e.target.value
+                          ? new Date(
+                              e.target.value +
+                                (name === "to"
+                                  ? "T23:59:59.999Z"
+                                  : "T00:00:00.000Z"),
+                            ).toISOString()
+                          : "",
+                      )
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+          <Button
+            variant="secondary"
+            onClick={() => setTick((x) => x + 1)}
+            disabled={busy}
+          >
+            Reload current data
+          </Button>
+        </section>
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            <Button onClick={() => setTick((x) => x + 1)}>
+              Reload after conflict / retry
+            </Button>
+          </p>
+        )}
+        {notice && <p role="status">{notice}</p>}
+        {busy && <p role="status">Loading demand…</p>}
+        {summary && ["home", "insights"].includes(view) && (
+          <>
             <section className="card">
               <h2>Demand pipeline</h2>
               <Pipeline

@@ -1,0 +1,104 @@
+# Local development only. From repository root:
+# docker compose --env-file backend/.env config
+# The parent/operator owns build and startup. No root .env is used.
+# Host DATABASE_URL is deliberately replaced: bootstrap needs a maintenance
+# connection to Compose db/postgres, then selects DB_NAME for Prisma.
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql://${COMPOSE_DB_USER:-postgres}:${COMPOSE_DB_PASSWORD:-postgres}@db:5432/postgres
+  DB_NAME: ${DB_NAME:?Set DB_NAME in backend/.env}
+  TEST_DB_NAME: ${TEST_DB_NAME:?Set TEST_DB_NAME in backend/.env}
+  PORT: "3001"
+  NODE_ENV: ${NODE_ENV:?Set NODE_ENV in backend/.env}
+  CORS_ORIGINS: ${COMPOSE_CORS_ORIGINS:-http://localhost,http://127.0.0.1}
+  COOKIE_SECURE: ${COOKIE_SECURE:?Set COOKIE_SECURE in backend/.env}
+  SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:?Set SESSION_TTL_SECONDS in backend/.env}
+  DEV_PASSWORD: ${DEV_PASSWORD:?Set DEV_PASSWORD in backend/.env}
+  SEED_ON_STARTUP: ${SEED_ON_STARTUP:?Set SEED_ON_STARTUP in backend/.env}
+  AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:?Set AUTH_RATE_LIMIT in backend/.env}
+  WORKER_POLL_MS: ${WORKER_POLL_MS:-1000}
+  JOB_LEASE_MS: ${JOB_LEASE_MS:-60000}
+  JOB_RETRY_MS: ${JOB_RETRY_MS:-1000}
+  JOB_MAX_ATTEMPTS: ${JOB_MAX_ATTEMPTS:-3}
+  EVIDENCE_HOSTS: ${EVIDENCE_HOSTS:-simulation.example}
+  EXPORT_STORAGE_DIR: /app/private-exports
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE: /api/v1
+    ports:
+      - "${COMPOSE_FRONTEND_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    image: eqip-backend:local
+    build:
+      context: ./backend
+    environment: *app-environment
+    volumes:
+      - private-exports:/app/private-exports
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Listening means API migrations and optional synthetic seeding finished.
+      # Liveness itself is dependency-free; do not gate worker on /api/ready.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  worker:
+    image: eqip-backend:local
+    command: ["node", "dist/worker.js"]
+    environment: *app-environment
+    volumes:
+      - private-exports:/app/private-exports
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # /api/ready queries PostgreSQL and the real persisted Running heartbeat.
+      test: ["CMD", "node", "-e", "fetch('http://backend:3001/api/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${COMPOSE_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${COMPOSE_DB_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  private-exports:

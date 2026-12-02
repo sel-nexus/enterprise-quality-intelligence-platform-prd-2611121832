@@ -5,35 +5,77 @@ import { Actor } from "../../types/contracts";
 import { can } from "../identity/service";
 import { AppError } from "../../middleware/errors";
 import { Filters } from "./schema";
-import {
-  sessionActor,
-  currentActor,
-  transaction as mutationTransaction,
-} from "../governance/repository";
+import { sessionActor, currentActor } from "../governance/repository";
 import { intelligenceSummary } from "../governance/service";
 import { recursiveFindings } from "../environments/service";
 import * as environments from "../environments/repository";
-export { sessionActor, mutationTransaction };
+export { sessionActor };
 export type Transaction = Prisma.TransactionClient;
-/** Commit an atomic mutation and normalize database conflicts. */
-export async function transaction<T>(work: (tx: Transaction) => Promise<T>) {
-  try {
-    return await db.$transaction(work, {
-      isolationLevel: "RepeatableRead",
-      timeout: 30000,
-    });
-  } catch (e) {
-    if (
-      e instanceof Prisma.PrismaClientKnownRequestError &&
-      ["P2002", "P2025", "P2034", "P2003"].includes(e.code)
-    )
-      throw new AppError(
-        409,
-        "CONFLICT",
-        "Duplicate or stale change. Reload and retry.",
-      );
-    throw e;
+/** Recognize only database errors that guarantee the entire transaction aborted. */
+export function retryableConflict(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === "P2034" ||
+      (error.code === "P2010" &&
+        ["40001", "40P01"].includes(String(error.meta?.code))))
+  );
+}
+/** Retry complete aborted transactions with a fresh snapshot, never individual writes.
+ * Notes: Four attempts retain the requested isolation. Callbacks must keep all
+ * effects inside the transaction; exhausted conflicts remain visible as 409.
+ */
+async function runTransaction<T>(
+  work: (tx: Transaction) => Promise<T>,
+  isolationLevel: Prisma.TransactionIsolationLevel,
+  timeout: number,
+) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await db.$transaction(work, { isolationLevel, timeout });
+    } catch (error) {
+      const retryable = retryableConflict(error);
+      if (retryable && attempt < 3) {
+        await new Promise((resolve) =>
+          setTimeout(
+            resolve,
+            25 * 2 ** attempt + Math.floor(Math.random() * 25),
+          ),
+        );
+        continue;
+      }
+      if (
+        retryable ||
+        (error instanceof Prisma.PrismaClientKnownRequestError &&
+          ["P2002", "P2025", "P2003"].includes(error.code))
+      )
+        throw new AppError(
+          409,
+          "CONFLICT",
+          "Duplicate or stale change. Reload and retry.",
+        );
+      throw error;
+    }
   }
+}
+/** Read one consistent cohort, including live providers that lock session rows. */
+export function transaction<T>(work: (tx: Transaction) => Promise<T>) {
+  return runTransaction(work, "RepeatableRead", 30000);
+}
+/** Commit configuration, observations and audit under the original mapping lock. */
+export function mutationTransaction<T>(
+  work: (tx: Transaction) => Promise<T>,
+  actor?: Actor,
+) {
+  return runTransaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(9009)`;
+      const result = await work(tx);
+      if (actor) await sessionActor(tx, actor);
+      return result;
+    },
+    "Serializable",
+    15000,
+  );
 }
 /** Apply intelligence grants before any counts or reference projections. */
 export function scope(a: Actor): Prisma.ApplicationWhereInput {

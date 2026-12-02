@@ -329,9 +329,11 @@ export function pendingEvent(tx: Transaction) {
     { id: string }[]
   >`SELECT id FROM notification_events WHERE processed_at IS NULL ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1`;
 }
-/** Read owned visible rows with all counts and paging performed in SQL. */
+/** Read one statement snapshot without retaining an interactive transaction or row locks.
+ * Notes: Session validation remains at the HTTP boundary. Both counts apply source
+ * visibility; the badge intentionally ignores list filters. Only page rows leave SQL.
+ */
 export async function notifications(
-  tx: Transaction,
   a: Actor,
   q: ReturnType<typeof s.notificationFilters.parse>,
 ) {
@@ -342,44 +344,87 @@ export async function notifications(
         .map((x) => x.resource),
     ),
   ];
-  const visibility: Prisma.NotificationWhereInput = resources.length
-    ? {
-        OR: resources.map((resource) => ({
-          resource,
-          ...(scope(a, resource) as Prisma.NotificationWhereInput),
-        })),
-      }
-    : { id: { in: [] } };
-  const where: Prisma.NotificationWhereInput = {
-    AND: [
-      visibility,
-      {
-        userId: a.userId,
-        ...(q.segmentId ? { segmentId: q.segmentId } : {}),
-        ...(q.applicationId ? { applicationId: q.applicationId } : {}),
-        ...(q.channel ? { channel: q.channel } : {}),
-        ...(q.trigger ? { trigger: q.trigger } : {}),
-        ...(q.unread
-          ? { readAt: q.unread === "true" ? null : { not: null } }
-          : {}),
-      },
-    ],
-  };
+  const grants = resources.map((resource) => {
+    if (
+      a.platformAdmin &&
+      a.permissions.some(
+        (p) => p.resource === resource && p.permission === "View",
+      )
+    )
+      return Prisma.sql`resource = ${resource}`;
+    const assignments = a.scopes
+      .filter((x) =>
+        can(a, resource, "View", x.segmentId, x.applicationId ?? undefined),
+      )
+      .map(
+        (x) =>
+          Prisma.sql`(segment_id = ${x.segmentId}::uuid ${
+            x.applicationId
+              ? Prisma.sql`AND application_id = ${x.applicationId}::uuid`
+              : Prisma.empty
+          })`,
+      );
+    return Prisma.sql`(resource = ${resource} AND (${
+      assignments.length ? Prisma.join(assignments, " OR ") : Prisma.sql`FALSE`
+    }))`;
+  });
+  const visibility = grants.length
+    ? Prisma.join(grants, " OR ")
+    : Prisma.sql`FALSE`;
+  const filters = [Prisma.sql`TRUE`];
+  if (q.segmentId) filters.push(Prisma.sql`segment_id = ${q.segmentId}::uuid`);
+  if (q.applicationId)
+    filters.push(Prisma.sql`application_id = ${q.applicationId}::uuid`);
+  if (q.channel) filters.push(Prisma.sql`channel = ${q.channel}`);
+  if (q.trigger) filters.push(Prisma.sql`trigger = ${q.trigger}`);
+  if (q.unread)
+    filters.push(
+      q.unread === "true"
+        ? Prisma.sql`read_at IS NULL`
+        : Prisma.sql`read_at IS NOT NULL`,
+    );
+  const filtered = Prisma.join(filters, " AND ");
+  // Identifiers and direction come only from these validated allowlists, never raw input.
+  const column = {
+    createdAt: Prisma.sql`created_at`,
+    trigger: Prisma.sql`trigger`,
+    channel: Prisma.sql`channel`,
+  }[q.sort];
+  const direction = q.direction === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+  const rows = await db.$queryRaw<
+    (import("@prisma/client").Notification & {
+      total: bigint;
+      unreadCount: bigint;
+      ordinal: bigint;
+    })[]
+  >(Prisma.sql`
+    WITH visible AS NOT MATERIALIZED (
+      SELECT * FROM notifications WHERE user_id = ${a.userId}::uuid AND (${visibility})
+    ), counts AS (
+      SELECT count(*) FILTER (WHERE ${filtered}) AS total,
+        count(*) FILTER (WHERE channel = 'InApp' AND read_at IS NULL) AS "unreadCount"
+      FROM visible
+    ), page AS (
+      SELECT id, user_id AS "userId", event_id AS "eventId", segment_id AS "segmentId",
+        application_id AS "applicationId", resource, trigger, channel,
+        delivery_status AS "deliveryStatus", simulated, read_at AS "readAt", version,
+        created_at AS "createdAt", message, template_version AS "templateVersion",
+        row_number() OVER (ORDER BY ${column} ${direction}, id ASC) AS ordinal
+      FROM visible WHERE ${filtered}
+      ORDER BY ${column} ${direction}, id ASC
+      LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}
+    )
+    SELECT page.*, counts.total, counts."unreadCount" FROM counts
+    LEFT JOIN page ON TRUE ORDER BY page.ordinal
+  `);
   return {
-    items: await tx.notification.findMany({
-      where,
-      orderBy: [{ [q.sort]: q.direction }, { id: "asc" }],
-      skip: (q.page - 1) * q.pageSize,
-      take: q.pageSize,
-    }),
-    total: await tx.notification.count({ where }),
+    items: rows
+      .filter((x) => x.id !== null)
+      .map(({ total, unreadCount, ordinal, ...item }) => item),
+    total: Number(rows[0].total),
+    unreadCount: Number(rows[0].unreadCount),
     page: q.page,
     pageSize: q.pageSize,
-    unreadCount: await tx.notification.count({
-      where: {
-        AND: [visibility, { userId: a.userId, channel: "InApp", readAt: null }],
-      },
-    }),
   };
 }
 /** Claim only pending outbox rows; no high-water mark can skip a late commit. */

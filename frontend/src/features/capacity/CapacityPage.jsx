@@ -366,358 +366,369 @@ export default function CapacityPage() {
   if (!session) return <Navigate to="/login" replace />;
   return (
     <Shell>
-      <h1>Capacity and scenarios</h1>
-        <InventoryExport category="demand-capacity" inventoryKind="capacity" params={params} />
-      <p>Actual FTE ledger · Simulated forecasting · Human decisions only</p>
-      <Link to="/integrations">Simulate Workday or Fieldglass sync</Link>
-      <div className="filters">
-        {["segmentId", "applicationId", "portfolioId", "squadId"].map((k) => {
-          const options = {
-            segmentId: references.segments ?? [],
-            applicationId: references.applications ?? [],
-            portfolioId: portfolios,
-            squadId: teams,
-          }[k];
-          return (
-            <label className="field" key={k}>
-              {k}
-              <select
-                aria-label={`Filter ${k}`}
-                value={params.get(k) ?? ""}
-                onChange={(e) => updateFilter(k, e.target.value)}
-              >
-                <option value="">All</option>
-                {options.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          );
-        })}
-        <label className="field">
-          Skill
-          <input
-            aria-label="Filter skill"
-            list="capacity-skills"
-            value={params.get("skill") ?? ""}
-            onChange={(e) => updateFilter("skill", e.target.value)}
-          />
-        </label>
-        <datalist id="capacity-skills">
-          {(references.skills ?? []).map((x) => (
-            <option key={x} value={x} />
-          ))}
-        </datalist>
-        {["from", "to"].map((k) => (
-          <label className="field" key={k}>
-            {k} UTC
+      <main id="main" className="page stack">
+        <h1>Capacity and scenarios</h1>
+        <InventoryExport
+          category="demand-capacity"
+          inventoryKind="capacity"
+          params={params}
+        />
+        <p>Actual FTE ledger · Simulated forecasting · Human decisions only</p>
+        <Link to="/integrations">Simulate Workday or Fieldglass sync</Link>
+        <div className="filters">
+          {["segmentId", "applicationId", "portfolioId", "squadId"].map((k) => {
+            const options = {
+              segmentId: references.segments ?? [],
+              applicationId: references.applications ?? [],
+              portfolioId: portfolios,
+              squadId: teams,
+            }[k];
+            return (
+              <label className="field" key={k}>
+                {k}
+                <select
+                  aria-label={`Filter ${k}`}
+                  value={params.get(k) ?? ""}
+                  onChange={(e) => updateFilter(k, e.target.value)}
+                >
+                  <option value="">All</option>
+                  {options.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+          <label className="field">
+            Skill
             <input
-              type="date"
-              aria-label={`Filter ${k}`}
-              value={params.get(k)?.slice(0, 10) ?? ""}
-              onChange={(e) =>
-                updateFilter(
-                  k,
-                  e.target.value ? `${e.target.value}T00:00:00.000Z` : "",
-                )
-              }
+              aria-label="Filter skill"
+              list="capacity-skills"
+              value={params.get("skill") ?? ""}
+              onChange={(e) => updateFilter("skill", e.target.value)}
             />
           </label>
-        ))}
-      </div>
-      {notice && <p role="status">{notice}</p>}
-      {busy && <p role="status">Loading capacity…</p>}
-      {error && (
-        <div role="alert">
-          <p>{error}</p>
-          <Button onClick={() => setRefresh((x) => x + 1)}>
-            Retry / reload
-          </Button>
+          <datalist id="capacity-skills">
+            {(references.skills ?? []).map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+          {["from", "to"].map((k) => (
+            <label className="field" key={k}>
+              {k} UTC
+              <input
+                type="date"
+                aria-label={`Filter ${k}`}
+                value={params.get(k)?.slice(0, 10) ?? ""}
+                onChange={(e) =>
+                  updateFilter(
+                    k,
+                    e.target.value ? `${e.target.value}T00:00:00.000Z` : "",
+                  )
+                }
+              />
+            </label>
+          ))}
         </div>
-      )}
-      {scenarioLoading && <p role="status">Loading saved scenario…</p>}
-      {scenarioError && (
-        <div role="alert">
-          <p>{scenarioError}</p>
-          <Button onClick={() => setRefresh((x) => x + 1)}>
-            Reload scenario
-          </Button>
-        </div>
-      )}
-      {data && (
-        <>
-          {canCreate && (
-            <section className="card">
-              <h2>Record actual capacity</h2>
-              <form onSubmit={saveActual}>
-                {["segmentId", "portfolioId", "squadId"].map((k) => (
-                  <Field
-                    key={k}
-                    label={`Actual ${k}`}
-                    value={actual[k]}
-                    options={
-                      k === "segmentId"
-                        ? (references.segments ?? [])
-                        : k === "portfolioId"
-                          ? portfolios.filter(
-                              (x) => x.segmentId === actual.segmentId,
-                            )
-                          : teams.filter(
-                              (x) => x.portfolioId === actual.portfolioId,
-                            )
-                    }
-                    onChange={(v) =>
-                      setActual((x) => ({
-                        ...x,
-                        [k]: v,
-                        ...(k === "segmentId"
-                          ? { portfolioId: "", squadId: "", applicationId: "" }
+        {notice && <p role="status">{notice}</p>}
+        {busy && <p role="status">Loading capacity…</p>}
+        {error && (
+          <div role="alert">
+            <p>{error}</p>
+            <Button onClick={() => setRefresh((x) => x + 1)}>
+              Retry / reload
+            </Button>
+          </div>
+        )}
+        {scenarioLoading && <p role="status">Loading saved scenario…</p>}
+        {scenarioError && (
+          <div role="alert">
+            <p>{scenarioError}</p>
+            <Button onClick={() => setRefresh((x) => x + 1)}>
+              Reload scenario
+            </Button>
+          </div>
+        )}
+        {data && (
+          <>
+            {canCreate && (
+              <section className="card">
+                <h2>Record actual capacity</h2>
+                <form onSubmit={saveActual}>
+                  {["segmentId", "portfolioId", "squadId"].map((k) => (
+                    <Field
+                      key={k}
+                      label={`Actual ${k}`}
+                      value={actual[k]}
+                      options={
+                        k === "segmentId"
+                          ? (references.segments ?? [])
                           : k === "portfolioId"
-                            ? { squadId: "" }
-                            : {}),
-                      }))
-                    }
-                  />
-                ))}
-                <label className="field">
-                  Actual application
-                  <select
-                    aria-label="Actual application"
-                    value={actual.applicationId}
-                    onChange={(e) =>
-                      setActual((x) => ({
-                        ...x,
-                        applicationId: e.target.value,
-                      }))
-                    }
-                  >
-                    <option value="">Segment capacity</option>
-                    {(references.applications ?? [])
-                      .filter((x) => x.segmentId === actual.segmentId)
-                      .map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                {[
-                  "skill",
-                  "availableFte",
-                  "committedFte",
-                  "periodStart",
-                  "periodEnd",
-                  "provenance",
-                ].map((k) => (
-                  <Field
-                    key={k}
-                    label={`Actual ${k}`}
-                    value={actual[k]}
-                    type={k.startsWith("period") ? "datetime-local" : "text"}
-                    onChange={(v) => setActual((x) => ({ ...x, [k]: v }))}
-                  />
-                ))}
-                <h3>Committed demand assignments</h3>
-                {assignments.map((x, i) => (
-                  <div key={i}>
-                    <Field
-                      label={`Assignment demand ${i + 1}`}
-                      value={x.demandId}
-                      options={(references.demands ?? []).filter(
-                        (d) =>
-                          d.portfolioId === actual.portfolioId &&
-                          d.applicationId === (actual.applicationId || null),
-                      )}
+                            ? portfolios.filter(
+                                (x) => x.segmentId === actual.segmentId,
+                              )
+                            : teams.filter(
+                                (x) => x.portfolioId === actual.portfolioId,
+                              )
+                      }
                       onChange={(v) =>
-                        setAssignments((xs) =>
-                          xs.map((x, j) =>
-                            i === j ? { ...x, demandId: v } : x,
-                          ),
-                        )
+                        setActual((x) => ({
+                          ...x,
+                          [k]: v,
+                          ...(k === "segmentId"
+                            ? {
+                                portfolioId: "",
+                                squadId: "",
+                                applicationId: "",
+                              }
+                            : k === "portfolioId"
+                              ? { squadId: "" }
+                              : {}),
+                        }))
                       }
                     />
-                    <Field
-                      label={`Assignment FTE ${i + 1}`}
-                      value={x.fte}
-                      onChange={(v) =>
-                        setAssignments((xs) =>
-                          xs.map((x, j) => (i === j ? { ...x, fte: v } : x)),
-                        )
-                      }
-                    />
-                    <Button
-                      type="button"
-                      onClick={() =>
-                        setAssignments((xs) => xs.filter((_, j) => j !== i))
+                  ))}
+                  <label className="field">
+                    Actual application
+                    <select
+                      aria-label="Actual application"
+                      value={actual.applicationId}
+                      onChange={(e) =>
+                        setActual((x) => ({
+                          ...x,
+                          applicationId: e.target.value,
+                        }))
                       }
                     >
-                      Remove assignment {i + 1}
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setAssignments((x) => [...x, { demandId: "", fte: "" }])
-                  }
-                >
-                  Add assignment
-                </Button>
-                <Button type="submit" disabled={busy}>
-                  Save actual capacity
-                </Button>
-              </form>
-            </section>
-          )}
-          <CapacityMetrics data={data.summary} />
-          <Forecast data={data.forecast} />
-          <section className="card">
-            <h2>Ranked portfolios</h2>
-            {data.summary.portfolios.map((p) => (
-              <p key={p.id}>
-                {p.name}: demand {p.demandFte}, available {p.availableFte}, gap{" "}
-                {p.shortageFte} FTE
-              </p>
-            ))}
-            <h2>Skill coverage</h2>
-            {data.summary.skills.map((x) => (
-              <p key={x.skill}>
-                {x.skill}: {x.fulfilledFte} / {x.requestedFte} FTE; shortage{" "}
-                {x.shortageFte}
-              </p>
-            ))}
-            <h2>At-risk initiatives</h2>
-            {data.summary.atRisk.map((x) => (
-              <p key={x.id}>
-                {x.initiativeName} · {x.riskLevel} · {x.reasonCodes.join(", ")}
-              </p>
-            ))}
-            <h2>AI advisory (simulation)</h2>
-            <p>{data.summary.recommendations.narrative}</p>
-            {data.summary.recommendations.items.map((x) => (
-              <p key={x}>{x}</p>
-            ))}
-          </section>
-          <section className="card">
-            <h2>What-if reallocation</h2>
-            <p>
-              Only uncommitted FTE in the same skill and period may move.
-              Actuals remain unchanged.
-            </p>
-            {canCreate && data.snapshots.items.length ? (
-              <form onSubmit={save}>
-                <Field
-                  label="Scenario name"
-                  value={proposal.name}
-                  onChange={(v) => change("name", v)}
-                />
-                <Field
-                  label="From snapshot"
-                  value={proposal.from}
-                  options={data.snapshots.items}
-                  onChange={(v) => {
-                    change("from", v);
-                    change("to", "");
-                  }}
-                />
-                <Field
-                  label="To snapshot"
-                  value={proposal.to}
-                  options={data.snapshots.items.filter((x) => {
-                    const from = data.snapshots.items.find(
-                      (x) => x.id === proposal.from,
-                    );
-                    return (
-                      from &&
-                      x.id !== from.id &&
-                      x.skill === from.skill &&
-                      x.periodStart === from.periodStart &&
-                      x.periodEnd === from.periodEnd
-                    );
-                  })}
-                  onChange={(v) => change("to", v)}
-                />
-                <Field
-                  label="Transfer FTE"
-                  value={proposal.fte}
-                  onChange={(v) => change("fte", v)}
-                />
-                <Field
-                  label="Decision rationale"
-                  value={proposal.reason}
-                  onChange={(v) => change("reason", v)}
-                />
-                <Button type="submit" disabled={busy}>
-                  Save scenario
-                </Button>
-              </form>
-            ) : (
-              <p>
-                {canCreate
-                  ? "No snapshots available for scenario planning."
-                  : "Read-only capacity access. Creation is unavailable."}
-              </p>
-            )}
-            <h3>Saved scenarios</h3>
-            {data.scenarios.items.map((x) => (
-              <Button
-                key={x.id}
-                onClick={() => {
-                  updateFilter("scenarioId", x.id);
-                }}
-              >
-                {x.name}
-              </Button>
-            ))}
-            {selected && (
-              <article>
-                <h3>{selected.name}</h3>
-                <p>
-                  {selected.reason} · Version {selected.version}
-                </p>
-                {canEdit && (
-                  <Button disabled={busy} onClick={evaluate}>
-                    Evaluate scenario
+                      <option value="">Segment capacity</option>
+                      {(references.applications ?? [])
+                        .filter((x) => x.segmentId === actual.segmentId)
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  {[
+                    "skill",
+                    "availableFte",
+                    "committedFte",
+                    "periodStart",
+                    "periodEnd",
+                    "provenance",
+                  ].map((k) => (
+                    <Field
+                      key={k}
+                      label={`Actual ${k}`}
+                      value={actual[k]}
+                      type={k.startsWith("period") ? "datetime-local" : "text"}
+                      onChange={(v) => setActual((x) => ({ ...x, [k]: v }))}
+                    />
+                  ))}
+                  <h3>Committed demand assignments</h3>
+                  {assignments.map((x, i) => (
+                    <div key={i}>
+                      <Field
+                        label={`Assignment demand ${i + 1}`}
+                        value={x.demandId}
+                        options={(references.demands ?? []).filter(
+                          (d) =>
+                            d.portfolioId === actual.portfolioId &&
+                            d.applicationId === (actual.applicationId || null),
+                        )}
+                        onChange={(v) =>
+                          setAssignments((xs) =>
+                            xs.map((x, j) =>
+                              i === j ? { ...x, demandId: v } : x,
+                            ),
+                          )
+                        }
+                      />
+                      <Field
+                        label={`Assignment FTE ${i + 1}`}
+                        value={x.fte}
+                        onChange={(v) =>
+                          setAssignments((xs) =>
+                            xs.map((x, j) => (i === j ? { ...x, fte: v } : x)),
+                          )
+                        }
+                      />
+                      <Button
+                        type="button"
+                        onClick={() =>
+                          setAssignments((xs) => xs.filter((_, j) => j !== i))
+                        }
+                      >
+                        Remove assignment {i + 1}
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      setAssignments((x) => [...x, { demandId: "", fte: "" }])
+                    }
+                  >
+                    Add assignment
                   </Button>
-                )}
-                {selected.evaluation && (
-                  <>
-                    <p role="status">
-                      Simulation evaluated. Actuals unchanged.
-                    </p>
-                    {selected.evaluation.before && (
-                      <>
-                        <h4>Before scenario</h4>
-                        <CapacityMetrics data={selected.evaluation.before} />
-                        <h4>After scenario</h4>
-                        <CapacityMetrics data={selected.evaluation.after} />
-                        {selected.evaluation.after.portfolios.map((x) => (
-                          <p key={x.id}>
-                            {x.name}: scenario shortage {x.shortageFte} FTE
-                          </p>
-                        ))}
-                        {selected.evaluation.after.skills.map((x) => (
-                          <p key={x.skill}>
-                            {x.skill}: scenario fulfilled {x.fulfilledFte},
-                            shortage {x.shortageFte} FTE
-                          </p>
-                        ))}
-                      </>
-                    )}
-                    {selected.evaluation.comparison.map((x) => (
-                      <p key={x.id}>
-                        {x.id.slice(0, 8)}: {x.beforeFte} → {x.afterFte} FTE
-                      </p>
-                    ))}
-                  </>
-                )}
-              </article>
+                  <Button type="submit" disabled={busy}>
+                    Save actual capacity
+                  </Button>
+                </form>
+              </section>
             )}
-          </section>
-        </>
-      )}
+            <CapacityMetrics data={data.summary} />
+            <Forecast data={data.forecast} />
+            <section className="card">
+              <h2>Ranked portfolios</h2>
+              {data.summary.portfolios.map((p) => (
+                <p key={p.id}>
+                  {p.name}: demand {p.demandFte}, available {p.availableFte},
+                  gap {p.shortageFte} FTE
+                </p>
+              ))}
+              <h2>Skill coverage</h2>
+              {data.summary.skills.map((x) => (
+                <p key={x.skill}>
+                  {x.skill}: {x.fulfilledFte} / {x.requestedFte} FTE; shortage{" "}
+                  {x.shortageFte}
+                </p>
+              ))}
+              <h2>At-risk initiatives</h2>
+              {data.summary.atRisk.map((x) => (
+                <p key={x.id}>
+                  {x.initiativeName} · {x.riskLevel} ·{" "}
+                  {x.reasonCodes.join(", ")}
+                </p>
+              ))}
+              <h2>AI advisory (simulation)</h2>
+              <p>{data.summary.recommendations.narrative}</p>
+              {data.summary.recommendations.items.map((x) => (
+                <p key={x}>{x}</p>
+              ))}
+            </section>
+            <section className="card">
+              <h2>What-if reallocation</h2>
+              <p>
+                Only uncommitted FTE in the same skill and period may move.
+                Actuals remain unchanged.
+              </p>
+              {canCreate && data.snapshots.items.length ? (
+                <form onSubmit={save}>
+                  <Field
+                    label="Scenario name"
+                    value={proposal.name}
+                    onChange={(v) => change("name", v)}
+                  />
+                  <Field
+                    label="From snapshot"
+                    value={proposal.from}
+                    options={data.snapshots.items}
+                    onChange={(v) => {
+                      change("from", v);
+                      change("to", "");
+                    }}
+                  />
+                  <Field
+                    label="To snapshot"
+                    value={proposal.to}
+                    options={data.snapshots.items.filter((x) => {
+                      const from = data.snapshots.items.find(
+                        (x) => x.id === proposal.from,
+                      );
+                      return (
+                        from &&
+                        x.id !== from.id &&
+                        x.skill === from.skill &&
+                        x.periodStart === from.periodStart &&
+                        x.periodEnd === from.periodEnd
+                      );
+                    })}
+                    onChange={(v) => change("to", v)}
+                  />
+                  <Field
+                    label="Transfer FTE"
+                    value={proposal.fte}
+                    onChange={(v) => change("fte", v)}
+                  />
+                  <Field
+                    label="Decision rationale"
+                    value={proposal.reason}
+                    onChange={(v) => change("reason", v)}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    Save scenario
+                  </Button>
+                </form>
+              ) : (
+                <p>
+                  {canCreate
+                    ? "No snapshots available for scenario planning."
+                    : "Read-only capacity access. Creation is unavailable."}
+                </p>
+              )}
+              <h3>Saved scenarios</h3>
+              {data.scenarios.items.map((x) => (
+                <Button
+                  key={x.id}
+                  onClick={() => {
+                    updateFilter("scenarioId", x.id);
+                  }}
+                >
+                  {x.name}
+                </Button>
+              ))}
+              {selected && (
+                <article>
+                  <h3>{selected.name}</h3>
+                  <p>
+                    {selected.reason} · Version {selected.version}
+                  </p>
+                  {canEdit && (
+                    <Button disabled={busy} onClick={evaluate}>
+                      Evaluate scenario
+                    </Button>
+                  )}
+                  {selected.evaluation && (
+                    <>
+                      <p role="status">
+                        Simulation evaluated. Actuals unchanged.
+                      </p>
+                      {selected.evaluation.before && (
+                        <>
+                          <h4>Before scenario</h4>
+                          <CapacityMetrics data={selected.evaluation.before} />
+                          <h4>After scenario</h4>
+                          <CapacityMetrics data={selected.evaluation.after} />
+                          {selected.evaluation.after.portfolios.map((x) => (
+                            <p key={x.id}>
+                              {x.name}: scenario shortage {x.shortageFte} FTE
+                            </p>
+                          ))}
+                          {selected.evaluation.after.skills.map((x) => (
+                            <p key={x.skill}>
+                              {x.skill}: scenario fulfilled {x.fulfilledFte},
+                              shortage {x.shortageFte} FTE
+                            </p>
+                          ))}
+                        </>
+                      )}
+                      {selected.evaluation.comparison.map((x) => (
+                        <p key={x.id}>
+                          {x.id.slice(0, 8)}: {x.beforeFte} → {x.afterFte} FTE
+                        </p>
+                      ))}
+                    </>
+                  )}
+                </article>
+              )}
+            </section>
+          </>
+        )}
+      </main>
     </Shell>
   );
 }

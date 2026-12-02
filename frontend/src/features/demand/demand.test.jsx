@@ -388,3 +388,63 @@ it("clears previously visible payload when a new scope is denied", async () => {
   await screen.findByRole("alert");
   expect(screen.queryByText("Claims demand")).not.toBeInTheDocument();
 });
+
+it("leads with demand KPIs and preserves every view and advanced URL filter", async () => {
+  mount("/demand?view=home&riskLevel=High");
+  const scorecard = await screen.findByRole("region", {
+    name: "Demand at a glance",
+  });
+  const toggle = screen.getByText("Advanced filters · Details");
+  const details = toggle.closest("details");
+  expect(details).not.toHaveAttribute("open");
+  expect(scorecard).toHaveTextContent("Total Demand");
+  expect(
+    scorecard.compareDocumentPosition(details) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("textbox", { name: "Global demand search" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Segment" })).toBeInTheDocument();
+  const nav = screen.getByRole("navigation", { name: "Demand views" });
+  expect(nav).toHaveAttribute("tabindex", "0");
+  expect(nav.querySelectorAll("a")).toHaveLength(
+    Object.keys(client.views).length,
+  );
+  expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  await userEvent.click(toggle);
+  expect(details).toHaveAttribute("open");
+  for (const name of [
+    "Portfolio",
+    "Application",
+    "Owner",
+    "Request type",
+    "Risk level",
+    "Resource source",
+    "Sort by",
+    "Sort direction",
+    "Status",
+    "Date range",
+  ])
+    expect(screen.getByRole("combobox", { name })).toBeInTheDocument();
+  expect(screen.getByLabelText("From date")).toBeInTheDocument();
+  expect(screen.getByLabelText("To date")).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Risk level" })).toHaveValue(
+    "High",
+  );
+  await userEvent.selectOptions(
+    screen.getByRole("combobox", { name: "Risk level" }),
+    "Low",
+  );
+  await waitFor(() =>
+    expect(client.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ riskLevel: "Low" }),
+    ),
+  );
+  await userEvent.click(toggle);
+  expect(details).not.toHaveAttribute("open");
+  await userEvent.click(toggle);
+  expect(screen.getByRole("combobox", { name: "Risk level" })).toHaveValue(
+    "Low",
+  );
+});

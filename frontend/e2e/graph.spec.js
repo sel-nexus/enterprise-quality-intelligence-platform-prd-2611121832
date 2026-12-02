@@ -1,5 +1,5 @@
 /** Click persisted graph traceability and impact; lead executes this spec later. */
-import { test, expect } from "./fixtures";
+import { test, expect, expectHttpDiagnostic } from "./bounded-diagnostics";
 test("traces a real application to tests and release impact", async ({
   page,
 }) => {
@@ -7,13 +7,13 @@ test("traces a real application to tests and release impact", async ({
   await page.getByLabel("Email").fill("admin@eqip.example");
   await page
     .getByLabel("Password", { exact: true })
-    .fill(process.env.DEV_PASSWORD ?? "EqipDemo!2026");
+    .fill(process.env.E2E_PASSWORD ?? "EqipDemo!2026");
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL("**/overview");
   await page.getByRole("link", { name: "Enterprise Knowledge Graph" }).click();
-  const inventory = await (
-    await page.request.get("/api/v1/graph?kind=Application&depth=0")
-  ).json();
+  const inventoryResponse = await page.request.get("/api/v1/graph?kind=Application&depth=0");
+  expect(inventoryResponse.status(), await inventoryResponse.text()).toBe(200);
+  const inventory = await inventoryResponse.json();
   expect(inventory.nodes.length).toBeGreaterThan(0);
   const application = inventory.nodes[0];
   await page
@@ -21,8 +21,12 @@ test("traces a real application to tests and release impact", async ({
     .fill(application.applicationId);
   await page.getByLabel("Node type").selectOption("Application");
   await page
-    .getByRole("button", { name: `Application ${application.label}` })
+    .getByRole("region", { name: "Interactive graph" })
+    .locator(`button[data-node-id="${application.id}"]`)
     .click();
+  await expect(page.getByRole("region", { name: "Node detail" })).toHaveAttribute(
+    "data-node-id", application.id,
+  );
   const response = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/v1/graph/query") &&
@@ -33,10 +37,31 @@ test("traces a real application to tests and release impact", async ({
   expect(impact.nodes.some((n) => n.kind === "TestCase")).toBe(true);
   expect(impact.nodes.some((n) => n.kind === "Release")).toBe(true);
   expect(impact.edges.some((e) => e.kind === "Impact")).toBe(true);
-  const testNode = impact.nodes.find((n) => n.kind === "TestCase");
+  // Impact also returns unlinked agent-created tests. Root-cause traversal needs
+  // a persisted Causation, Traceability or Dependency relation, not just Impact/Coverage.
+  const rootCauseKinds = ["Causation", "Traceability", "Dependency"];
+  const impactIds = new Set(impact.nodes.map((n) => n.id));
+  const testNode = impact.nodes.find((n) =>
+    n.kind === "TestCase" &&
+    impact.edges.some((e) =>
+      rootCauseKinds.includes(e.kind) &&
+      (e.sourceId === n.id || e.targetId === n.id) &&
+      impactIds.has(e.sourceId) && impactIds.has(e.targetId),
+    ),
+  );
+  expect(testNode, "Impact must return a TestCase with a real root-cause relation").toBeDefined();
+  const rootCauseRelation = impact.edges.find((e) =>
+    rootCauseKinds.includes(e.kind) &&
+    (e.sourceId === testNode.id || e.targetId === testNode.id) &&
+    impactIds.has(e.sourceId) && impactIds.has(e.targetId),
+  );
   await page
-    .getByRole("button", { name: `TestCase ${testNode.label}` })
+    .getByRole("region", { name: "Interactive graph" })
+    .locator(`button[data-node-id="${testNode.id}"]`)
     .click();
+  await expect(page.getByRole("region", { name: "Node detail" })).toHaveAttribute(
+    "data-node-id", testNode.id,
+  );
   await expect(page.getByRole("region", { name: "Node detail" })).toContainText(
     testNode.label,
   );
@@ -44,24 +69,61 @@ test("traces a real application to tests and release impact", async ({
   await expect(
     page.getByRole("heading", { name: "Coverage gaps" }),
   ).toBeVisible();
+  const rootCauseResponse = page.waitForResponse(r =>
+    r.url().endsWith("/graph/query") &&
+    r.request().postDataJSON()?.mode === "root-cause" &&
+    r.request().postDataJSON()?.nodeId === testNode.id,
+  );
+  await page.getByRole("button", { name: "Correlate root cause", exact: true }).click();
+  const rootResponse = await rootCauseResponse;
+  expect(rootResponse.status()).toBe(200);
+  const rootCause = await rootResponse.json();
+  expect(rootCause.mode).toBe("root-cause");
+  expect(rootCause.nodes.some(n => n.id === testNode.id)).toBe(true);
+  expect(rootCause.edges.length).toBeGreaterThan(0);
+  expect(rootCause.edges).toContainEqual(expect.objectContaining({
+    id: rootCauseRelation.id,
+    sourceId: rootCauseRelation.sourceId,
+    targetId: rootCauseRelation.targetId,
+    kind: rootCauseRelation.kind,
+  }));
+  expect(rootCause.edges.every(e => ["Causation", "Traceability", "Dependency"].includes(e.kind))).toBe(true);
+  expect(rootCause.nodes.every(n => n.applicationId === application.applicationId)).toBe(true);
+  const ids = new Set(rootCause.nodes.map(n => n.id));
+  expect(rootCause.edges.every(e => ids.has(e.sourceId) && ids.has(e.targetId))).toBe(true);
+  await expect(page.getByText(rootCause.interpretation, { exact: true })).toBeVisible();
+  expect(rootCause.interpretation).toContain("correlation is not proven causality");
+  const relationList = page.getByRole("region", { name: "Accessible relationship list" });
+  await expect(relationList.locator("li")).toHaveCount(rootCause.edges.length);
+  const evidence = rootCause.edges[0];
+  await expect(relationList).toContainText(evidence.reason);
+  const related = rootCause.nodes.find(n => n.id === evidence.sourceId);
+  await page.getByRole("region", { name: "Interactive graph" }).locator(`button[data-node-id="${related.id}"]`).click();
+  await expect(page.getByRole("region", { name: "Node detail" })).toHaveAttribute("data-node-id", related.id);
+  await expect(page.getByRole("region", { name: "Node detail" })).toContainText(related.sourceId);
+  await expect(page).toHaveURL(/mode=root-cause/);
+  await page.reload();
+  await expect(page.getByText(rootCause.interpretation, { exact: true })).toBeVisible();
 });
 test("creates typed contexts, rejects duplicate keys, reloads and retires reviewed ownership", async ({
   page,
+  expectedHttpErrors,
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("admin@eqip.example");
   await page
     .getByLabel("Password", { exact: true })
-    .fill(process.env.DEV_PASSWORD ?? "EqipDemo!2026");
+    .fill(process.env.E2E_PASSWORD ?? "EqipDemo!2026");
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL("**/overview");
-  const inventory = await (
-    await page.request.get("/api/v1/graph?kind=Application&depth=0")
-  ).json();
+  const inventoryResponse = await page.request.get("/api/v1/graph?kind=Application&depth=0");
+  expect(inventoryResponse.status(), await inventoryResponse.text()).toBe(200);
+  const inventory = await inventoryResponse.json();
   expect(inventory.nodes.length).toBeGreaterThan(0);
   const root = inventory.nodes[0];
+  await page.getByRole("link", { name: "Enterprise Knowledge Graph", exact: true }).click();
+  await page.getByLabel("Application ID filter").fill(root.applicationId);
   for (const kind of ["Team", "Vendor", "Pipeline"]) {
-    await page.goto(`/graph?applicationId=${root.applicationId}`);
     const key = `${kind}-${Date.now()}-${Math.random()}`;
     const name = `Reviewed ${key}`;
     await page.getByLabel("Context type").selectOption(kind);
@@ -92,12 +154,16 @@ test("creates typed contexts, rejects duplicate keys, reloads and retires review
     await page
       .getByLabel("Context rationale")
       .fill("Synthetic duplicate context check");
+    expectHttpDiagnostic(expectedHttpErrors, "/api/v1/graph/nodes", "POST", 409,
+      "DUPLICATE", "This contextual key already exists in the application");
     const duplicate = page.waitForResponse(
       (r) =>
         r.url().endsWith("/graph/nodes") && r.request().method() === "POST",
     );
     await page.getByRole("button", { name: "Create context" }).click();
-    expect((await duplicate).status()).toBe(409);
+    const duplicateResponse = await duplicate;
+    expect(duplicateResponse.status()).toBe(409);
+    expect((await duplicateResponse.json()).error.code).toBe("DUPLICATE");
     await expect(page.getByRole("alert")).toContainText("already exists");
     await expect(page.getByLabel("Context key")).toHaveValue(key);
     const persisted = await (
@@ -154,17 +220,18 @@ test("filters and searches real scoped graph evidence with shareable URL state",
   await page.getByLabel("Email").fill("admin@eqip.example");
   await page
     .getByLabel("Password", { exact: true })
-    .fill(process.env.DEV_PASSWORD ?? "EqipDemo!2026");
+    .fill(process.env.E2E_PASSWORD ?? "EqipDemo!2026");
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL("**/overview");
-  const inventory = await (
-    await page.request.get("/api/v1/graph?kind=Application&depth=0")
-  ).json();
+  const inventoryResponse = await page.request.get("/api/v1/graph?kind=Application&depth=0");
+  expect(inventoryResponse.status(), await inventoryResponse.text()).toBe(200);
+  const inventory = await inventoryResponse.json();
   expect(inventory.nodes.length).toBeGreaterThan(0);
   const node = inventory.nodes[0];
-  await page.goto(
-    `/graph?applicationId=${node.applicationId}&kind=Application&depth=0`,
-  );
+  await page.getByRole("link", { name: "Enterprise Knowledge Graph", exact: true }).click();
+  await page.getByLabel("Application ID filter").fill(node.applicationId);
+  await page.getByLabel("Node type").selectOption("Application");
+  await page.getByLabel("Traversal depth").fill("0");
   await page.getByLabel("Ask EQIP / search").fill(node.label);
   const pending = page.waitForResponse(
     (r) =>

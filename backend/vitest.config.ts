@@ -1,4 +1,4 @@
-/** Run database-backed identity tests sequentially in an isolated database. */
+/** Run database-backed identity tests sequentially with an isolated schema per file. */
 import { defineConfig } from "vitest/config";
 import dotenv from "dotenv";
 dotenv.config();
@@ -9,6 +9,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
     fileParallelism: false,
+    isolate: true,
     testTimeout: 20000,
     hookTimeout: 60000,
   },

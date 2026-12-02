@@ -398,9 +398,7 @@ export function patchPreferences(a: Actor, raw: unknown, requestId: string) {
 /** Read owned channel delivery rows, filtered by current source visibility before totals. */
 export function notifications(a: Actor, raw: unknown) {
   const q = s.notificationFilters.parse(raw);
-  return r.transaction(async (tx) => {
-    return r.notifications(tx, a, q);
-  });
+  return r.notifications(a, q);
 }
 /** Change own read state without accepting recipient or delivery metadata. */
 export function patchNotifications(a: Actor, raw: unknown, requestId: string) {

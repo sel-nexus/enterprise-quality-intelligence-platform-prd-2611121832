@@ -1,6 +1,6 @@
 /** Test personal workflows, persisted-response rendering and recoverable UI failures. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import ProfilePage from "./ProfilePage";
@@ -55,13 +55,55 @@ beforeEach(() => {
   workspace.save.mockResolvedValue(workspace.preferences);
 });
 function mount() {
-  render(
+  return render(
     <MemoryRouter>
       <ProfilePage />
     </MemoryRouter>,
   );
 }
 describe("personal profile workflows", () => {
+  it.each(["profile", "bookmarks"])(
+    "does not launch applications when pending %s resolves after unmount",
+    async (pending) => {
+      let finish;
+      client[pending].mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const view = mount();
+      await waitFor(() => expect(client[pending]).toHaveBeenCalled());
+      const signal =
+        pending === "profile"
+          ? client.profile.mock.calls[0][0]
+          : client.bookmarks.mock.calls[0][1];
+      view.unmount();
+      expect(signal.aborted).toBe(true);
+      await act(async () =>
+        finish(pending === "profile" ? own : { items: [] }),
+      );
+      expect(listApplications).not.toHaveBeenCalled();
+    },
+  );
+  it("aborts an in-flight application read on unmount", async () => {
+    let finish;
+    listApplications.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const view = mount();
+    await waitFor(() => expect(listApplications).toHaveBeenCalled());
+    const signal = listApplications.mock.calls[0][1];
+    view.unmount();
+    expect(signal.aborted).toBe(true);
+    await act(async () =>
+      finish({ items: [{ id: "late", name: "Late app" }] }),
+    );
+    expect(screen.queryByText("Late app")).toBeNull();
+  });
   it("saves own editable fields and renders server confirmation", async () => {
     client.saveProfile.mockResolvedValue({
       ...own,

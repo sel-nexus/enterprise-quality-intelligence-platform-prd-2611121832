@@ -7,6 +7,21 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { db } from "../src/db/client";
 import { config } from "../src/config";
+// Seed-only deadline: the full development bootstrap performs hundreds of sequential
+// permission/fixture writes. Allow modest DB latency without changing request transactions.
+export const seedTransactionTimeoutMs = 30_000;
+
+/** Describe seed failures without exposing SQL, connection URLs or arbitrary error text.
+ * Args: error: The original failure, which callers still receive unchanged.
+ * Returns: Allowlisted Prisma code and safe transaction-expiry classification.
+ */
+export function seedFailureDetails(error: unknown): { code: string; meta?: { reason: string; timeoutMs: number } } {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return { code: "SEED_FAILED" };
+  const code = /^P\d{4}$/.test(error.code) ? error.code : "SEED_FAILED";
+  if (code === "P2028") return { code, meta: { reason: "Transaction closed or expired", timeoutMs: seedTransactionTimeoutMs } };
+  return { code };
+}
+
 export const roles = [
   "Executive Leadership",
   "Segment Leader",
@@ -39,6 +54,20 @@ export const syntheticAssetApps = [
   { id: "20000000-0000-4000-8000-000000000002", code: "EQIP-DEMO-POLICY", name: "Synthetic Policy" },
 ] as const;
 export const syntheticAppMarker = "EQIP development seed owned synthetic application";
+/** Create absent reserved demo apps in development only; never adopt or overwrite collisions.
+ * Notes: Require the actual active administrator and its existing segment-wide assignment.
+ */
+export async function seedSyntheticApplications(tx: Prisma.TransactionClient): Promise<void> {
+  if (config.NODE_ENV === "production") throw new Error("Synthetic applications are forbidden in production");
+  if (config.NODE_ENV !== "development") return;
+  const segment = await tx.segment.findFirst({ where: { id: insuranceId, name: "Insurance" } });
+  const owner = await tx.user.findFirst({ where: { email: "admin@eqip.example", status: "Active", role: { name: "Platform Administrator" }, scopes: { some: { segmentId: insuranceId, applicationId: null, role: { name: "Platform Administrator" } } } } });
+  if (!segment || !owner) return;
+  for (const reserved of syntheticAssetApps) {
+    if (await tx.application.findFirst({ where: { OR: [{ id: reserved.id }, { code: reserved.code }, { name: reserved.name }] } })) continue;
+    await tx.application.create({ data: { ...reserved, description: syntheticAppMarker, segmentId: insuranceId, businessOwnerId: owner.id, technologyOwnerId: owner.id, qeOwnerId: owner.id } });
+  }
+}
 /** Add missing synthetic assets only to positively identified seed-owned applications.
  * Notes: Never create applications or modify existing assets, users, grants or scalar refs.
  */
@@ -226,6 +255,7 @@ export async function seed(): Promise<void> {
       ["reviewer@eqip.example", "Synthetic Repository Reviewer", "Release Manager"],
       ["agents-reviewer@eqip.example", "Synthetic Agents Reviewer", "Quality Engineering Manager"],
     ]) {
+      if (email === "agents-reviewer@eqip.example" && config.NODE_ENV === "development") await seedSyntheticApplications(tx);
       if (email === "agents-reviewer@eqip.example" && !(await tx.application.findFirst({ where: { id: syntheticAssetApps[0].id, code: syntheticAssetApps[0].code, description: syntheticAppMarker, segmentId: insuranceId } }))) continue;
       const role = await tx.role.findUniqueOrThrow({
         where: { name: roleName },
@@ -273,12 +303,12 @@ export async function seed(): Promise<void> {
       }
       await tx.adminSetting.create({data:{kind:"reference-data",key:"reporting-policy-installed",label:"Reporting policy installed",enabled:true}});
     }
-  });
+  }, { timeout: seedTransactionTimeoutMs });
 }
 if (require.main === module)
   seed()
-    .catch(() => {
-      console.error("Synthetic seed failed.");
+    .catch((error: unknown) => {
+      console.error("Synthetic seed failed.", seedFailureDetails(error));
       process.exitCode = 1;
     })
     .finally(() => db.$disconnect());

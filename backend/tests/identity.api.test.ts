@@ -67,6 +67,7 @@ describe("identity API", () => {
         .post("/api/v1/auth/login")
         .set("Origin", origin)
         .send(credentials);
+      expect(login.status).toBe(200);
       const cookie = login.headers["set-cookie"][0];
       let call = request(app)
         .post("/api/v1/auth/logout")
@@ -88,10 +89,12 @@ describe("identity API", () => {
       .post("/api/v1/auth/login")
       .set("Origin", origin)
       .send(credentials);
+    expect(first.status).toBe(200);
     const second = await request(app)
       .post("/api/v1/auth/login")
       .set("Origin", origin)
       .send(credentials);
+    expect(second.status).toBe(200);
     const result = await request(app)
       .post("/api/v1/auth/logout")
       .set("Origin", origin)
@@ -137,6 +140,7 @@ describe("identity API", () => {
       .post("/api/v1/auth/login")
       .set("Origin", origin)
       .send(credentials);
+    expect(login.status).toBe(200);
     const cookie = login.headers["set-cookie"][0];
     const token = cookie.split(";")[0].split("=")[1];
     await db.session.update({
@@ -228,6 +232,7 @@ describe("identity API", () => {
       .post("/api/v1/auth/login")
       .set("Origin", origin)
       .send(credentials);
+    expect(login.status).toBe(200);
     const cookie = login.headers["set-cookie"][0];
     const denied = await request(app)
       .post("/api/v1/access-requests")
@@ -252,7 +257,8 @@ describe("identity API", () => {
       await request(app)
         .post("/api/v1/auth/login")
         .set("Origin", origin)
-        .send({});
+        .send({})
+        .expect(422);
     const result = await request(app)
       .post("/api/v1/auth/login")
       .set("Origin", origin)
@@ -274,9 +280,95 @@ describe("identity API", () => {
       .set("Origin", origin)
       .send({ password: "x".repeat(20000) });
     expect(large.status).toBe(413);
-    expect((await request(app).get("/api/v1/unknown")).status).toBe(404);
-    expect((await request(app).get("/api/health")).body).toEqual({
+    const auth = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", origin)
+      .send(credentials);
+    expect(auth.status).toBe(200);
+    expect(
+      (
+        await request(app)
+          .get("/api/v1/unknown")
+          .set("Cookie", auth.headers["set-cookie"][0])
+      ).status,
+    ).toBe(404);
+    expect((await request(app).get("/api/health").expect(200)).body).toEqual({
       status: "ok",
     });
   });
 });
+
+/** One invalid field at a time must fail before identity persistence. */
+it.each([
+  ...["email", "password"].map((field) => ["/auth/login", field, undefined]),
+  ...["name", "email", "requestedRole", "segmentId", "reason"].map((field) => [
+    "/access-requests",
+    field,
+    undefined,
+  ]),
+  ...["email", "password"].flatMap((field) =>
+    [42, null, [], {}].map((value) => ["/auth/login", field, value]),
+  ),
+  ...["name", "email", "requestedRole", "segmentId", "reason"].flatMap(
+    (field) =>
+      [42, null, [], {}].map((value) => ["/access-requests", field, value]),
+  ),
+  ["/auth/login", "email", "   "],
+  ["/auth/login", "password", ""],
+  ["/auth/login", "password", "x".repeat(129)],
+  ...["name", "requestedRole", "reason"].flatMap((field) =>
+    ["   ", "x"].map((value) => ["/access-requests", field, value]),
+  ),
+  ["/access-requests", "name", "x".repeat(101)],
+  ["/access-requests", "requestedRole", "x".repeat(101)],
+  ["/access-requests", "reason", "x".repeat(1001)],
+])(
+  "rejects isolated identity field %s %s %j without writes",
+  async (path, field, value) => {
+    const body: Record<string, unknown> = {
+      ...(path === "/auth/login" ? credentials : intake),
+    };
+    if (value === undefined) delete body[String(field)];
+    else body[String(field)] = value;
+    const before = {
+      sessions: await db.session.findMany(),
+      requests: await db.accessRequest.findMany(),
+      users: await db.user.findMany(),
+      audits: await db.auditEvent.count(),
+    };
+    const result = await request(createApp())
+      .post("/api/v1" + path)
+      .set("Origin", origin)
+      .send(body);
+    expect(result.status).toBe(422);
+    expect(result.body.error.code).toBe("VALIDATION_ERROR");
+    expect(Object.keys(result.body.error.fields)).toEqual([field]);
+    expect(result.body.error.fields[String(field)].length).toBeGreaterThan(0);
+    expect(result.headers["set-cookie"]).toBeUndefined();
+    expect(await db.session.findMany()).toEqual(before.sessions);
+    expect(await db.accessRequest.findMany()).toEqual(before.requests);
+    expect(await db.user.findMany()).toEqual(before.users);
+    expect(await db.auditEvent.count()).toBe(before.audits);
+  },
+);
+it.each([2, 100])(
+  "accepts access name boundary %i and normalizes whitespace/email",
+  async (length) => {
+    const result = await request(createApp())
+      .post("/api/v1/access-requests")
+      .set("Origin", origin)
+      .send({
+        ...intake,
+        name: "  " + "x".repeat(length) + "  ",
+        email: "  API-PENDING@EQIP.EXAMPLE  ",
+        reason: "r".repeat(length === 2 ? 10 : 1000),
+      });
+    expect(result.status).toBe(201);
+    const saved = await db.accessRequest.findUniqueOrThrow({
+      where: { id: result.body.id },
+    });
+    expect(saved.name).toBe("x".repeat(length));
+    expect(saved.email).toBe(intake.email);
+    expect(saved.reason.length).toBe(length === 2 ? 10 : 1000);
+  },
+);
