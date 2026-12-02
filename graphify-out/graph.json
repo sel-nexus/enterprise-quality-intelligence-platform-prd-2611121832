@@ -568,6 +568,51 @@
       "_origin": "ast"
     },
     {
+      "id": "changelog",
+      "label": "CHANGELOG.md",
+      "file_type": "document",
+      "node_kind": "page",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "changelog_changelog",
+      "label": "Changelog",
+      "file_type": "document",
+      "node_kind": "heading",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "changelog_deployment_verification_handoff",
+      "label": "Deployment verification handoff",
+      "file_type": "document",
+      "node_kind": "heading",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L3",
+      "_origin": "ast"
+    },
+    {
+      "id": "changelog_breaking_changes_and_migration_notes",
+      "label": "Breaking changes and migration notes",
+      "file_type": "document",
+      "node_kind": "heading",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L11",
+      "_origin": "ast"
+    },
+    {
+      "id": "changelog_release_limitations",
+      "label": "Release limitations",
+      "file_type": "document",
+      "node_kind": "heading",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L14",
+      "_origin": "ast"
+    },
+    {
       "id": "demand_completion_handoff",
       "label": "DEMAND_COMPLETION_HANDOFF.md",
       "file_type": "document",
@@ -23933,6 +23978,46 @@
       "confidence": "EXTRACTED",
       "source_file": "CAPACITY_HANDOFF.md",
       "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "changelog",
+      "target": "changelog_changelog",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "changelog_changelog",
+      "target": "changelog_deployment_verification_handoff",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "changelog_deployment_verification_handoff",
+      "target": "changelog_breaking_changes_and_migration_notes",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "changelog_deployment_verification_handoff",
+      "target": "changelog_release_limitations",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -91466,13 +91551,39 @@
       "source_location": "L32",
       "weight": 1.0,
       "_origin": "ast"
+    },
+    {
+      "source": "backend_src_features_agents_repository_metrics",
+      "target": "backend_src_features_intelligence_service_dashboardresult",
+      "relation": "references",
+      "context": "generic_arg",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/intelligence/service.ts",
+      "source_location": "L666",
+      "weight": 1.0,
+      "_origin": "ast",
+      "_src": "backend_src_features_intelligence_service_dashboardresult",
+      "_tgt": "backend_src_features_agents_repository_metrics"
+    },
+    {
+      "source": "backend_src_features_capacity_service_summarize",
+      "target": "backend_src_features_intelligence_service_dashboardresult",
+      "relation": "references",
+      "context": "generic_arg",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/intelligence/service.ts",
+      "source_location": "L667",
+      "weight": 1.0,
+      "_origin": "ast",
+      "_src": "backend_src_features_intelligence_service_dashboardresult",
+      "_tgt": "backend_src_features_capacity_service_summarize"
     }
   ],
   "metadata": {
-    "built_at": "2026-12-02T12:59:19.309495+00:00",
+    "built_at": "2026-12-02T13:19:22.531808+00:00",
     "version": "graph_update-v1",
     "codebase_root": "/var/lib/sel-nexus/artifacts-v2/T76digiai0000740902122612542424/developer",
     "force": true,
-    "files_scanned": 379
+    "files_scanned": 383
   }
 }
