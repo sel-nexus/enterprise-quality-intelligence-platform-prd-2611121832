@@ -236,8 +236,8 @@ async function computed(
 export async function read(a: Actor, c: unknown, q: unknown) {
   const category = s.category.parse(c),
     filters = s.filters.parse(q);
-  return r.transaction(
-    async (tx) => report(tx, await r.sessionActor(tx, a), category, filters),
+  return r.readTransaction(
+    (tx, current) => report(tx, current, category, filters),
     a,
   );
 }
