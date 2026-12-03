@@ -59,7 +59,11 @@ export function validateBootstrapAdmin(input: {
 }
 /** Exported for configuration checks; disabled bootstrap credentials are optional. */
 export function parseRuntimeConfig(input: NodeJS.ProcessEnv) {
-  const env = runtimeSchema.parse(input);
+  // Production never opens the test datasource. Discard stale test-only bindings
+  // before validation; retain strict isolation for every non-production mode.
+  const env = runtimeSchema.parse(input.NODE_ENV === "production"
+    ? { ...input, TEST_DB_NAME: "", DEV_PASSWORD: "" }
+    : input);
   if (env.TEST_DB_NAME && !/^[a-z][a-z0-9_]{2,62}$/.test(env.TEST_DB_NAME))
     throw new Error("Invalid test database name");
   if (env.NODE_ENV === "test" && !env.TEST_DB_NAME)

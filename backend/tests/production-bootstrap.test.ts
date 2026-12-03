@@ -287,3 +287,13 @@ it("persisted onboarding marker prevents recreation even if all users are later 
     }),
   ).toBe(1);
 });
+
+it("discards stale test-only bindings in production but preserves non-production isolation", () => {
+  const input = {DATABASE_URL:"postgresql://placeholder:placeholder@localhost:5432/postgres", DB_NAME:"isolated_runtime", TEST_DB_NAME:"isolated_runtime", NODE_ENV:"production", COOKIE_SECURE:"true", PORT:"3001", SESSION_TTL_SECONDS:"3600", AUTH_RATE_LIMIT:"30", SEED_ON_STARTUP:"false"};
+  expect(parseRuntimeConfig(input).TEST_DB_NAME).toBe("");
+  expect(parseRuntimeConfig({...input, TEST_DB_NAME:"not a valid test database"}).TEST_DB_NAME).toBe("");
+  for (const NODE_ENV of ["development", "test"]) {
+    expect(() => parseRuntimeConfig({...input,NODE_ENV})).toThrow("Test database must be isolated");
+    expect(() => parseRuntimeConfig({...input,NODE_ENV,TEST_DB_NAME:"invalid name"})).toThrow("Invalid test database name");
+  }
+});
