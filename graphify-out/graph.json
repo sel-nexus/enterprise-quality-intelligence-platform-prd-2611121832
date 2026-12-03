@@ -600,7 +600,7 @@
       "file_type": "document",
       "node_kind": "heading",
       "source_file": "CHANGELOG.md",
-      "source_location": "L11",
+      "source_location": "L12",
       "_origin": "ast"
     },
     {
@@ -609,7 +609,7 @@
       "file_type": "document",
       "node_kind": "heading",
       "source_file": "CHANGELOG.md",
-      "source_location": "L14",
+      "source_location": "L15",
       "_origin": "ast"
     },
     {
@@ -12277,18 +12277,27 @@
       "label": "Tx",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L14",
+      "source_location": "L15",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 7
     },
     {
+      "id": "backend_src_features_reporting_repository_readtransaction",
+      "label": "readTransaction()",
+      "file_type": "code",
+      "source_file": "backend/src/features/reporting/repository.ts",
+      "source_location": "L21",
+      "_callable": true,
+      "_origin": "ast"
+    },
+    {
       "id": "backend_src_features_reporting_repository_resources",
       "label": "resources",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L15",
+      "source_location": "L29",
       "_origin": "ast",
       "community": 7
     },
@@ -12297,7 +12306,7 @@
       "label": "allowed()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L47",
+      "source_location": "L61",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -12307,7 +12316,7 @@
       "label": "cohort()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L61",
+      "source_location": "L75",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -12317,7 +12326,7 @@
       "label": "revalidate()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L150",
+      "source_location": "L164",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -12327,7 +12336,7 @@
       "label": "usageGrants()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L176",
+      "source_location": "L190",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -12337,7 +12346,7 @@
       "label": "validateFilters()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L213",
+      "source_location": "L227",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -12347,7 +12356,7 @@
       "label": "source()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L286",
+      "source_location": "L300",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -12357,7 +12366,7 @@
       "label": "history()",
       "file_type": "code",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L653",
+      "source_location": "L667",
       "_callable": true,
       "_origin": "ast",
       "community": 7
@@ -16432,6 +16441,62 @@
       "_callable": true,
       "_origin": "ast",
       "community": 2
+    },
+    {
+      "id": "backend_tests_reporting_read_transaction_test",
+      "label": "reporting.read-transaction.test.ts",
+      "file_type": "code",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L1",
+      "metadata": {
+        "unresolved_calls": [
+          {
+            "callee": "connect",
+            "receiver_type": "Client",
+            "lang": "typescript",
+            "line": "L89"
+          },
+          {
+            "callee": "query",
+            "receiver_type": "Client",
+            "lang": "typescript",
+            "line": "L91"
+          },
+          {
+            "callee": "end",
+            "receiver_type": "Client",
+            "lang": "typescript",
+            "line": "L121"
+          }
+        ]
+      },
+      "_origin": "ast"
+    },
+    {
+      "id": "backend_tests_reporting_read_transaction_test_app",
+      "label": "app",
+      "file_type": "code",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L15",
+      "_origin": "ast"
+    },
+    {
+      "id": "backend_tests_reporting_read_transaction_test_barrier",
+      "label": "barrier()",
+      "file_type": "code",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L29",
+      "_callable": true,
+      "_origin": "ast"
+    },
+    {
+      "id": "backend_tests_reporting_read_transaction_test_page",
+      "label": "page()",
+      "file_type": "code",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L35",
+      "_callable": true,
+      "_origin": "ast"
     },
     {
       "id": "backend_tests_reporting_service_test",
@@ -23297,6 +23362,47 @@
       "community": 96
     },
     {
+      "id": "frontend_tests_e2e_diagnostics_test_withe2eenvironment",
+      "label": "withE2eEnvironment()",
+      "file_type": "code",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L42",
+      "_callable": true,
+      "_origin": "ast"
+    },
+    {
+      "id": "frontend_tests_e2e_diagnostics_test_invalidurlerror",
+      "label": "invalidUrlError",
+      "file_type": "code",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L65",
+      "_origin": "ast"
+    },
+    {
+      "id": "frontend_tests_e2e_diagnostics_test_localhttperror",
+      "label": "localHttpError",
+      "file_type": "code",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L66",
+      "_origin": "ast"
+    },
+    {
+      "id": "frontend_tests_e2e_diagnostics_test_porterror",
+      "label": "portError",
+      "file_type": "code",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L67",
+      "_origin": "ast"
+    },
+    {
+      "id": "frontend_tests_e2e_diagnostics_test_environmentrejections",
+      "label": "environmentRejections",
+      "file_type": "code",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L68",
+      "_origin": "ast"
+    },
+    {
       "id": "frontend_tests_setup",
       "label": "setup.js",
       "file_type": "code",
@@ -24007,7 +24113,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "CHANGELOG.md",
-      "source_location": "L11",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -24017,7 +24123,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "CHANGELOG.md",
-      "source_location": "L14",
+      "source_location": "L15",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47748,7 +47854,7 @@
     },
     {
       "source": "backend_src_features_reporting_repository",
-      "target": "backend_src_features_reporting_schema",
+      "target": "backend_src_features_intelligence_repository",
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
@@ -47759,12 +47865,34 @@
     },
     {
       "source": "backend_src_features_reporting_repository",
-      "target": "backend_src_features_reporting_schema_category",
+      "target": "backend_src_features_intelligence_repository_transaction",
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
       "source_location": "L12",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_src_features_reporting_repository",
+      "target": "backend_src_features_reporting_schema",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/reporting/repository.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_src_features_reporting_repository",
+      "target": "backend_src_features_reporting_schema_category",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/reporting/repository.ts",
+      "source_location": "L13",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47775,7 +47903,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L12",
+      "source_location": "L13",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47786,7 +47914,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L12",
+      "source_location": "L13",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47796,7 +47924,17 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L14",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_src_features_reporting_repository",
+      "target": "backend_src_features_reporting_repository_readtransaction",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/reporting/repository.ts",
+      "source_location": "L21",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47806,7 +47944,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L15",
+      "source_location": "L29",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47816,7 +47954,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L47",
+      "source_location": "L61",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47826,7 +47964,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L61",
+      "source_location": "L75",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47836,7 +47974,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L150",
+      "source_location": "L164",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47846,7 +47984,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L176",
+      "source_location": "L190",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47856,7 +47994,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L213",
+      "source_location": "L227",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47866,7 +48004,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L286",
+      "source_location": "L300",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47876,7 +48014,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L653",
+      "source_location": "L667",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47887,7 +48025,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L74",
+      "source_location": "L88",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47898,7 +48036,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L152",
+      "source_location": "L166",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47909,7 +48047,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L293",
+      "source_location": "L307",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -47920,7 +48058,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L508",
+      "source_location": "L522",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -62206,6 +62344,267 @@
       "confidence": "EXTRACTED",
       "source_file": "backend/tests/reporting.api.test.ts",
       "source_location": "L60",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "ref_prisma_client",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "ref_pg",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "ref_supertest",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_db_client",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_db_client_db",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_config",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_config_config",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_config_databaseurl",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_app",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_app_createapp",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_identity_service",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_identity_service_login",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_identity_service_resolvesession",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_reporting_repository",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_reporting_repository_readtransaction",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_reporting_service",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_features_reporting_service_read",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_types_contracts",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_src_types_contracts_actor",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_tests_reporting_read_transaction_test_app",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_tests_reporting_read_transaction_test_barrier",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_tests_reporting_read_transaction_test_page",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_tests_reporting_read_transaction_test_barrier",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L41",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_tests_reporting_read_transaction_test",
+      "target": "backend_tests_reporting_read_transaction_test_page",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/tests/reporting.read-transaction.test.ts",
+      "source_location": "L49",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -79735,6 +80134,56 @@
     },
     {
       "source": "frontend_tests_e2e_diagnostics_test",
+      "target": "frontend_tests_e2e_diagnostics_test_withe2eenvironment",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L42",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "frontend_tests_e2e_diagnostics_test",
+      "target": "frontend_tests_e2e_diagnostics_test_invalidurlerror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L65",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "frontend_tests_e2e_diagnostics_test",
+      "target": "frontend_tests_e2e_diagnostics_test_localhttperror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L66",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "frontend_tests_e2e_diagnostics_test",
+      "target": "frontend_tests_e2e_diagnostics_test_porterror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "frontend_tests_e2e_diagnostics_test",
+      "target": "frontend_tests_e2e_diagnostics_test_environmentrejections",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L68",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "frontend_tests_e2e_diagnostics_test",
       "target": "frontend_tests_e2e_diagnostics_test_fixture",
       "relation": "calls",
       "context": "call",
@@ -79763,6 +80212,17 @@
       "confidence": "EXTRACTED",
       "source_file": "frontend/tests/e2e-diagnostics.test.js",
       "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "frontend_tests_e2e_diagnostics_test",
+      "target": "frontend_tests_e2e_diagnostics_test_withe2eenvironment",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/tests/e2e-diagnostics.test.js",
+      "source_location": "L87",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -79894,7 +80354,7 @@
       "context": "export",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L13",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -79905,7 +80365,7 @@
       "context": "export",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L13",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -82748,13 +83208,35 @@
       "_origin": "ast"
     },
     {
+      "source": "backend_src_features_reporting_repository_readtransaction",
+      "target": "backend_src_features_intelligence_repository_transaction",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/reporting/repository.ts",
+      "source_location": "L22",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "backend_src_features_reporting_repository_readtransaction",
+      "target": "backend_src_features_governance_repository_sessionactor",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/features/reporting/repository.ts",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
       "source": "backend_src_features_reporting_repository_allowed",
       "target": "backend_src_features_identity_service_can",
       "relation": "calls",
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L55",
+      "source_location": "L69",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -82765,7 +83247,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L197",
+      "source_location": "L211",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -88332,7 +88814,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L77",
+      "source_location": "L91",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -88344,7 +88826,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L153",
+      "source_location": "L167",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -88356,7 +88838,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L205",
+      "source_location": "L219",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -88368,7 +88850,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L221",
+      "source_location": "L235",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -88380,7 +88862,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "backend/src/features/reporting/repository.ts",
-      "source_location": "L507",
+      "source_location": "L521",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -91562,8 +92044,8 @@
       "source_location": "L666",
       "weight": 1.0,
       "_origin": "ast",
-      "_src": "backend_src_features_intelligence_service_dashboardresult",
-      "_tgt": "backend_src_features_agents_repository_metrics"
+      "_src": "backend_src_features_agents_repository_metrics",
+      "_tgt": "backend_src_features_intelligence_service_dashboardresult"
     },
     {
       "source": "backend_src_features_capacity_service_summarize",
@@ -91575,15 +92057,15 @@
       "source_location": "L667",
       "weight": 1.0,
       "_origin": "ast",
-      "_src": "backend_src_features_intelligence_service_dashboardresult",
-      "_tgt": "backend_src_features_capacity_service_summarize"
+      "_src": "backend_src_features_capacity_service_summarize",
+      "_tgt": "backend_src_features_intelligence_service_dashboardresult"
     }
   ],
   "metadata": {
-    "built_at": "2026-12-02T13:19:22.531808+00:00",
+    "built_at": "2026-12-03T07:13:30.197505+00:00",
     "version": "graph_update-v1",
     "codebase_root": "/var/lib/sel-nexus/artifacts-v2/T76digiai0000740902122612542424/developer",
     "force": true,
-    "files_scanned": 383
+    "files_scanned": 393
   }
 }

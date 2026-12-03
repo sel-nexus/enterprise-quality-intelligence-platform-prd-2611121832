@@ -81,6 +81,10 @@
     display: grid;
     gap: 24px;
   }
+  /* Allow nested grid content to shrink; keep wide tables in their own scroll containers. */
+  .stack > * {
+    min-width: 0;
+  }
   .field {
     display: grid;
     gap: 8px;

@@ -10,12 +10,53 @@ test("traces a real application to tests and release impact", async ({
     .fill(process.env.E2E_PASSWORD ?? "EqipDemo!2026");
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL("**/overview");
-  await page.getByRole("link", { name: "Enterprise Knowledge Graph" }).click();
-  const inventoryResponse = await page.request.get("/api/v1/graph?kind=Application&depth=0");
+  const inventoryResponse = await page.request.get("/api/v1/graph?kind=Application&depth=0&limit=100");
   expect(inventoryResponse.status(), await inventoryResponse.text()).toBe(200);
   const inventory = await inventoryResponse.json();
   expect(inventory.nodes.length).toBeGreaterThan(0);
-  const application = inventory.nodes[0];
+  // Inventory order is not a traceability guarantee. Inspect at most 20 real
+  // applications in stable ID order, using the same scope and bounds as the UI.
+  const candidates = [...inventory.nodes].sort((a, b) => a.id.localeCompare(b.id)).slice(0, 20);
+  const sessionResponse = await page.request.get("/api/v1/auth/me");
+  expect(sessionResponse.status()).toBe(200);
+  const session = await sessionResponse.json();
+  const headers = { Origin: new URL(page.url()).origin, "X-CSRF-Token": session.csrfToken };
+  const inspected = [];
+  let application;
+  for (const candidate of candidates) {
+    const fixtureResponse = await page.request.post("/api/v1/graph/query", {
+      headers,
+      data: {
+        mode: "impact",
+        nodeId: candidate.id,
+        applicationId: candidate.applicationId,
+        kind: "Application",
+        depth: 3,
+        limit: 50,
+      },
+    });
+    expect(fixtureResponse.status(), await fixtureResponse.text()).toBe(200);
+    const fixture = await fixtureResponse.json();
+    const ids = new Set(fixture.nodes.map((n) => n.id));
+    const linkedTest = fixture.nodes.some((n) =>
+      n.kind === "TestCase" && n.applicationId === candidate.applicationId &&
+      fixture.edges.some((e) =>
+        ["Causation", "Traceability", "Dependency"].includes(e.kind) &&
+        (e.sourceId === n.id || e.targetId === n.id) &&
+        ids.has(e.sourceId) && ids.has(e.targetId),
+      ),
+    );
+    inspected.push(candidate.applicationId);
+    if (linkedTest && fixture.nodes.some((n) => n.kind === "Release") &&
+        fixture.edges.some((e) => e.kind === "Impact")) {
+      application = candidate;
+      break;
+    }
+  }
+  expect(application,
+    `No traceable application with TestCase, Release, Impact and root-cause evidence among ${inspected.length} inspected applications: ${inspected.join(", ")}`,
+  ).toBeDefined();
+  await page.getByRole("link", { name: "Enterprise Knowledge Graph" }).click();
   await page
     .getByLabel("Application ID filter")
     .fill(application.applicationId);
