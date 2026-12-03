@@ -595,12 +595,21 @@
       "_origin": "ast"
     },
     {
+      "id": "changelog_authorized_verification_repairs",
+      "label": "Authorized verification repairs",
+      "file_type": "document",
+      "node_kind": "heading",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L12",
+      "_origin": "ast"
+    },
+    {
       "id": "changelog_breaking_changes_and_migration_notes",
       "label": "Breaking changes and migration notes",
       "file_type": "document",
       "node_kind": "heading",
       "source_file": "CHANGELOG.md",
-      "source_location": "L12",
+      "source_location": "L18",
       "_origin": "ast"
     },
     {
@@ -609,7 +618,7 @@
       "file_type": "document",
       "node_kind": "heading",
       "source_file": "CHANGELOG.md",
-      "source_location": "L15",
+      "source_location": "L21",
       "_origin": "ast"
     },
     {
@@ -24109,7 +24118,7 @@
     },
     {
       "source": "changelog_deployment_verification_handoff",
-      "target": "changelog_breaking_changes_and_migration_notes",
+      "target": "changelog_authorized_verification_repairs",
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "CHANGELOG.md",
@@ -24119,11 +24128,21 @@
     },
     {
       "source": "changelog_deployment_verification_handoff",
+      "target": "changelog_breaking_changes_and_migration_notes",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "CHANGELOG.md",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "changelog_deployment_verification_handoff",
       "target": "changelog_release_limitations",
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "CHANGELOG.md",
-      "source_location": "L15",
+      "source_location": "L21",
       "weight": 1.0,
       "_origin": "ast"
     },
@@ -92062,10 +92081,10 @@
     }
   ],
   "metadata": {
-    "built_at": "2026-12-03T07:13:30.197505+00:00",
+    "built_at": "2026-12-03T07:25:50.159350+00:00",
     "version": "graph_update-v1",
     "codebase_root": "/var/lib/sel-nexus/artifacts-v2/T76digiai0000740902122612542424/developer",
     "force": true,
-    "files_scanned": 393
+    "files_scanned": 394
   }
 }
