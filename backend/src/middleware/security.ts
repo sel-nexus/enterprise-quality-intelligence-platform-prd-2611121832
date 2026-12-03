@@ -1,5 +1,5 @@
 /** Guard browser mutations with explicit origins and authenticated CSRF proofs. */
-import { RequestHandler } from "express";
+import { Request, RequestHandler } from "express";
 import { config } from "../config";
 import { AppError } from "./errors";
 import { checkCsrf, resolveSession } from "../features/identity/service";
@@ -27,9 +27,23 @@ export const cookieOptions = {
   sameSite: "lax" as const,
   path: "/api",
 };
+/** Allow explicit origins or the exact HTTPS same-origin supplied by the private routing proxy.
+ * Host/protocol are routing context, never derived from the browser Origin header.
+ */
+export function isAllowedOrigin(req: Request, origin: string): boolean {
+  if (!origin) return false;
+  if (config.origins.includes(origin)) return true;
+  if (config.NODE_ENV !== "production" || req.protocol !== "https") return false;
+  try {
+    const expected = new URL(`https://${req.get("host")}`);
+    const supplied = new URL(origin);
+    return !supplied.username && !supplied.password && supplied.origin === origin &&
+      supplied.origin === expected.origin;
+  } catch { return false; }
+}
 /** Reject unsafe requests from missing or untrusted origins, including login CSRF. */
 export const requireOrigin: RequestHandler = (req, _res, next) => {
-  if (!config.origins.includes(req.get("origin") ?? "")) {
+  if (!isAllowedOrigin(req, req.get("origin") ?? "")) {
     next(
       new AppError(403, "ORIGIN_DENIED", "The request origin is not allowed."),
     );

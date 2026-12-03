@@ -2371,6 +2371,7 @@ model Bookmark {
 }
 
 model ReportExport {
+ artifact ReportExportArtifact?
  preparedDevice String? @map("prepared_device")
  preparedInode String? @map("prepared_inode")
  preparedChecksum String? @map("prepared_checksum")
@@ -2410,4 +2411,12 @@ model ReportExportHistory {
  export ReportExport @relation(fields:[exportId],references:[id],onDelete:Restrict)
  @@unique([exportId,version])
  @@map("report_export_history")
+}
+
+// Private bytes are never included in export metadata/history DTOs.
+model ReportExportArtifact {
+ exportId String @id @map("export_id") @db.Uuid
+ bytes Bytes @db.ByteA
+ export ReportExport @relation(fields:[exportId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@map("report_export_artifacts")
 }

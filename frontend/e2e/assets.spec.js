@@ -29,7 +29,7 @@ function response(page, method, kind, id = "") {
 async function signIn(page) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill("admin@eqip.example");
-  await page.getByLabel("Password").fill("EqipDemo!2026");
+  await page.getByLabel("Password").fill(process.env.E2E_PASSWORD ?? "EqipDemo!2026");
   const login = page.waitForResponse(
     (r) =>
       new URL(r.url()).pathname === "/api/v1/auth/login" &&

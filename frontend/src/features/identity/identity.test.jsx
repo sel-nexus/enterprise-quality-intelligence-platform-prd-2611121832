@@ -476,3 +476,11 @@ describe("identity browser components", () => {
     );
   });
 });
+
+it("does not advertise synthetic credentials as production sign-in", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(json({}, 401));
+  mount("/login");
+  await screen.findByRole("heading", {name: "Account sign-in"});
+  expect(screen.queryByText(/Synthetic login/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Password:.*EqipDemo/)).not.toBeInTheDocument();
+});

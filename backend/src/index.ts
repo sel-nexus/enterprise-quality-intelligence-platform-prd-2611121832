@@ -3,10 +3,12 @@ import { createApp } from "./app";
 import { bootstrap } from "./db/bootstrap";
 import { db } from "./db/client";
 import { config } from "./config";
+import { initializeProduction } from "./db/production-seed";
 /** Initialize persisted state and release listener/pool on termination. */
 async function start(): Promise<void> {
   await bootstrap();
-  if (config.seedOnStartup) {
+  if (config.initializeProduction) await initializeProduction(db, config);
+  if (config.seedOnStartup && config.NODE_ENV !== "production") {
     // Keep the separately owned seeder outside the production compiler root.
     const { execFileSync } = await import("node:child_process");
     execFileSync(
