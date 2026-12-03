@@ -1,10 +1,11 @@
 /** Verify reporting snapshot reads and retained authorization fences against real PostgreSQL. */
 import { beforeEach, describe, expect, it } from "vitest";
 import { Prisma } from "@prisma/client";
+import { Client } from "pg";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
 import { db } from "../src/db/client";
-import { config } from "../src/config";
+import { config, databaseUrl } from "../src/config";
 import { createApp } from "../src/app";
 import { login, resolveSession } from "../src/features/identity/service";
 import { readTransaction } from "../src/features/reporting/repository";
@@ -79,17 +80,46 @@ describe("reporting read snapshot", () => {
 
   it("serializes revocation against the operation and rejects the next read", async () => {
     const entered = barrier(), finish = barrier();
-    const operation = readTransaction(async () => { entered.release(); await finish.promise; return "authorized"; }, actor);
-    await entered.promise;
-    let revoked = false;
-    const revocation = db.session.update({ where: { id: actor.sessionId }, data: { revokedAt: new Date() } }).then(() => { revoked = true; });
+    const connectionString = databaseUrl(config.TEST_DB_NAME);
+    const revoker = new Client({ connectionString, connectionTimeoutMillis: 3000, statement_timeout: 5000 });
+    let operation: Promise<string> | undefined;
+    let revocation: ReturnType<Client["query"]> | undefined;
+    let readPid!: number;
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      expect(revoked).toBe(false);
-    } finally { finish.release(); }
-    expect(await operation).toBe("authorized");
-    await revocation;
-    await expect(read(actor, "application", { applicationId: appId })).rejects.toMatchObject({ status: 401 });
+      await revoker.connect();
+      const schema = new URL(connectionString).searchParams.get("schema")!;
+      await revoker.query("SELECT set_config('search_path', $1, false)", [`"${schema.replaceAll('"', '""')}"`]);
+      const revokerPid = (await revoker.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+      operation = readTransaction(async (tx) => {
+        readPid = (await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`)[0].pid;
+        entered.release();
+        await finish.promise;
+        return "authorized";
+      }, actor);
+      await entered.promise;
+      const updateSql = "UPDATE sessions SET revoked_at = clock_timestamp() WHERE id = $1::uuid";
+      revocation = revoker.query(updateSql, [actor.sessionId]);
+      // Observe the actual UPDATE waiting on this read, not merely an unfinished promise.
+      let blocked = false;
+      const deadline = Date.now() + 3000;
+      do {
+        const activity = await db.$queryRaw<{ blocked: boolean }[]>`
+          SELECT state = 'active' AND wait_event_type = 'Lock'
+            AND ${readPid}::int = ANY(pg_blocking_pids(pid)) AS blocked
+          FROM pg_stat_activity WHERE pid = ${revokerPid}::int AND query = ${updateSql}`;
+        blocked = activity[0]?.blocked === true;
+        if (!blocked) await new Promise((resolve) => setTimeout(resolve, 25));
+      } while (!blocked && Date.now() < deadline);
+      expect(blocked, "revocation UPDATE must wait on the reporting read transaction").toBe(true);
+      finish.release();
+      expect(await operation).toBe("authorized");
+      expect((await revocation).rowCount).toBe(1);
+      await expect(read(actor, "application", { applicationId: appId })).rejects.toMatchObject({ status: 401 });
+    } finally {
+      finish.release();
+      try { await Promise.allSettled([operation, revocation]); }
+      finally { await revoker.end(); }
+    }
   });
 
   it("reloads source grants rather than trusting the presented actor", async () => {
