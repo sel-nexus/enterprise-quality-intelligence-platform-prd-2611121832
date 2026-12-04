@@ -9,9 +9,23 @@ import {
   sessionActor,
   transaction,
 } from "../governance/repository";
+import { transaction as snapshotTransaction } from "../intelligence/repository";
 import { Category, Cohort, Filters } from "./schema";
 export { db, currentActor, sessionActor, transaction };
 export type Tx = Prisma.TransactionClient;
+/** Read a consistent provider snapshot without the global mapping mutation lock.
+ * Notes: Retain the exclusive session fence used by nested metric providers,
+ * serializing revocation and checking wall-clock expiry again before commit.
+ * Only fully aborted database conflicts retry, with the provider's four-attempt bound.
+ */
+export function readTransaction<T>(work: (tx: Tx, actor: Actor) => Promise<T>, actor: Actor) {
+  return snapshotTransaction(async (tx) => {
+    const current = await sessionActor(tx, actor);
+    const result = await work(tx, current);
+    await sessionActor(tx, actor);
+    return result;
+  });
+}
 export const resources: Record<Category, string[]> = {
   executive: [
     "intelligence",

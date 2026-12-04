@@ -33,8 +33,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-      worker:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
       interval: 10s
@@ -53,33 +51,12 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      # Listening means API migrations and optional synthetic seeding finished.
-      # Liveness itself is dependency-free; do not gate worker on /api/ready.
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      # Supervisor waits for API liveness, then starts the mandatory worker.
+      # Readiness verifies PostgreSQL and its persisted Running heartbeat.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       start_period: 120s
-      retries: 5
-    restart: unless-stopped
-    stop_grace_period: 30s
-
-  worker:
-    image: eqip-backend:local
-    command: ["node", "dist/worker.js"]
-    environment: *app-environment
-    volumes:
-      - private-exports:/app/private-exports
-    depends_on:
-      db:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    healthcheck:
-      # /api/ready queries PostgreSQL and the real persisted Running heartbeat.
-      test: ["CMD", "node", "-e", "fetch('http://backend:3001/api/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 10s
-      timeout: 5s
-      start_period: 60s
       retries: 5
     restart: unless-stopped
     stop_grace_period: 30s

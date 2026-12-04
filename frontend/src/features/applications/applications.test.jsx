@@ -236,3 +236,10 @@ describe("Applications page", () => {
     );
   });
 });
+
+
+it("keeps metric drill-down context out of strict inventory API filters", async () => {
+  render(<MemoryRouter initialEntries={["/applications?applicationId=a&startDate=2026-01-01&endDate=2026-02-01"]}><ApplicationsPage /></MemoryRouter>);
+  await waitFor(() => expect(client.listApplications).toHaveBeenCalled());
+  expect(client.listApplications.mock.calls[0][0]).toEqual({applicationId: "a"});
+});

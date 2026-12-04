@@ -44,12 +44,8 @@ export default function LoginPage() {
           by the server, not selected here.
         </p>
         <p className="notice">
-          Development simulation: no live enterprise identity provider is
-          contacted.
-        </p>
-        <p className="muted">
-          Synthetic login: reader@eqip.example or admin@eqip.example. Password:
-          EqipDemo!2026.
+          Sign in with your assigned account. No enterprise identity provider
+          is contacted by this password-based sign-in.
         </p>
         <Link to="/access-request">Request access</Link>
       </section>
@@ -59,7 +55,7 @@ export default function LoginPage() {
         noValidate
         aria-label="Sign in"
       >
-        <h2>Simulated SSO</h2>
+        <h2>Account sign-in</h2>
         <FormField
           id="email"
           name="email"

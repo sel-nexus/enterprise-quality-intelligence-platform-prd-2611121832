@@ -25,6 +25,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import { config } from "./config";
+import { isAllowedOrigin } from "./middleware/security";
 import { db } from "./db/client";
 import { applicationsRoutes } from "./features/applications/routes";
 import { identityRoutes } from "./features/identity/routes";
@@ -33,6 +34,9 @@ import { errorHandler, AppError } from "./middleware/errors";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  // Backend is private and receives requests only from the single routing proxy.
+  // Never trust arbitrary earlier entries in a client-supplied forwarding chain.
+  app.set("trust proxy", 1);
   app.use((_req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     next();
@@ -43,7 +47,10 @@ export function createApp() {
     next();
   });
   app.use(helmet());
-  app.use(cors({ origin: config.origins, credentials: true }));
+  app.use(cors((req, callback) => callback(null, {
+    origin: isAllowedOrigin(req as express.Request, req.headers.origin ?? ""),
+    credentials: true,
+  })));
   app.use(express.json({ limit: "16kb" }));
   app.use(cookieParser());
   app.get("/api/health", (_req, res) => {

@@ -236,8 +236,8 @@ async function computed(
 export async function read(a: Actor, c: unknown, q: unknown) {
   const category = s.category.parse(c),
     filters = s.filters.parse(q);
-  return r.transaction(
-    async (tx) => report(tx, await r.sessionActor(tx, a), category, filters),
+  return r.readTransaction(
+    (tx, current) => report(tx, current, category, filters),
     a,
   );
 }
@@ -454,12 +454,26 @@ export async function download(a: Actor, id: string) {
     );
     let file;
     try {
-      file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW);
-      const st = await file.stat();
-      if (!st.isFile() || st.size !== row.byteLength)
-        throw new Error("Integrity");
-      const bytes = await file.readFile();
-      if (createHash("sha256").update(bytes).digest("hex") !== row.checksum)
+      let bytes: Buffer;
+      if (config.NODE_ENV === "production") {
+        const artifact = await tx.reportExportArtifact.findUnique({
+          where: { exportId: row.id },
+        });
+        if (!artifact) throw new Error("Integrity");
+        bytes = Buffer.from(artifact.bytes);
+        if (!bytes.length || bytes.length > 20 * 1024 * 1024)
+          throw new Error("Integrity");
+      } else {
+        file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW);
+        const st = await file.stat();
+        if (!st.isFile() || st.size !== row.byteLength)
+          throw new Error("Integrity");
+        bytes = await file.readFile();
+      }
+      if (
+        bytes.length !== row.byteLength ||
+        createHash("sha256").update(bytes).digest("hex") !== row.checksum
+      )
         throw new Error("Integrity");
       await tx.auditEvent.create({
         data: {
@@ -521,7 +535,28 @@ export async function claim(worker: string) {
     return exhausted ? null : row;
   });
 }
-/** Reconcile a crash-written file only against committed preparation metadata under a fresh lease. */
+/** Reuse the bounded, masked report payload for both private storage paths. */
+async function renderExport(tx: r.Tx, row: ReportExport, actor: Actor) {
+  const filters = s.filters.parse(row.filters),
+    category = s.category.parse(row.category);
+  const all = await report(
+    tx,
+    actor,
+    category,
+    { ...filters, page: 1, pageSize: 100 },
+    row.cohort as s.Cohort,
+  );
+  all.items = (
+    await r.source(tx, category, row.cohort as s.Cohort, filters, actor)
+  ).map((x) =>
+    Object.fromEntries(Object.entries(x).map(([k, v]) => [k, mask(v)])),
+  );
+  return {
+    bytes: await generate(all, s.format.parse(row.format)),
+    generatedAt: new Date(all.generatedAt),
+  };
+}
+/** Publish PostgreSQL artifacts atomically in production; retain fenced filesystem recovery elsewhere. */
 export async function run(job: ReportExport) {
   let prepared: ReportExport | undefined;
   let bytes: Buffer | undefined;
@@ -573,6 +608,49 @@ export async function run(job: ReportExport) {
     return { row, actor };
   };
   try {
+    if (config.NODE_ENV === "production") {
+      await r.transaction(async (tx) => {
+        const { row, actor } = await fence(tx);
+        const rendered = await renderExport(tx, row, actor);
+        if (!rendered.bytes.length || rendered.bytes.length > 20 * 1024 * 1024)
+          throw new AppError(
+            422,
+            "REPORT_LIMIT",
+            "Narrow filters; export exceeds the private artifact size limit.",
+          );
+        // Rendering can outlive the lease/session. Recheck both before publishing any bytes.
+        await fence(tx);
+        await r.sessionActor(tx, actor);
+        const checksum = createHash("sha256")
+          .update(rendered.bytes)
+          .digest("hex");
+        await tx.reportExportArtifact.create({
+          data: { exportId: row.id, bytes: new Uint8Array(rendered.bytes) },
+        });
+        const done = await tx.reportExport.update({
+          where: {
+            id: row.id,
+            version: job.version,
+            status: "Running",
+            workerId: job.workerId,
+            leaseUntil: { gt: new Date() },
+          },
+          data: {
+            status: "Completed",
+            version: { increment: 1 },
+            checksum,
+            byteLength: rendered.bytes.length,
+            generatedAt: rendered.generatedAt,
+            workerId: null,
+            leaseUntil: null,
+            lastError: null,
+          },
+        });
+        await r.history(tx, done, "ExportCompleted");
+        await r.sessionActor(tx, actor);
+      });
+      return;
+    }
     await mkdir(path.resolve(config.EXPORT_STORAGE_DIR), {
       recursive: true,
       mode: 0o700,
@@ -616,27 +694,14 @@ export async function run(job: ReportExport) {
           await file?.close();
         }
       }
-      const filters = s.filters.parse(row.filters),
-        category = s.category.parse(row.category);
-      const all = await report(
-        tx,
-        actor,
-        category,
-        { ...filters, page: 1, pageSize: 100 },
-        row.cohort as s.Cohort,
-      );
-      all.items = (
-        await r.source(tx, category, row.cohort as s.Cohort, filters, actor)
-      ).map((x) =>
-        Object.fromEntries(Object.entries(x).map(([k, v]) => [k, mask(v)])),
-      );
-      bytes = await generate(all, s.format.parse(row.format));
+      const rendered = await renderExport(tx, row, actor);
+      bytes = rendered.bytes;
       return tx.reportExport.update({
         where: { id: row.id, version: row.version },
         data: {
           preparedChecksum: createHash("sha256").update(bytes).digest("hex"),
           preparedLength: bytes.length,
-          preparedAt: new Date(all.generatedAt),
+          preparedAt: rendered.generatedAt,
           preparedDevice: null,
           preparedInode: null,
         },

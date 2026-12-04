@@ -18,7 +18,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/src ./src
 COPY --from=build /app/dist ./dist
+COPY scripts/runtime.cjs ./scripts/runtime.cjs
 USER node
 ENV PORT=3001
 EXPOSE 3001
-CMD ["node", "dist/index.js"]
+CMD ["node", "scripts/runtime.cjs"]

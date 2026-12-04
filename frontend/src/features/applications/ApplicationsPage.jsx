@@ -349,6 +349,9 @@ function Inventory({ session }) {
     const query = Object.fromEntries(new URLSearchParams(queryKey));
     delete query.tab;
     delete query.detail;
+    // Metric date windows are navigation context, not inventory API filters.
+    delete query.startDate;
+    delete query.endDate;
     Promise.all([
       client.listApplications(query, controller.signal),
       client.listSegments({ pageSize: 100 }, controller.signal),

@@ -188,9 +188,6 @@ async function openReviewQueue(page, run, agentName) {
   await page
     .getByRole("link", { name: "Human review queue", exact: true })
     .click();
-  await page
-    .getByLabel("Application filter", { exact: true })
-    .fill(run.applicationId);
   const loaded = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return (
@@ -200,6 +197,9 @@ async function openReviewQueue(page, run, agentName) {
       response.request().method() === "GET"
     );
   });
+  await page
+    .getByLabel("Application filter", { exact: true })
+    .fill(run.applicationId);
   await page.getByLabel("Search agents", { exact: true }).fill(agentName);
   const response = await loaded;
   expect(response.status(), await response.text()).toBe(200);
