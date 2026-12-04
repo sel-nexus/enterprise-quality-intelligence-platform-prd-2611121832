@@ -4,21 +4,40 @@ import { bootstrap } from "./db/bootstrap";
 import { db } from "./db/client";
 import { config } from "./config";
 import { initializeProduction } from "./db/production-seed";
+import {
+  startupStage,
+  reportStartupFailure,
+} from "./platform/startup-diagnostics";
 /** Initialize persisted state and release listener/pool on termination. */
-async function start(): Promise<void> {
+export async function start(): Promise<void> {
   await bootstrap();
-  if (config.initializeProduction) await initializeProduction(db, config);
+  if (config.initializeProduction)
+    await startupStage("production-initialization", () =>
+      initializeProduction(db, config),
+    );
   if (config.seedOnStartup && config.NODE_ENV !== "production") {
     // Keep the separately owned seeder outside the production compiler root.
     const { execFileSync } = await import("node:child_process");
-    execFileSync(
-      process.execPath,
-      ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"],
-      { stdio: "inherit" },
+    await startupStage("development-seed", () =>
+      execFileSync(
+        process.execPath,
+        ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"],
+        { stdio: "pipe" },
+      ),
     );
   }
-  const server = createApp().listen(config.PORT, () =>
-    console.info("EQIP API listening"),
+  const server = await startupStage(
+    "listener",
+    () =>
+      new Promise<ReturnType<ReturnType<typeof createApp>["listen"]>>(
+        (resolve, reject) => {
+          const listener = createApp().listen(config.PORT, () => {
+            listener.removeListener("error", reject);
+            resolve(listener);
+          });
+          listener.once("error", reject);
+        },
+      ),
   );
   const stop = () => {
     server.close(() => {
@@ -30,9 +49,8 @@ async function start(): Promise<void> {
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
 }
-start().catch(() => {
-  console.error(
-    "API startup failed; verify runtime configuration and database availability.",
-  );
-  process.exitCode = 1;
-});
+if (require.main === module)
+  start().catch((error: unknown) => {
+    reportStartupFailure(error, "api-startup");
+    process.exitCode = 1;
+  });

@@ -5,6 +5,10 @@ import { setTimeout } from "node:timers/promises";
 import { db } from "./db/client";
 import { bootstrap } from "./db/bootstrap";
 import { config } from "./config";
+import {
+  startupStage,
+  reportStartupFailure,
+} from "./platform/startup-diagnostics";
 import { claim, heartbeat, managedTick, agentsTick } from "./platform/jobs";
 import { scanDue } from "./features/scheduling/service";
 import { run } from "./features/execution/service";
@@ -25,6 +29,7 @@ export async function tick(id: string) {
 export async function boot() {
   await bootstrap();
   const id = randomUUID();
+  await startupStage("worker-initialization", () => heartbeat(id));
   let stopped = false;
   const stop = () => {
     stopped = true;
@@ -48,7 +53,7 @@ export async function boot() {
   }
 }
 if (require.main === module)
-  boot().catch(() => {
-    console.error("Worker startup failed.");
+  boot().catch((error: unknown) => {
+    reportStartupFailure(error, "worker-startup");
     process.exitCode = 1;
   });
